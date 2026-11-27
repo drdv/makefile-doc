@@ -41,7 +41,7 @@ ignore = [
   # options passed with -v
   "makefile-doc.awk: reference to uninitialized variable `(OUTPUT_FORMAT|EXPORT_THEME|D?SUB|WARN|VARS|PADDING|DEPRECATED|OFFSET|RECIPEPREFIX|COLOR(_\\w+)?|UNIT_TEST)'",
   # harness helpers that not every unit test file uses
-  "function `(check_bug|check_true|stderr_text)' defined but never called directly",
+  "function `(check_bug|check_true|stderr_text|array_length)' defined but never called directly",
   "(close: `STDERR' is not an open file|data file `STDERR' is empty)",
   # the empty Makefile of the empty*.test cases
   "data file `test/fixtures/Makefile\\.empty' is empty",
