@@ -91,11 +91,9 @@ function test_render_prepare() {
         DISPLAY[1, "name"] "|" DISPLAY[1, "label"], "V|V (fixed)")
 }
 
-function test_render_display_name(labels) { #locals
+function test_render_display_name() {
   default_settings()
-  opt_form_substitutions("<A:1>$(D):out;<A:1>out/:o/;/a:/X", 1, DSUB_PARAM, labels, DSUB_VALUES,
-                         DSUB_NAMES)
-  DSUB_COUNT = array_length(DSUB_NAMES)
+  opt_process_dsub("<A:1>$(D):out;<A:1>out/:o/;/a:/X")
   check("render_display_name: replaced in the order given", render_display_name("$(D)/a"), "o/a")
   check("render_display_name: every occurrence", render_display_name("$(D)/a $(D)/b"), "o/a o/b")
   check("render_display_name: a name without the text", render_display_name("plain"), "plain")
@@ -143,19 +141,19 @@ function test_render_doc_width() {
 }
 
 # render_sub_values: the values of a SUB, with the parameters of its row of SUB_PARAM
-function test_render_sub_values(labels, values, names) { #locals
+function test_render_sub_values() {
   default_settings()
   check("render_sub_values: no values", render_sub_values("", "", 1), "\n")
   check("render_sub_values: the defaults (one value per line, on the next lines)",
         render_sub_values("a b", "", 1), "\n    a\n    b\n")
-  opt_form_substitutions("<L:0,M:0,I:{,T:},S:\\,>t:a b c;<N:2>u:a b c", 0, SUB_PARAM, labels,
-                         values, names)
+  opt_process_sub("<L:0,M:0,I:{,T:},S:\\,>t:a b c;<N:2>u:a b c")
   check("render_sub_values: L:0, M:0, I, T and S", render_sub_values("a b c", "t", 1, 3),
         " {a, b, c}\n")
   check("render_sub_values: L:0 and an empty doc", render_sub_values("a b c", "t", 1, 0),
         "{a, b, c}\n")
   check("render_sub_values: N", render_sub_values("a b c", "u", 1), "\n    a\n    b\n")
-  opt_form_substitutions("<L:0,I:(>t:a b", 0, SUB_PARAM, labels, values, names)
+  default_settings()
+  opt_process_sub("<L:0,I:(>t:a b")
   check("render_sub_values: L:0, M:1, the next values under the first one",
         render_sub_values("a b", "t", 1, 3), " (a\n         b\n")
   check("render_sub_values: L:0, M:1 and an empty doc",

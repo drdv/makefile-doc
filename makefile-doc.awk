@@ -158,16 +158,6 @@ function array_get(array, key) {
   return (key in array) ? array[key] : ""
 }
 
-# in POSIX-compliant AWK the length function works on strings but not on arrays
-function array_length(array,
-                      key, n) { #locals
-  n = 0
-  for (key in array) {
-    n++
-  }
-  return n
-}
-
 # join the elements 1..n of an array (e.g., n and the array of split())
 function join(array, n, delimiter,
               string, k) { #locals
@@ -312,7 +302,8 @@ function init_globals() {
   TAG_REGEX = "^(##!|##%|##)"
 
   # A character that stands in for another during a split or a replacement, e.g., in
-  # opt_form_substitutions and fmt_init_latex. It is assumed absent from options and docs.
+  # opt_split_into_items, opt_split_params and fmt_init_latex. It is assumed absent from
+  # options and docs.
   # It is not SUBSEP, although it has the same default value.
   PLACEHOLDER = "\034"
 
@@ -352,15 +343,19 @@ function init_globals() {
   split("", FMT_ESCAPE_TO)
   FMT_ESCAPE_COUNT = 0
 
-  # SUB and DSUB, parsed by opt_form_substitutions. The parameters of each substitution are
-  # in a row of a table, with the defaults filled in. The tables are SUB_PARAM[name, key],
-  # with the keys L, M, N, S, P, I and T, and DSUB_PARAM[name, key], with the keys A and D.
-  # The row "" holds the defaults, and is used for an anchor without SUB. No name is empty,
-  # so this row never clashes with a name.
-  set_sub_param_defaults(SUB_PARAM)
+  # SUB and DSUB, filled by opt_add_sub and opt_add_dsub (see opt_process_sub and opt_process_dsub):
+  #   SUB_PARAM[name, key]   the parameters L, M, N, S, P, I and T of a SUB substitution
+  #   SUB_LABELS[name]       its label (only for a name with a label)
+  #   SUB_VALUES[name]       its values
+  #   DSUB_PARAM[name, key]  the parameters A and D of a DSUB substitution
+  #   DSUB_VALUES[name]      its value
+  #   DSUB_NAMES[k]          the names, k = 1..DSUB_COUNT, in the order given
+  # The row "" of SUB_PARAM and DSUB_PARAM holds the defaults, which are copied to the row
+  # of each substitution. No name is empty, so this row never clashes with a name.
+  set_sub_param_defaults()
   split("", SUB_LABELS)
   split("", SUB_VALUES)
-  set_dsub_param_defaults(DSUB_PARAM)
+  set_dsub_param_defaults()
   split("", DSUB_VALUES)
   split("", DSUB_NAMES)
   DSUB_COUNT = 0
@@ -438,23 +433,23 @@ function init_globals() {
   DISPLAY_COUNT = 0
 }
 
-# Empty a table of SUB parameters, then set its row of defaults, "" (see init_globals)
-function set_sub_param_defaults(table) { #fill
-  split("", table)
-  table["", "L"] = 1 # 0: start display on current line, 1: start display on next line
-  table["", "M"] = 1 # 1: multi-line display, 0: single-line display
-  table["", "N"] = -1 # max number of elements to display (-1 means no limit)
-  table["", "S"] = "" # separator
-  table["", "P"] = "" # prefix
-  table["", "I"] = "" # initial string, e.g., (
-  table["", "T"] = "" # termination string, e.g., )
+# Empty SUB_PARAM, then set its row of defaults, "" (see init_globals)
+function set_sub_param_defaults() {
+  split("", SUB_PARAM)
+  SUB_PARAM["", "L"] = 1 # 0: start display on current line, 1: start display on next line
+  SUB_PARAM["", "M"] = 1 # 1: multi-line display, 0: single-line display
+  SUB_PARAM["", "N"] = -1 # max number of elements to display (-1 means no limit)
+  SUB_PARAM["", "S"] = "" # separator
+  SUB_PARAM["", "P"] = "" # prefix
+  SUB_PARAM["", "I"] = "" # initial string, e.g., (
+  SUB_PARAM["", "T"] = "" # termination string, e.g., )
 }
 
-# Empty a table of DSUB parameters, then set its row of defaults, "" (see init_globals)
-function set_dsub_param_defaults(table) { #fill
-  split("", table)
-  table["", "A"] = 0 # 1: replace in the names of anchors too
-  table["", "D"] = 1 # 1: replace in the docs and section titles
+# Empty DSUB_PARAM, then set its row of defaults, "" (see init_globals)
+function set_dsub_param_defaults() {
+  split("", DSUB_PARAM)
+  DSUB_PARAM["", "A"] = 0 # 1: replace in the names of anchors too
+  DSUB_PARAM["", "D"] = 1 # 1: replace in the docs and section titles
 }
 
 #### Options
@@ -462,7 +457,7 @@ function set_dsub_param_defaults(table) { #fill
 
 # Check the options and derive the settings. Report every invalid option, and return their
 # number. BEGIN exits when it is not 0.
-function opt_process(unused_sub_names, unused_dsub_labels) { #locals
+function opt_process() {
   OUTPUT_FORMAT = OUTPUT_FORMAT == "" ? "ANSI" : toupper(OUTPUT_FORMAT)
   if (!index(" " OUTPUT_FORMATS " ", " " OUTPUT_FORMAT " ")) {
     opt_error("OUTPUT_FORMAT should be " or_list(OUTPUT_FORMATS))
@@ -495,9 +490,8 @@ function opt_process(unused_sub_names, unused_dsub_labels) { #locals
   }
 
   # (with "", gawk --lint does not warn when the option is not set)
-  opt_form_substitutions(SUB "", 0, SUB_PARAM, SUB_LABELS, SUB_VALUES, unused_sub_names)
-  opt_form_substitutions(DSUB "", 1, DSUB_PARAM, unused_dsub_labels, DSUB_VALUES, DSUB_NAMES)
-  DSUB_COUNT = array_length(DSUB_NAMES)
+  opt_process_sub(SUB "")
+  opt_process_dsub(DSUB "")
 
   opt_report_assignment_operands()
   return OPTION_ERRORS
@@ -521,220 +515,184 @@ function opt_report_assignment_operands(k) { #locals
   }
 }
 
-# Parse spec, the value of SUB or DSUB. Its items are separated by ;, and \; is a ; inside
-# an item. Each item can start with parameters <p1:v1,...>:
-#   SUB   NAME:VALUES, NAME:LABEL:VALUES or NAME::VALUES (an empty label is no label)
-#   DSUB  NAME:VALUE (no_labels is set)
-#
-# The separators are the first colon (DSUB) or the first two colons (SUB): the value is
-# everything after them, so it can hold colons. For SUB, t::/a:b gives the value /a:b, while
-# t:/a:b gives the label /a and the value b.
-#
-# Empty items are skipped. Invalid items and parameters are reported and skipped. An item
-# is invalid without a colon or a name, or when its name is given twice.
+# Split spec, the value of SUB or DSUB, into items separated by ; (\; is a ; inside an item),
+# and return their number n. Empty items are skipped.
 #
 # Fill:
-#   param_table:           the parameters, in the rows of the table (see init_globals, and the
-#                          store_*_params functions)
-#   sub_labels_array[NAME] = LABEL (only for a name with a label)
-#   sub_values_array[NAME] = VALUES
-#   sub_names_array[1..n]: the names in the order given
-function opt_form_substitutions(spec, no_labels,
-                                param_table, sub_labels_array, #fill
-                                sub_values_array, sub_names_array, #fill
-                                split_substitutions, k, n, string, substitution_params, #locals
-                                substitution_rest, name, label, values, colon, has_label, #locals
-                                n_substitutions, option) { #locals
-  if (no_labels) {
-    set_dsub_param_defaults(param_table)
-  } else {
-    set_sub_param_defaults(param_table)
-  }
-  split("", sub_labels_array)
-  split("", sub_values_array)
-  split("", sub_names_array)
-
-  option = no_labels ? "DSUB" : "SUB"
+#   items[1..n]: the items in the order given
+function opt_split_into_items(spec,
+                              items, #fill
+                              parts, n_parts, n, k) { #locals
+  split("", items)
+  gsub(/\\;/, PLACEHOLDER, spec)
+  n_parts = split(spec, parts, ";")
   n = 0
-  gsub(/\\;/, PLACEHOLDER, spec) # an escaped ; does not separate items
-  n_substitutions = split(spec, split_substitutions, ";")
-  for (k = 1; k <= n_substitutions; k++) {
-    string = split_substitutions[k]
-    gsub(PLACEHOLDER, ";", string)
-    if (string ~ /^[ \t]*$/) {
-      continue
+  for (k = 1; k <= n_parts; k++) {
+    gsub(PLACEHOLDER, ";", parts[k])
+    if (parts[k] !~ /^[ \t]*$/) {
+      items[++n] = parts[k]
     }
+  }
+  return n
+}
 
-    # Extract optional params in a <...> prefix
-    if (match(string, /^<([^>]*)>/)) {
-      substitution_params = substr(string, RSTART+1, RLENGTH-2) # strip < and >
-      substitution_rest = substr(string, RSTART + RLENGTH)
+# Cut item, <p1:v1,...>NAME:REST with optional parameters, at the first colon after the
+# parameters. Return 0 if there is no such colon, 1 otherwise.
+#
+# Fill:
+#   parts["params"]: p1:v1,... ("" without parameters)
+#   parts["name"]:   NAME, without blanks around it (it can be "")
+#   parts["rest"]:   REST
+function opt_split_item_into_parts(item,
+                                   parts, #fill
+                                   colon) { #locals
+  split("", parts)
+  parts["params"] = ""
+  if (match(item, /^<[^>]*>/)) {
+    parts["params"] = substr(item, 2, RLENGTH - 2)
+    item = substr(item, RLENGTH + 1)
+  }
+  colon = index(item, ":")
+  if (colon == 0) {
+    return 0
+  }
+  parts["name"] = strip_blanks(substr(item, 1, colon - 1))
+  parts["rest"] = substr(item, colon + 1)
+  return 1
+}
+
+# Add each item of spec, the value of SUB, with opt_add_sub. An item without a colon or a
+# name, or whose name is given twice, is reported and skipped.
+function opt_process_sub(spec,
+                         items, n, k, parts) { #locals
+  n = opt_split_into_items(spec, items)
+  for (k = 1; k <= n; k++) {
+    if (!opt_split_item_into_parts(items[k], parts)) {
+      opt_error(sprintf("SUB: '%s' should be NAME:[[LABEL]:][VALUES]", items[k]))
+    } else if (parts["name"] == "") {
+      opt_error(sprintf("SUB: '%s' has an empty NAME", items[k]))
+    } else if (parts["name"] in SUB_VALUES) {
+      opt_error(sprintf("SUB: '%s' is given more than once", parts["name"]))
     } else {
-      substitution_params = ""
-      substitution_rest = string
-    }
-
-    colon = index(substitution_rest, ":")
-    if (colon == 0) {
-      opt_error(sprintf("%s: '%s' should be %s", option, string,
-                        no_labels ? "NAME:VALUE" : "NAME:[[LABEL]:][VALUES]"))
-      continue
-    }
-    name = substr(substitution_rest, 1, colon - 1)
-    values = substr(substitution_rest, colon + 1)
-    has_label = 0
-    colon = no_labels ? 0 : index(values, ":")
-    if (colon > 0) {
-      label = substr(values, 1, colon - 1)
-      label = strip_blanks(label)
-      values = substr(values, colon + 1)
-      has_label = (label != "") # NAME::VALUES (or a blank label) has no label
-    }
-    name = strip_blanks(name)
-
-    if (name == "") {
-      opt_error(sprintf("%s: '%s' has an empty NAME", option, string))
-      continue
-    }
-    if (name in sub_values_array) {
-      opt_error(sprintf("%s: '%s' is given more than once", option, name))
-      continue
-    }
-    if (no_labels) {
-      opt_store_dsub_params(name, substitution_params, param_table)
-    } else {
-      opt_store_sub_params(name, substitution_params, param_table)
-    }
-
-    sub_names_array[++n] = name
-    sub_values_array[name] = values
-    if (has_label) {
-      sub_labels_array[name] = label
+      opt_add_sub(parts["name"], parts["params"], parts["rest"])
     }
   }
 }
 
-# Split the parameters of a substitution, "k1:v1,k2:v2,...", and return their number n. In a
-# pair, only the first colon is a separator, and a comma in a value is written \,
+# Add each item of spec, the value of DSUB, with opt_add_dsub. An item without a colon or a
+# name, or whose name is given twice, is reported and skipped.
+#
+# This is nearly identical to opt_process_sub, but a shared function would have to branch on various
+# things and, in the end, the code becomes less easy to read.
+function opt_process_dsub(spec,
+                          items, n, k, parts) { #locals
+  n = opt_split_into_items(spec, items)
+  for (k = 1; k <= n; k++) {
+    if (!opt_split_item_into_parts(items[k], parts)) {
+      opt_error(sprintf("DSUB: '%s' should be NAME:VALUE", items[k]))
+    } else if (parts["name"] == "") {
+      opt_error(sprintf("DSUB: '%s' has an empty NAME", items[k]))
+    } else if (parts["name"] in DSUB_VALUES) {
+      opt_error(sprintf("DSUB: '%s' is given more than once", parts["name"]))
+    } else {
+      opt_add_dsub(parts["name"], parts["params"], parts["rest"])
+    }
+  }
+}
+
+# Split the parameters of the substitution name in option, "k1:v1,k2:v2,...", and return
+# their number n. In a pair, only the first colon is a separator, and a comma in a value is
+# written \,. Empty pairs are skipped, and a repeated key is reported and skipped.
 #
 # Fill:
-#   params[key] = value
-#   keys[1..n]: the keys in the order given
-function opt_parse_substitution_params(string,
-                                       params, keys, #fill
-                                       k, n, n_pairs, key_values, pair, key) { #locals
-  split("", params)
+#   keys[1..n]:   the keys in the order given
+#   values[key]:  their values
+function opt_split_params(option, name, string,
+                          keys, values, #fill
+                          pairs, n_pairs, n, k, colon, key) { #locals
   split("", keys)
-
-  # temporarily replace escaped commas
+  split("", values)
   gsub(/\\,/, PLACEHOLDER, string)
-  n_pairs = split(string, key_values, ",")
+  n_pairs = split(string, pairs, ",")
   n = 0
   for (k = 1; k <= n_pairs; k++) {
-    if (key_values[k] ~ /^[ \t]*$/) {
+    if (pairs[k] ~ /^[ \t]*$/) {
       continue # an empty pair, e.g., after a trailing comma
     }
-    gsub(PLACEHOLDER, ",", key_values[k]) # restore commas
-    split(key_values[k], pair, ":")
-    key = strip_blanks(pair[1])
-    params[key] = substr(key_values[k], length(pair[1]) + 2) # after the first colon
-    keys[++n] = key
-  }
-  return n
-}
-
-# Copy the defaults of the parameters known_keys (space-separated), from the row "" of a
-# table of parameters to the row name.
-function opt_copy_param_defaults(name, known_keys,
-                                 table, #update
-                                 key_list, k, n) { #locals
-  n = split(known_keys, key_list, " ")
-  for (k = 1; k <= n; k++) {
-    table[name, key_list[k]] = table["", key_list[k]]
-  }
-}
-
-# Parse string_with_parameters, the parameters of name in option (SUB or DSUB). Report the
-# repeated and the unknown parameters, and return the number n of the others. known_keys
-# lists the known keys, space-separated, e.g., "A D".
-#
-# Update:
-#   table: the row name starts with the defaults (see opt_copy_param_defaults)
-#
-# Fill:
-#   params[key] = value, for the other parameters
-#   keys[1..n]: their keys in the order given
-function opt_checked_params(option, known_keys, name, string_with_parameters,
-                            table, #update
-                            params, keys, #fill
-                            all_params, all_keys, k, n, n_all, key, seen) { #locals
-  opt_copy_param_defaults(name, known_keys, table)
-  split("", params)
-  split("", keys)
-  split("", seen)
-  n = 0
-  n_all = opt_parse_substitution_params(string_with_parameters, all_params, all_keys)
-  for (k = 1; k <= n_all; k++) {
-    key = all_keys[k]
-    if (key in seen) {
-      opt_error(sprintf("%s: parameter %s of %s is given more than once", option, key,
-                        name))
-    } else if (!(("", key) in table)) {
-      opt_error(sprintf("%s: unknown parameter %s of %s (use %s)", option, key, name,
-                        or_list(known_keys)))
-    } else {
-      keys[++n] = key
-      params[key] = all_params[key]
+    gsub(PLACEHOLDER, ",", pairs[k])
+    colon = index(pairs[k], ":")
+    key = strip_blanks(colon ? substr(pairs[k], 1, colon - 1) : pairs[k])
+    if (key in values) {
+      opt_error(sprintf("%s: parameter %s of %s is given more than once", option, key, name))
+      continue
     }
-    seen[key] = 1
+    keys[++n] = key
+    values[key] = colon ? substr(pairs[k], colon + 1) : ""
   }
   return n
 }
 
-# Store the parameters of the SUB substitution of name in its row of table. The row starts
-# with the defaults, and the valid parameters of string_with_parameters replace them.
-# Invalid parameters are reported. L, M and N are stored as numbers.
-function opt_store_sub_params(name, string_with_parameters,
-                              table, #update
-                              params, keys, k, n, key, value) { #locals
-  n = opt_checked_params("SUB", "L M N S P I T", name, string_with_parameters, table,
-                         params, keys)
+# Add the SUB substitution of name, with its parameters params and rest, [[LABEL]:]VALUES (a
+# blank label is no label). The row name of SUB_PARAM starts with the defaults (the row ""),
+# and each valid parameter replaces its default: L, M (0 or 1) and N (-1 or more) as
+# numbers, S, P, I and T as given. The invalid parameters are reported.
+function opt_add_sub(name, params, rest,
+                     known, keys, values, n, k, key, value, colon, label) { #locals
+  known = "L M N S P I T"
+  n = split(known, keys, " ")
+  for (k = 1; k <= n; k++) {
+    SUB_PARAM[name, keys[k]] = SUB_PARAM["", keys[k]]
+  }
+  n = opt_split_params("SUB", name, params, keys, values)
   for (k = 1; k <= n; k++) {
     key = keys[k]
-    value = strip_blanks(params[key])
-    if ((key == "L" || key == "M") && !is_bool(value)) {
+    value = strip_blanks(values[key])
+    if (!index(" " known " ", " " key " ")) {
+      opt_error(sprintf("SUB: unknown parameter %s of %s (use %s)", key, name, or_list(known)))
+    } else if ((key == "L" || key == "M") && !is_bool(value)) {
       opt_error(sprintf("SUB: parameter %s of %s should be 0 or 1", key, name))
     } else if (key == "N" && value !~ /^(-1|[0-9]+)$/) {
-      opt_error(sprintf("SUB: parameter N of %s should be -1 or a non-negative integer",
-                        name))
+      opt_error(sprintf("SUB: parameter N of %s should be -1 or a non-negative integer", name))
     } else {
-      # S, P, I and T as given (their blanks are part of them)
-      table[name, key] = (key == "L" || key == "M" || key == "N") ? value + 0 : params[key]
+      SUB_PARAM[name, key] = (key == "L" || key == "M" || key == "N") ? value + 0 : values[key]
     }
   }
+
+  colon = index(rest, ":")
+  if (colon > 0) {
+    label = strip_blanks(substr(rest, 1, colon - 1))
+    rest = substr(rest, colon + 1)
+    if (label != "") {
+      SUB_LABELS[name] = label
+    }
+  }
+  SUB_VALUES[name] = rest
 }
 
-# Store the parameters of the DSUB substitution of name in its row of table, as numbers. The
-# row starts with the defaults, and the valid parameters of string_with_parameters replace
-# them. Invalid parameters are reported. The parameters are:
-#   A  0: (default) the names of anchors are not changed, 1: name is replaced in them too
-#   D  0: the docs and section titles are not changed, 1: (default) name is replaced in them
-function opt_store_dsub_params(name, string_with_parameters,
-                               table, #update
-                               params, keys, k, n, key, value) { #locals
-  n = opt_checked_params("DSUB", "A D", name, string_with_parameters, table, params, keys)
+# Add the DSUB substitution of name, with its parameters params and its value. The row name
+# of DSUB_PARAM starts with the defaults (the row ""), and each valid parameter replaces its
+# default: A and D (0 or 1), as numbers, which cannot both be 0. The invalid parameters are
+# reported.
+function opt_add_dsub(name, params, value,
+                      keys, values, n, k, key) { #locals
+  DSUB_PARAM[name, "A"] = DSUB_PARAM["", "A"]
+  DSUB_PARAM[name, "D"] = DSUB_PARAM["", "D"]
+  n = opt_split_params("DSUB", name, params, keys, values)
   for (k = 1; k <= n; k++) {
     key = keys[k]
-    value = strip_blanks(params[key])
-    if (!is_bool(value)) {
+    if (key != "A" && key != "D") {
+      opt_error(sprintf("DSUB: unknown parameter %s of %s (use A or D)", key, name))
+    } else if (!is_bool(strip_blanks(values[key]))) {
       opt_error(sprintf("DSUB: parameter %s of %s should be 0 or 1", key, name))
     } else {
-      table[name, key] = value + 0
+      DSUB_PARAM[name, key] = strip_blanks(values[key]) + 0
     }
   }
-  if (!table[name, "A"] && !table[name, "D"]) {
+  if (!DSUB_PARAM[name, "A"] && !DSUB_PARAM[name, "D"]) {
     opt_error(sprintf("DSUB: %s is replaced nowhere (A and D are both 0)", name))
   }
+  DSUB_NAMES[++DSUB_COUNT] = name
+  DSUB_VALUES[name] = value
 }
 
 # Print the help, which is the usage, then the options with their current values. The values

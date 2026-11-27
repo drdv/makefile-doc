@@ -33,16 +33,6 @@ function test_anchor_display_name() {
         anchor_display_name("a b" SUBSEP "&" SUBSEP "1"), "a b&~1")
 }
 
-function test_array_length(arr) { #locals
-  check("array_length: empty array", array_length(arr), 0)
-
-  arr["k1"] = "this"
-  arr["k2"] = "is"
-  arr["k3"] = "a"
-  arr["k4"] = "test"
-  check("array_length: 4 elements", array_length(arr), 4)
-}
-
 function test_array_get(arr) { #locals
   arr["k"] = "value"
   arr["empty"] = ""
@@ -179,7 +169,6 @@ BEGIN {
   test_text_length()
   test_repeated_string()
   test_anchor_display_name()
-  test_array_length()
   test_array_get()
   test_join()
   test_string_replace()

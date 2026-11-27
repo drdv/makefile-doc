@@ -91,6 +91,16 @@ function stderr_text(line, text) { #locals
   return text
 }
 
+# the number of elements of array (POSIX awk has no length() of an array)
+function array_length(array,
+                      key, n) { #locals
+  n = 0
+  for (key in array) {
+    n++
+  }
+  return n
+}
+
 # print the TAP plan and set the exit status
 function done() {
   printf("1..%d\n", HARNESS_N)
