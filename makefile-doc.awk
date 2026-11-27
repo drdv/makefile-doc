@@ -427,8 +427,8 @@ function init_globals() {
   #              set with override
   #   doc        the doc after DSUB
   #   section    the section above it after DSUB (only if there is one, see render_place_sections)
-  #   values     its SUB values, space-separated ("" if none)
-  #   sub_row    its row in SUB_PARAM: its name if it has a SUB, "" (the defaults) otherwise
+  #   sub_row    its name if it has a SUB, "" otherwise: its key in SUB_VALUES (none for "") and
+  #              its row in SUB_PARAM ("" is the row of defaults)
   split("", DISPLAY)
   DISPLAY_COUNT = 0
 }
@@ -2005,42 +2005,30 @@ function render_add_display_record(k, key, sections,
   DISPLAY[DISPLAY_COUNT, "kind"] = ANCHORS[k, "kind"]
   DISPLAY[DISPLAY_COUNT, "name"] = render_display_name(name)
   DISPLAY[DISPLAY_COUNT, "tag"] = ANCHORS[k, "tag"]
-  DISPLAY[DISPLAY_COUNT, "doc"] = render_apply_doc_substitutions(ANCHORS[k, "doc"])
+  DISPLAY[DISPLAY_COUNT, "doc"] = render_apply_dsub(ANCHORS[k, "doc"], "D")
   if (key in sections) {
-    DISPLAY[DISPLAY_COUNT, "section"] = render_apply_doc_substitutions(sections[key])
+    DISPLAY[DISPLAY_COUNT, "section"] = render_apply_dsub(sections[key], "D")
   }
   # "(fixed)": the command line cannot change a variable set with override
   DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "name"] \
                                     (((k, "override") in ANCHORS) ? " (fixed)" : "")
-  DISPLAY[DISPLAY_COUNT, "values"] = array_get(SUB_VALUES, name)
   DISPLAY[DISPLAY_COUNT, "sub_row"] = (name in SUB_VALUES) ? name : ""
 }
 
-# Return the displayed name of an anchor:
-#   - its SUB label, if it has one
-#   - otherwise its name, after the DSUB substitutions with A:1, in order
-# SUB is looked up with the name as written, so DSUB never changes which SUB applies.
-function render_display_name(anchor,
-                             k, name) { #locals
+function render_display_name(anchor) {
   if (anchor in SUB_LABELS) {
     return SUB_LABELS[anchor]
   }
-  for (k = 1; k <= DSUB_COUNT; k++) {
-    name = DSUB_NAMES[k]
-    if (DSUB_PARAM[name, "A"]) {
-      anchor = string_replace(name, DSUB_VALUES[name], anchor)
-    }
-  }
-  return anchor
+  return render_apply_dsub(anchor, "A")
 }
 
-# Apply the DSUB substitutions to the text of docs or section titles (those with D:1), in
-# the order given.
-function render_apply_doc_substitutions(text,
-                                        k) { #locals
+# Apply to text the DSUB substitutions in the given order
+function render_apply_dsub(text, param,
+                           k, name) { #locals
   for (k = 1; k <= DSUB_COUNT; k++) {
-    if (DSUB_PARAM[DSUB_NAMES[k], "D"]) {
-      text = string_replace(DSUB_NAMES[k], DSUB_VALUES[DSUB_NAMES[k]], text)
+    name = DSUB_NAMES[k]
+    if (DSUB_PARAM[name, param]) {
+      text = string_replace(name, DSUB_VALUES[name], text)
     }
   }
   return text
@@ -2118,17 +2106,18 @@ function render_section(section) {
 }
 
 # Return the SUB values of an anchor, which follow its doc, then a newline.
-#   - sub_values is space-separated. Its parameters are in the row sub_row of SUB_PARAM.
+#   - The values are SUB_VALUES[sub_row], space-separated, and their parameters are in the
+#     row sub_row of SUB_PARAM. The row "" has no values.
 #   - Each value becomes an item, with P before it and S after it. The first item also
 #     starts with I, and the last one ends with T instead of S.
 #   - The items are on one line (M=0) or one per line (M=1). They start after the doc (L=0)
 #     or on the next line (L=1).
 #   - doc_width is the width of the last line of the doc (see render_doc_width).
-function render_sub_values(sub_values, sub_row, len_anchors, doc_width,
+function render_sub_values(sub_row, len_anchors, doc_width,
                            values, n, k, item, lines, n_lines, initial, prefix, #locals
                            separator, termination, indentation, next_indentation, #locals
                            output) { #locals
-  n = split(sub_values, values, " ")
+  n = split(array_get(SUB_VALUES, sub_row), values, " ")
   if (SUB_PARAM[sub_row, "N"] >= 0) {
     n = min(n, SUB_PARAM[sub_row, "N"])
   }
@@ -2199,7 +2188,7 @@ function render_anchor(k, len_anchors,
   formatted_anchor = fmt_color(formatted_anchor padding, render_anchor_color(DISPLAY[k, "tag"]))
 
   output = output formatted_anchor render_doc(DISPLAY[k, "doc"], len_anchors) \
-           render_sub_values(DISPLAY[k, "values"], DISPLAY[k, "sub_row"], len_anchors,
+           render_sub_values(DISPLAY[k, "sub_row"], len_anchors,
                              render_doc_width(DISPLAY[k, "doc"]))
   return strip_trailing_blanks(output)
 }

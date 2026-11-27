@@ -80,8 +80,8 @@ function test_render_prepare() {
   SUB_VALUES["t"] = "a b"
   add_anchor("target", "t", "##", " doc", "")
   render_prepare()
-  check("render_prepare: the displayed name and the SUB values",
-        DISPLAY[1, "name"] " " DISPLAY[1, "values"], "T a b")
+  check("render_prepare: the displayed name and the SUB row",
+        DISPLAY[1, "name"] " " DISPLAY[1, "sub_row"], "T t")
   check("render_prepare: the label is the displayed name", DISPLAY[1, "label"], "T")
 
   default_settings()
@@ -143,21 +143,19 @@ function test_render_doc_width() {
 # render_sub_values: the values of a SUB, with the parameters of its row of SUB_PARAM
 function test_render_sub_values() {
   default_settings()
-  check("render_sub_values: no values", render_sub_values("", "", 1), "\n")
+  check("render_sub_values: no values", render_sub_values("", 1), "\n")
+  opt_process_sub("d:a b;<L:0,M:0,I:{,T:},S:\\,>t:a b c;<N:2>u:a b c")
   check("render_sub_values: the defaults (one value per line, on the next lines)",
-        render_sub_values("a b", "", 1), "\n    a\n    b\n")
-  opt_process_sub("<L:0,M:0,I:{,T:},S:\\,>t:a b c;<N:2>u:a b c")
-  check("render_sub_values: L:0, M:0, I, T and S", render_sub_values("a b c", "t", 1, 3),
-        " {a, b, c}\n")
-  check("render_sub_values: L:0 and an empty doc", render_sub_values("a b c", "t", 1, 0),
-        "{a, b, c}\n")
-  check("render_sub_values: N", render_sub_values("a b c", "u", 1), "\n    a\n    b\n")
+        render_sub_values("d", 1), "\n    a\n    b\n")
+  check("render_sub_values: L:0, M:0, I, T and S", render_sub_values("t", 1, 3), " {a, b, c}\n")
+  check("render_sub_values: L:0 and an empty doc", render_sub_values("t", 1, 0), "{a, b, c}\n")
+  check("render_sub_values: N", render_sub_values("u", 1), "\n    a\n    b\n")
   default_settings()
   opt_process_sub("<L:0,I:(>t:a b")
   check("render_sub_values: L:0, M:1, the next values under the first one",
-        render_sub_values("a b", "t", 1, 3), " (a\n         b\n")
+        render_sub_values("t", 1, 3), " (a\n         b\n")
   check("render_sub_values: L:0, M:1 and an empty doc",
-        render_sub_values("a b", "t", 1, 0), "(a\n     b\n")
+        render_sub_values("t", 1, 0), "(a\n     b\n")
 }
 
 # render_doc: the doc after the name, its lines aligned
@@ -177,7 +175,6 @@ function display_record(label, tag, doc) {
   DISPLAY[1, "label"] = label
   DISPLAY[1, "tag"] = tag
   DISPLAY[1, "doc"] = doc
-  DISPLAY[1, "values"] = ""
   DISPLAY[1, "sub_row"] = ""
 }
 
@@ -197,7 +194,8 @@ function test_render_anchor() {
   DISPLAY[1, "section"] = ""
   check("render_anchor: an empty section is a blank line", render_anchor(1, 3),
         "\nt..   doc\n")
-  DISPLAY[1, "values"] = "a b"
+  opt_process_sub("t:a b")
+  DISPLAY[1, "sub_row"] = "t"
   delete DISPLAY[1, "section"]
   check("render_anchor: the SUB values after the doc", render_anchor(1, 3),
         "t..   doc\n      a\n      b\n")
