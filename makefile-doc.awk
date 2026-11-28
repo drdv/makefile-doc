@@ -320,12 +320,12 @@ function init_globals() {
   # ---------------------------------------------------------------------------------------
   # Settings
   # ---------------------------------------------------------------------------------------
-  # EXPORT_THEME, parsed by opt_export_theme. EXPORT_THEME_COLORS[param] is the hex color of
-  # param, an ANSI color parameter, FG or BG.
-  split("", EXPORT_THEME_COLORS)
+  # PALETTE, parsed by opt_parse_palette: PALETTE_OVERRIDES[key] is the hex color that it gives
+  # to key (see opt_is_palette_key).
+  split("", PALETTE_OVERRIDES)
 
   # The settings of the output format, set by fmt_init:
-  #   - the colors of the HTML and LaTeX output (see fmt_define_export_palette)
+  #   - the hex colors of the HTML and LaTeX output (see fmt_set_hex_colors)
   #   - the color codes of each kind of text
   #   - the text before and after the documentation
   #   - the color of each line ("" for none)
@@ -726,8 +726,8 @@ function opt_print_help() {
   opt_print_option("WARN", "print warnings on stderr (0 or 1)", WARN)
   opt_print_option("COLOR", "use colors (0 or 1)", COLOR)
   opt_print_option("OUTPUT_FORMAT", or_list(OUTPUT_FORMATS), OUTPUT_FORMAT)
-  # (EXPORT_THEME, SUB and DSUB have no default: with "", gawk --lint does not warn about them)
-  opt_print_option("EXPORT_THEME", "colors of the HTML and LaTeX output", EXPORT_THEME "")
+  # (PALETTE, SUB and DSUB have no default: with "", gawk --lint does not warn about them)
+  opt_print_option("PALETTE", "colors of the HTML and LaTeX output", PALETTE "")
   opt_print_option("SUB", "rename anchors and list values", SUB "")
   opt_print_option("DSUB", "replace text in docs and names", DSUB "")
   opt_print_option("RECIPEPREFIX", "the .RECIPEPREFIX of the Makefile",
@@ -744,7 +744,7 @@ function opt_print_option(name, description, value) {
   printf("  %-16s  %-35s  \"%s\"\n", name, description, value)
 }
 
-# Check COLOR, EXPORT_THEME and the COLOR_* options.
+# Check COLOR, PALETTE and the COLOR_* options.
 #
 # Without colors, every COLOR_* option is 0, so that rendering tests only the color codes.
 function opt_colors() {
@@ -754,7 +754,7 @@ function opt_colors() {
     COLOR = 1
   }
 
-  opt_export_theme()
+  opt_parse_palette()
 
   COLOR_DEFAULT = COLOR_DEFAULT == "" ? 34 : COLOR_DEFAULT
   COLOR_ATTENTION = COLOR_ATTENTION == "" ? 31 : COLOR_ATTENTION
@@ -790,36 +790,36 @@ function opt_ansi_param(option, ansi_param) {
   return 0
 }
 
-# Parse EXPORT_THEME, a list ANSI_PARAM:HEX_COLOR[,...], into EXPORT_THEME_COLORS.
+# Parse PALETTE, a list KEY:HEX_COLOR[,...], into PALETTE_OVERRIDES.
 #
-# It gives the colors of the parameters 30-37, 40-47, 90-97 and 100-107, and of FG and BG
-# (fmt_init applies them). Invalid entries are reported.
-function opt_export_theme(entries, n, k, entry, parts, ansi_param, hex_color) { #locals
-  split("", EXPORT_THEME_COLORS)
-  n = split(EXPORT_THEME, entries, ",")
+# It gives the hex colors of the ANSI color codes in the HTML and LaTeX output, and of FG and
+# BG (fmt_set_hex_colors applies them). Invalid entries are reported.
+function opt_parse_palette(entries, n, k, entry, parts, key, hex_color) { #locals
+  split("", PALETTE_OVERRIDES)
+  n = split(PALETTE, entries, ",")
   for (k = 1; k <= n; k++) {
     entry = entries[k]
     if (entry ~ /^[ \t]*$/) {
       continue # an empty entry, e.g., after a trailing comma
     }
     split(entry, parts, ":")
-    ansi_param = parts[1]
+    key = parts[1]
     hex_color = array_get(parts, 2) # "" if there is no colon
-    if (!opt_is_theme_param(ansi_param)) {
-      opt_error(sprintf("EXPORT_THEME: '%s' should start with FG, BG or one of %s",
+    if (!opt_is_palette_key(key)) {
+      opt_error(sprintf("PALETTE: '%s' should start with FG, BG or one of %s",
                         entry, "30-37, 40-47, 90-97, 100-107"))
     } else if (!is_hex_color(hex_color)) {
-      opt_error(sprintf("EXPORT_THEME: '%s' should end with a color of 6 hex digits (without #)",
+      opt_error(sprintf("PALETTE: '%s' should end with a color of 6 hex digits (without #)",
                         entry))
     } else {
-      EXPORT_THEME_COLORS[ansi_param] = hex_color
+      PALETTE_OVERRIDES[key] = hex_color
     }
   }
 }
 
-# Return 1 if param is a valid ANSI_PARAM of EXPORT_THEME (FG, BG or an ANSI color), 0 otherwise.
-function opt_is_theme_param(param) {
-  return param == "FG" || param == "BG" || (param in ANSI_COLOR_PARAMS)
+# Return 1 if key is a valid KEY of PALETTE (an ANSI color code, FG or BG), 0 otherwise.
+function opt_is_palette_key(key) {
+  return key == "FG" || key == "BG" || (key in ANSI_COLOR_PARAMS)
 }
 
 # Define the ANSI parameters that the color options accept.
@@ -853,49 +853,48 @@ function opt_define_ansi_params(k) { #locals
 #     setting it leaves unset keeps its default from fmt_reset: no escapes, no header, no
 #     colors)
 
-# Define the default colors of the HTML and LaTeX output (EXPORT_THEME can change them).
+# Set the hex colors of the HTML and LaTeX output: the defaults, then PALETTE_OVERRIDES.
 #
-#   EXPORT_PALETTE[param]  the hex color of an ANSI color parameter (30-37, 40-47, 90-97,
-#                          100-107); the solarized theme is used by default
-#                          https://github.com/altercation/solarized?tab=readme-ov-file#the-values
-#   EXPORT_FG_BG[FG|BG]    the colors of the text and of the background ("" if not set)
-function fmt_define_export_palette(k) { #locals
-  EXPORT_FG_BG["FG"] = ""
-  EXPORT_FG_BG["BG"] = ""
+#   HEX_COLORS[key]  the hex color of key (see opt_is_palette_key): for an ANSI color code, from
+#                    the Solarized palette by default
+#                    https://github.com/altercation/solarized?tab=readme-ov-file#the-values,
+#                    and for FG and BG, the colors of the text and of the background ("" if not
+#                    set)
+function fmt_set_hex_colors(k, key) { #locals
+  split("", HEX_COLORS)
+  HEX_COLORS["FG"] = ""
+  HEX_COLORS["BG"] = ""
 
-  EXPORT_PALETTE[30] = "073642" # black
-  EXPORT_PALETTE[31] = "dc322f" # red
-  EXPORT_PALETTE[32] = "859900" # green
-  EXPORT_PALETTE[33] = "b58900" # yellow
-  EXPORT_PALETTE[34] = "268bd2" # blue
-  EXPORT_PALETTE[35] = "d33682" # magenta
-  EXPORT_PALETTE[36] = "2aa198" # cyan
-  EXPORT_PALETTE[37] = "eee8d5" # white
+  HEX_COLORS[30] = "073642" # black
+  HEX_COLORS[31] = "dc322f" # red
+  HEX_COLORS[32] = "859900" # green
+  HEX_COLORS[33] = "b58900" # yellow
+  HEX_COLORS[34] = "268bd2" # blue
+  HEX_COLORS[35] = "d33682" # magenta
+  HEX_COLORS[36] = "2aa198" # cyan
+  HEX_COLORS[37] = "eee8d5" # white
 
-  EXPORT_PALETTE[90] = "002b36" # brblack
-  EXPORT_PALETTE[91] = "cb4b16" # brred
-  EXPORT_PALETTE[92] = "586e75" # brgreen
-  EXPORT_PALETTE[93] = "657b83" # bryellow
-  EXPORT_PALETTE[94] = "839496" # brblue
-  EXPORT_PALETTE[95] = "6c71c4" # brmagenta
-  EXPORT_PALETTE[96] = "93a1a1" # brcyan
-  EXPORT_PALETTE[97] = "fdf6e3" # brwhite
+  HEX_COLORS[90] = "002b36" # brblack
+  HEX_COLORS[91] = "cb4b16" # brred
+  HEX_COLORS[92] = "586e75" # brgreen
+  HEX_COLORS[93] = "657b83" # bryellow
+  HEX_COLORS[94] = "839496" # brblue
+  HEX_COLORS[95] = "6c71c4" # brmagenta
+  HEX_COLORS[96] = "93a1a1" # brcyan
+  HEX_COLORS[97] = "fdf6e3" # brwhite
 
   # a background has the color of its foreground
-  for (k = 40; k <= 47; k++) { EXPORT_PALETTE[k] = EXPORT_PALETTE[k - 10] }
-  for (k = 100; k <= 107; k++) { EXPORT_PALETTE[k] = EXPORT_PALETTE[k - 10] }
+  for (k = 40; k <= 47; k++) { HEX_COLORS[k] = HEX_COLORS[k - 10] }
+  for (k = 100; k <= 107; k++) { HEX_COLORS[k] = HEX_COLORS[k - 10] }
+
+  for (key in PALETTE_OVERRIDES) {
+    HEX_COLORS[key] = PALETTE_OVERRIDES[key]
+  }
 }
 
 # Set the colors of the HTML and LaTeX output, then the settings of the output format.
-function fmt_init(param) { #locals
-  fmt_define_export_palette()
-  for (param in EXPORT_THEME_COLORS) {
-    if (param == "FG" || param == "BG") {
-      EXPORT_FG_BG[param] = EXPORT_THEME_COLORS[param]
-    } else {
-      EXPORT_PALETTE[param] = EXPORT_THEME_COLORS[param]
-    }
-  }
+function fmt_init() {
+  fmt_set_hex_colors()
 
   fmt_reset()
   if (OUTPUT_FORMAT == "ANSI") {
@@ -961,7 +960,7 @@ function fmt_ansi_code(ansi_color_param) {
 
 # Define the CSS property of each ANSI parameter, and the value of the attributes.
 #
-# The values of the colors are in EXPORT_PALETTE.
+# The values of the colors are in HEX_COLORS.
 function fmt_define_html_attributes(k) { #locals
   ANSI_TO_HTML_VALUE[0] = ""
   ANSI_TO_HTML_VALUE[1] = "bold"
@@ -1018,8 +1017,8 @@ function fmt_html_style(ansi_color_param, label,
   if (!ansi_color_param) {
     return ""
   }
-  if (ansi_color_param in EXPORT_PALETTE) {
-    value = "#" EXPORT_PALETTE[ansi_color_param]
+  if (ansi_color_param in HEX_COLORS) {
+    value = "#" HEX_COLORS[ansi_color_param]
   } else {
     value = ANSI_TO_HTML_VALUE[ansi_color_param]
   }
@@ -1033,11 +1032,11 @@ function fmt_html_style(ansi_color_param, label,
 # the page as for a div.
 function fmt_html_box_style(style) { #locals
   style = "display: inline-block;"
-  if (EXPORT_FG_BG["FG"] != "") {
-    style = style " color: #" EXPORT_FG_BG["FG"] ";"
+  if (HEX_COLORS["FG"] != "") {
+    style = style " color: #" HEX_COLORS["FG"] ";"
   }
-  if (EXPORT_FG_BG["BG"] != "") {
-    style = style " background-color: #" EXPORT_FG_BG["BG"] ";"
+  if (HEX_COLORS["BG"] != "") {
+    style = style " background-color: #" HEX_COLORS["BG"] ";"
   }
   return "  .makefile-doc { " style " }\n"
 }
@@ -1075,7 +1074,7 @@ function fmt_init_latex() {
   OUTPUT_FOOTER = "\\end{alltt}\n\\end{varwidth}\n\\end{document}\n"
   # The text color FG is given to each line. With one \color for the whole documentation,
   # varwidth would not crop the page to the text.
-  if (EXPORT_FG_BG["FG"] != "") {
+  if (HEX_COLORS["FG"] != "") {
     FMT_LINE_COLOR = "\\textcolor{" color_name("FG") "}{"
   }
   COLOR_DEFAULT_CODE = fmt_latex_code(COLOR_DEFAULT, "DEFAULT")
@@ -1106,7 +1105,7 @@ function fmt_latex_definecolor(label, hex_color) {
 
 # Return the hex color of an ANSI parameter, or black (unused) if it is not a color.
 function fmt_latex_hex_color(ansi_color_param) {
-  return (ansi_color_param in EXPORT_PALETTE) ? EXPORT_PALETTE[ansi_color_param] : "000000"
+  return (ansi_color_param in HEX_COLORS) ? HEX_COLORS[ansi_color_param] : "000000"
 }
 
 # Return the preamble of the LaTeX output, up to the start of the documentation.
@@ -1135,11 +1134,11 @@ function fmt_latex_header(header) { #locals
   header = header "\\PreviewEnvironment{varwidth}\n"
   header = header "\n"
   # FG is given to each line (see fmt_document)
-  if (EXPORT_FG_BG["FG"] != "") {
-    header = header fmt_latex_definecolor("FG", EXPORT_FG_BG["FG"])
+  if (HEX_COLORS["FG"] != "") {
+    header = header fmt_latex_definecolor("FG", HEX_COLORS["FG"])
   }
-  if (EXPORT_FG_BG["BG"] != "") {
-    header = header fmt_latex_definecolor("BG", EXPORT_FG_BG["BG"])
+  if (HEX_COLORS["BG"] != "") {
+    header = header fmt_latex_definecolor("BG", HEX_COLORS["BG"])
   }
   header = header fmt_latex_definecolor("ATTENTION", fmt_latex_hex_color(COLOR_ATTENTION))
   header = header fmt_latex_definecolor("SECTION", fmt_latex_hex_color(COLOR_SECTION))
@@ -1151,7 +1150,7 @@ function fmt_latex_header(header) { #locals
   header = header "\\begin{document}\n"
   header = header "\n"
   header = header "\\begin{varwidth}{\\linewidth}\n"
-  if (EXPORT_FG_BG["BG"] != "") {
+  if (HEX_COLORS["BG"] != "") {
     header = header "\\pagecolor{" color_name("BG") "}\n"
   }
   header = header "\n"

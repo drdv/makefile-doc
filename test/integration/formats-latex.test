@@ -1,4 +1,4 @@
-#: desc: LaTeX output, default theme (background color for backticks, no color for deprecated)
+#: desc: LaTeX output, default palette (background color for backticks, no color for deprecated)
 -v OUTPUT_FORMAT=latex -v COLOR_BACKTICKS=44 -v COLOR_DEPRECATED=0 test/fixtures/Makefile.formats
 #: stdout
 \documentclass{article}

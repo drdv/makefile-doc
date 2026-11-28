@@ -12,7 +12,7 @@ Options (current values):
   WARN              print warnings on stderr (0 or 1)    "1"
   COLOR             use colors (0 or 1)                  "1"
   OUTPUT_FORMAT     ANSI, HTML or LATEX                  "ANSI"
-  EXPORT_THEME      colors of the HTML and LaTeX output  ""
+  PALETTE           colors of the HTML and LaTeX output  ""
   SUB               rename anchors and list values       ""
   DSUB              replace text in docs and names       ""
   RECIPEPREFIX      the .RECIPEPREFIX of the Makefile    "\t"

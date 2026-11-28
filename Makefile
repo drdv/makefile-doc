@@ -31,12 +31,12 @@ AWK := awk
 
 ## {ansi, html, latex}
 OUTPUT_FORMAT :=
-EXPORT_THEME :=
+PALETTE :=
 
 .PHONY: help
 ## Show this help
 help: VFLAGS := \
-	-v EXPORT_THEME=$(EXPORT_THEME) \
+	-v PALETTE=$(PALETTE) \
 	-v OUTPUT_FORMAT=$(OUTPUT_FORMAT)
 help:
 	@$(AWK) $(VFLAGS) -f $(MAKEFILE_DOC) $(MAKEFILE_LIST)
@@ -114,7 +114,7 @@ clean-bin:
 # --------------------------------------------------------------------------
 OUT_DIR := out
 DEMO := misc/Makefile.demo
-DEMO_FLAGS := -v EXPORT_THEME=BG:000000,FG:F7F7F7
+DEMO_FLAGS := -v PALETTE=BG:000000,FG:F7F7F7
 DEMO_DIR := $(OUT_DIR)/demo
 DEMO_DPI := 300
 
