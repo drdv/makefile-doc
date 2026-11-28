@@ -1082,7 +1082,7 @@ function fmt_latex_code(ansi_color_param, label) {
   if (!ansi_color_param) {
     return ""
   }
-  if (ansi_color_param > 9) {
+  if (ansi_color_param in ANSI_COLOR_PARAMS) {
     return ANSI_TO_LATEX_FUN[ansi_color_param] "{" color_name(label) "}{"
   }
   return ANSI_TO_LATEX_FUN[ansi_color_param] "{"
