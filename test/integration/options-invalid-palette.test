@@ -1,0 +1,11 @@
+#: desc: Invalid entries of PALETTE are reported (valid and empty entries are accepted)
+-v OUTPUT_FORMAT=html -v PALETTE=34:7c3f00,,1:ffffff,38:ffffff,fg:000000,BG,31:fff,32:#00ff00,FG:00000g, test/fixtures/Makefile.options
+#: stderr
+makefile-doc: error: PALETTE: '1:ffffff' should start with FG, BG or one of 30-37, 40-47, 90-97, 100-107
+makefile-doc: error: PALETTE: '38:ffffff' should start with FG, BG or one of 30-37, 40-47, 90-97, 100-107
+makefile-doc: error: PALETTE: 'fg:000000' should start with FG, BG or one of 30-37, 40-47, 90-97, 100-107
+makefile-doc: error: PALETTE: 'BG' should end with a color of 6 hex digits (without #)
+makefile-doc: error: PALETTE: '31:fff' should end with a color of 6 hex digits (without #)
+makefile-doc: error: PALETTE: '32:#00ff00' should end with a color of 6 hex digits (without #)
+makefile-doc: error: PALETTE: 'FG:00000g' should end with a color of 6 hex digits (without #)
+#: exit: 1

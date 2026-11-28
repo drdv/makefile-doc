@@ -1,4 +1,4 @@
-# Check the section Output formats of the script: colors, themes, escapes, and the
+# Check the section Output formats of the script: colors, palette, escapes, and the
 # functions fmt_* that rendering calls.
 
 # text with the escapes of output_format (see setup_colors)
@@ -56,9 +56,9 @@ function test_fmt_document() {
 }
 
 # initialize the colors as BEGIN does (with the default color options)
-function setup_colors(output_format, export_theme) {
+function setup_colors(output_format, palette) {
   OUTPUT_FORMAT = output_format
-  EXPORT_THEME = export_theme
+  PALETTE = palette
   COLOR_DEFAULT = COLOR_ATTENTION = COLOR_DEPRECATED = ""
   COLOR_SECTION = COLOR_BACKTICKS = ""
   COLOR = 1
@@ -123,33 +123,33 @@ function test_fmt_color_codes() {
   setup_colors("", "")
 }
 
-function test_export_theme() {
+function test_palette() {
   init_globals()
   setup_colors("HTML", "")
-  check("export theme: no FG by default", EXPORT_FG_BG["FG"], "")
-  check("export theme: no BG by default", EXPORT_FG_BG["BG"], "")
-  check("export theme: default (solarized) blue", EXPORT_PALETTE[34], "268bd2")
+  check("palette: no FG by default", HEX_COLORS["FG"], "")
+  check("palette: no BG by default", HEX_COLORS["BG"], "")
+  check("palette: default (solarized) blue", HEX_COLORS[34], "268bd2")
 
   setup_colors("HTML", "32:d33682,,FG:000000,BG:AAAAAA")
-  check("export theme: color", EXPORT_PALETTE[32], "d33682")
-  check("export theme: FG", EXPORT_FG_BG["FG"], "000000")
-  check("export theme: BG", EXPORT_FG_BG["BG"], "AAAAAA")
-  check("export theme: the background of a color is set separately",
-        EXPORT_PALETTE[42], "859900")
-  check("export theme: valid and empty entries are not errors", OPTION_ERRORS, 0)
+  check("palette: color", HEX_COLORS[32], "d33682")
+  check("palette: FG", HEX_COLORS["FG"], "000000")
+  check("palette: BG", HEX_COLORS["BG"], "AAAAAA")
+  check("palette: the background of a color is set separately",
+        HEX_COLORS[42], "859900")
+  check("palette: valid and empty entries are not errors", OPTION_ERRORS, 0)
 
   setup_colors("HTML", "3:ffffff,5:123456,34:fff")
-  check("export theme: invalid entries are errors",
+  check("palette: invalid entries are errors",
         stderr_text(),
-        "makefile-doc: error: EXPORT_THEME: '3:ffffff' should start with FG, BG or one of " \
+        "makefile-doc: error: PALETTE: '3:ffffff' should start with FG, BG or one of " \
         "30-37, 40-47, 90-97, 100-107\n" \
-        "makefile-doc: error: EXPORT_THEME: '5:123456' should start with FG, BG or one of " \
+        "makefile-doc: error: PALETTE: '5:123456' should start with FG, BG or one of " \
         "30-37, 40-47, 90-97, 100-107\n" \
-        "makefile-doc: error: EXPORT_THEME: '34:fff' should end with a color of 6 hex digits " \
+        "makefile-doc: error: PALETTE: '34:fff' should end with a color of 6 hex digits " \
         "(without #)\n")
-  check("export theme: attributes (0-9) cannot be changed", ANSI_TO_HTML_VALUE[3], "italic")
-  check_true("export theme: unsupported parameters are not added", !(5 in EXPORT_PALETTE))
-  check("export theme: an invalid entry keeps the default", EXPORT_PALETTE[34], "268bd2")
+  check("palette: attributes (0-9) cannot be changed", ANSI_TO_HTML_VALUE[3], "italic")
+  check_true("palette: unsupported parameters are not added", !(5 in HEX_COLORS))
+  check("palette: an invalid entry keeps the default", HEX_COLORS[34], "268bd2")
 
   setup_colors("", "")
 }
@@ -205,7 +205,7 @@ BEGIN {
   test_opt_ansi_param()
   test_fmt_color_codes()
   test_fmt_init()
-  test_export_theme()
+  test_palette()
   test_fmt_html_style()
   done()
 }

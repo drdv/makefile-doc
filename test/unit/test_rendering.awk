@@ -9,7 +9,7 @@
 # defaults of opt_process and fmt_init. The options set by a previous check are cleared.
 function default_settings() {
   init_globals()
-  VARS = DEPRECATED = PADDING = OFFSET = WARN = OUTPUT_FORMAT = EXPORT_THEME = ""
+  VARS = DEPRECATED = PADDING = OFFSET = WARN = OUTPUT_FORMAT = PALETTE = ""
   SUB = DSUB = RECIPEPREFIX = ""
   COLOR_DEFAULT = COLOR_ATTENTION = COLOR_DEPRECATED = COLOR_SECTION = COLOR_BACKTICKS = ""
   COLOR = 0

@@ -196,7 +196,7 @@ help: ## Show this help
 | `WARN`            | `0`, (`1`)                              | print warnings on stderr                  |
 | `COLOR`           | `0`, (`1`)                              | `0` turns off all colors                  |
 | `OUTPUT_FORMAT`   | (`ANSI`), `HTML`, `LATEX`               | format of the output                      |
-| `EXPORT_THEME`    | see [export](#export-to-html-and-latex) | colors of the HTML and LaTeX output       |
+| `PALETTE`         | see [export](#export-to-html-and-latex) | colors of the HTML and LaTeX output       |
 | `SUB`, `DSUB`     | see [Substitutions](#substitutions)     | substitutions in names and docs           |
 | `RECIPEPREFIX`    | one character (tab)                     | the recipe prefix at the start            |
 
@@ -394,9 +394,9 @@ engines handle any Unicode text that the monospace font has (Latin Modern Mono b
 
 The ANSI colors are mapped to the
 [Solarized](https://github.com/altercation/solarized?tab=readme-ov-file#the-values) palette of the
-16 ANSI colors by default, and `EXPORT_THEME` changes this mapping. Its format is
-`ANSI_COLOR_PARAMETER:HEX_COLOR[,...]`, with the hex color written without `#`. The tokens `FG` and
-`BG` set the foreground and the background; without them, the uncolored text and the background
+16 ANSI colors by default, and `PALETTE` changes this mapping. Its format is `KEY:HEX_COLOR[,...]`,
+where `KEY` is an ANSI color parameter, `FG` or `BG`, and the hex color is written without `#`. `FG`
+and `BG` set the foreground and the background; without them, the uncolored text and the background
 follow the page in the HTML output, and are black on white in the LaTeX output. Colors that are not
 listed keep their default. For example, to use the
 [Dracula](https://github.com/dracula/dracula-theme?tab=readme-ov-file#color-palette) theme:
@@ -408,12 +408,12 @@ DRACULA := $(DRACULA),97:ffffff,BG:000000,FG:AAAAAA
 
 help: ## Show this help
 	@awk \
-		-v EXPORT_THEME=$(DRACULA) \
+		-v PALETTE=$(DRACULA) \
 		-v OUTPUT_FORMAT=html \
 		-f makefile-doc.awk $(MAKEFILE_LIST)
 ```
 
-`EXPORT_THEME` has no effect on the output in the terminal.
+`PALETTE` has no effect on the output in the terminal.
 
 ## Limitations
 

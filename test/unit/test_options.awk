@@ -5,7 +5,7 @@
 # as if no option was given with -v
 function clear_options() {
   OUTPUT_FORMAT = VARS = PADDING = DEPRECATED = OFFSET = COLOR = RECIPEPREFIX = ""
-  SUB = DSUB = EXPORT_THEME = ""
+  SUB = DSUB = PALETTE = ""
   COLOR_DEFAULT = COLOR_ATTENTION = COLOR_DEPRECATED = COLOR_SECTION = COLOR_BACKTICKS = ""
 }
 
