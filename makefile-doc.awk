@@ -1184,12 +1184,19 @@ function parser_add_anchor(kind, name, doc, tag, has_section, section, override)
   }
 }
 
-# A last line that ends with a backslash cannot be joined, so it is not parsed. awk has no
-# hook at the end of a file, so this is called at the next file and in END. A continued
-# recipe line is not reported, because its rule ends with the file anyway.
-function parser_warn_about_continued_last_line() {
-  if (PARSER_JOINER["joining"] &&
-      !(PARSER_STATE["r"] && substr(PARSER_JOINER["pending"], 1, 1) == PARSER_STATE["p"])) {
+# Warn if the last line of the file ends with a backslash.
+#
+# Such a line cannot be joined, so it is not parsed. awk has no hook at the end of a file, so
+# this is called at the next file and in END. A continued recipe line is not reported, because
+# its rule ends with the file anyway.
+function parser_warn_about_continued_last_line(is_recipe) { #locals
+  if (!PARSER_JOINER["joining"]) {
+    return
+  }
+
+  # the test of parser_kind [note: eq:k], on the pending line
+  is_recipe = PARSER_STATE["r"] && substr(PARSER_JOINER["pending"], 1, 1) == PARSER_STATE["p"]
+  if (!is_recipe) {
     parser_add_warning(PARSER_CONTEXT["file"], PARSER_JOINER["start"],
                        "the last line ends with a backslash")
   }
