@@ -408,6 +408,7 @@ function test_parser_record_anchor(context, obs, state, memory) { #locals
   obs["anchor_name"] = "V"
   obs["inline_doc"] = "i"
   obs["tag"] = "##%"
+  obs["override"] = 0
   context["file"] = "f"
   parser_record_anchor(obs, state, memory, 7, context)
   check("parser_record_anchor: d_bar = 1: the pending doc and its tag; s = 1: the section",
