@@ -827,15 +827,17 @@ function opt_export_theme(entries, k, n, entry, ansi_param, hex_color) { #locals
 #
 #   ANSI_COLOR_PARAMS[param]      the colors 30-37, 40-47, 90-97 and 100-107
 #   ANSI_ATTRIBUTE_PARAMS[param]  0 (no color) and the attributes 1, 3, 4 and 9
-function opt_define_ansi_params(attributes, n, k) { #locals
-  for (k = 30; k <= 37; k++) {
-    ANSI_COLOR_PARAMS[k] = ANSI_COLOR_PARAMS[k + 10] = 1
-    ANSI_COLOR_PARAMS[k + 60] = ANSI_COLOR_PARAMS[k + 70] = 1
-  }
-  n = split("0 1 3 4 9", attributes, " ")
-  for (k = 1; k <= n; k++) {
-    ANSI_ATTRIBUTE_PARAMS[attributes[k]] = 1
-  }
+function opt_define_ansi_params(k) { #locals
+  for (k = 30; k <= 37; k++) { ANSI_COLOR_PARAMS[k] = 1 }
+  for (k = 40; k <= 47; k++) { ANSI_COLOR_PARAMS[k] = 1 }
+  for (k = 90; k <= 97; k++) { ANSI_COLOR_PARAMS[k] = 1 }
+  for (k = 100; k <= 107; k++) { ANSI_COLOR_PARAMS[k] = 1 }
+
+  ANSI_ATTRIBUTE_PARAMS[0] = 1 # no color
+  ANSI_ATTRIBUTE_PARAMS[1] = 1 # bold
+  ANSI_ATTRIBUTE_PARAMS[3] = 1 # italic
+  ANSI_ATTRIBUTE_PARAMS[4] = 1 # underline
+  ANSI_ATTRIBUTE_PARAMS[9] = 1 # strikethrough
 }
 
 #### Output formats
@@ -880,8 +882,9 @@ function fmt_define_export_palette(k) { #locals
   EXPORT_PALETTE[96] = "93a1a1" # brcyan
   EXPORT_PALETTE[97] = "fdf6e3" # brwhite
 
-  for (k = 30; k <= 37; k++) { EXPORT_PALETTE[k+10] = EXPORT_PALETTE[k] }
-  for (k = 90; k <= 97; k++) { EXPORT_PALETTE[k+10] = EXPORT_PALETTE[k] }
+  # a background has the color of its foreground
+  for (k = 40; k <= 47; k++) { EXPORT_PALETTE[k] = EXPORT_PALETTE[k - 10] }
+  for (k = 100; k <= 107; k++) { EXPORT_PALETTE[k] = EXPORT_PALETTE[k - 10] }
 }
 
 # Set the colors of the HTML and LaTeX output, then the settings of the output format.
