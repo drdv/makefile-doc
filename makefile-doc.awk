@@ -1992,7 +1992,7 @@ function render_print_warning(location, message) {
 }
 
 # Fill DISPLAY from ANCHORS (parser's output) and VARS, DEPRECATED, SUB, DSUB (the settings).
-function render_prepare(k, key, n, order, last, sections, anchor_kinds, i) { #locals
+function render_prepare(k, key, n, order, last, sections) { #locals
   split("", order)
   split("", last)
 
@@ -2014,13 +2014,17 @@ function render_prepare(k, key, n, order, last, sections, anchor_kinds, i) { #lo
   #   - with the doc and tag of its last definition
   #   - with the last section given to any of its definitions
 
-  split("target variable", anchor_kinds, " ")
-  for (i = 1; i <= 2; i++) {
-    for (k = 1; k <= n; k++) {
-      key = order[k]
-      if (ANCHORS[last[key], "kind"] == anchor_kinds[i] && render_is_displayed(last[key])) {
-        render_add_display_record(last[key], key, sections)
-      }
+  render_add_anchor_kind("target", order, n, last, sections)
+  render_add_anchor_kind("variable", order, n, last, sections)
+}
+
+# Add to DISPLAY the displayed anchors of kind, in the order of their first definition.
+function render_add_anchor_kind(kind, order, n, last, sections,
+                                    k, key) { #locals
+  for (k = 1; k <= n; k++) {
+    key = order[k]
+    if (ANCHORS[last[key], "kind"] == kind && render_is_displayed(last[key])) {
+      render_add_display_record(last[key], key, sections)
     }
   }
 }
