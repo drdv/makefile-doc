@@ -2274,29 +2274,41 @@ function render_anchor(k, len_anchors,
 }
 
 # Return the documentation of the DISPLAY records in the output format.
-function render_documentation(k, len_anchors, separator, body) { #locals
+function render_documentation(k, len_anchors, separator, targets, variables, body) { #locals
   len_anchors = 0
   for (k = 1; k <= DISPLAY_COUNT; k++) {
     len_anchors = max(len_anchors, text_length(DISPLAY[k, "label"]))
   }
   separator = render_separator("-", len_anchors)
 
-  body = ""
-  for (k = 1; k <= DISPLAY_COUNT; k++) {
-    if (k == 1 || DISPLAY[k, "kind"] != DISPLAY[k - 1, "kind"]) {
-      if (k > 1) {
-        body = body "\n"
-      }
-      body = body separator "\n" \
-             (DISPLAY[k, "kind"] == "target" ? HEADER_TARGETS : HEADER_VARIABLES) "\n" \
-             separator "\n"
-    }
-    body = body render_anchor(k, len_anchors)
+  targets = render_block("target", HEADER_TARGETS, separator, len_anchors)
+  variables = render_block("variable", HEADER_VARIABLES, separator, len_anchors)
+
+  body = targets
+  if (targets != "" && variables != "") {
+    body = body "\n"
   }
-  if (DISPLAY_COUNT > 0) {
+
+  body = body variables
+  if (body != "") {
     body = body separator "\n"
   }
+
   return fmt_document(body)
+}
+
+# Return the anchors of kind under header, between two separators, or "" if there are none.
+#
+# len_anchors is the width of the column of names.
+function render_block(kind, header, separator, len_anchors,
+                      k, block) { #locals
+  block = ""
+  for (k = 1; k <= DISPLAY_COUNT; k++) {
+    if (DISPLAY[k, "kind"] == kind) {
+      block = block render_anchor(k, len_anchors)
+    }
+  }
+  return block == "" ? "" : separator "\n" header "\n" separator "\n" block
 }
 
 # Print all the output: the warnings on stderr, then the documentation on stdout.
