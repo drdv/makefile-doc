@@ -794,26 +794,32 @@ function opt_ansi_param(option, ansi_param) {
 #
 # It gives the colors of the parameters 30-37, 40-47, 90-97 and 100-107, and of FG and BG
 # (fmt_init applies them). Invalid entries are reported.
-function opt_export_theme(entries, k, n, entry, ansi_param, hex_color) { #locals
+function opt_export_theme(entries, n, k, entry, parts, ansi_param, hex_color) { #locals
   split("", EXPORT_THEME_COLORS)
   n = split(EXPORT_THEME, entries, ",")
   for (k = 1; k <= n; k++) {
-    if (entries[k] ~ /^[ \t]*$/) {
+    entry = entries[k]
+    if (entry ~ /^[ \t]*$/) {
       continue # an empty entry, e.g., after a trailing comma
     }
-    split(entries[k], entry, ":")
-    ansi_param = entry[1]
-    hex_color = array_get(entry, 2) # "" if there is no colon
-    if (ansi_param != "FG" && ansi_param != "BG" && !(ansi_param in ANSI_COLOR_PARAMS)) {
+    split(entry, parts, ":")
+    ansi_param = parts[1]
+    hex_color = array_get(parts, 2) # "" if there is no colon
+    if (!opt_is_theme_param(ansi_param)) {
       opt_error(sprintf("EXPORT_THEME: '%s' should start with FG, BG or one of %s",
-                        entries[k], "30-37, 40-47, 90-97, 100-107"))
+                        entry, "30-37, 40-47, 90-97, 100-107"))
     } else if (!is_hex_color(hex_color)) {
       opt_error(sprintf("EXPORT_THEME: '%s' should end with a color of 6 hex digits (without #)",
-                        entries[k]))
+                        entry))
     } else {
       EXPORT_THEME_COLORS[ansi_param] = hex_color
     }
   }
+}
+
+# Return 1 if param is a valid ANSI_PARAM of EXPORT_THEME (FG, BG or an ANSI color), 0 otherwise.
+function opt_is_theme_param(param) {
+  return param == "FG" || param == "BG" || (param in ANSI_COLOR_PARAMS)
 }
 
 # Define the ANSI parameters that the color options accept.
