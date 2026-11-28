@@ -648,24 +648,35 @@ function opt_split_params(option, name, string,
 #     parameter replaces its default. An invalid parameter is reported.
 #   - A blank label is no label.
 function opt_add_sub(name, params, rest,
-                     known, keys, values, n, k, key, value, colon, label) { #locals
-  known = "L M N S P I T"
-  n = split(known, keys, " ")
-  for (k = 1; k <= n; k++) {
-    SUB_PARAM[name, keys[k]] = SUB_PARAM["", keys[k]]
-  }
+                     keys, values, n, k, key, value, colon, label) { #locals
+  SUB_PARAM[name, "L"] = SUB_PARAM["", "L"]
+  SUB_PARAM[name, "M"] = SUB_PARAM["", "M"]
+  SUB_PARAM[name, "N"] = SUB_PARAM["", "N"]
+  SUB_PARAM[name, "S"] = SUB_PARAM["", "S"]
+  SUB_PARAM[name, "P"] = SUB_PARAM["", "P"]
+  SUB_PARAM[name, "I"] = SUB_PARAM["", "I"]
+  SUB_PARAM[name, "T"] = SUB_PARAM["", "T"]
+
   n = opt_split_params("SUB", name, params, keys, values)
   for (k = 1; k <= n; k++) {
     key = keys[k]
     value = strip_blanks(values[key])
-    if (!index(" " known " ", " " key " ")) {
-      opt_error(sprintf("SUB: unknown parameter %s of %s (use %s)", key, name, or_list(known)))
-    } else if ((key == "L" || key == "M") && !is_bool(value)) {
-      opt_error(sprintf("SUB: parameter %s of %s should be 0 or 1", key, name))
-    } else if (key == "N" && value !~ /^(-1|[0-9]+)$/) {
-      opt_error(sprintf("SUB: parameter N of %s should be -1 or a non-negative integer", name))
+    if (key == "L" || key == "M") {
+      if (is_bool(value)) {
+        SUB_PARAM[name, key] = value + 0
+      } else {
+        opt_error(sprintf("SUB: parameter %s of %s should be 0 or 1", key, name))
+      }
+    } else if (key == "N") {
+      if (value ~ /^(-1|[0-9]+)$/) {
+        SUB_PARAM[name, key] = value + 0
+      } else {
+        opt_error(sprintf("SUB: parameter N of %s should be -1 or a non-negative integer", name))
+      }
+    } else if (key == "S" || key == "P" || key == "I" || key == "T") {
+      SUB_PARAM[name, key] = values[key] # not stripped: blanks are part of the text
     } else {
-      SUB_PARAM[name, key] = (key == "L" || key == "M" || key == "N") ? value + 0 : values[key]
+      opt_error(sprintf("SUB: unknown parameter %s of %s (use L, M, N, S, P, I or T)", key, name))
     }
   }
 
