@@ -265,10 +265,9 @@ function color_name(label) {
 }
 
 #### Global initialization
-# The global state that does not depend on the options: constants and empty arrays.
 
-# Set the global state that does not depend on user options. It is called from BEGIN. Unit
-# tests call it too, e.g., to reset the state between tests.
+# Set the global state that does not depend on user options. It is called from BEGIN. Unit tests
+# call it too, e.g., to reset the state between tests.
 function init_globals() {
   # The options (COLOR, VARS, SUB, ...) are not set here. -v sets them before BEGIN, and
   # opt_process gives them their defaults.
@@ -276,7 +275,6 @@ function init_globals() {
   # ---------------------------------------------------------------------------------------
   # The control of the run
   # ---------------------------------------------------------------------------------------
-
   # can be overridden with -v STDERR=file (used by the unit tests)
   STDERR = STDERR == "" ? "/dev/stderr" : STDERR
   ABORT = 0 # set to the exit status when BEGIN fails (END must not print anything)
@@ -285,7 +283,6 @@ function init_globals() {
   # ---------------------------------------------------------------------------------------
   # Constants (never changed after init_globals)
   # ---------------------------------------------------------------------------------------
-
   VERSION = "v2.4" # the source of truth for the version (tools/release.py updates it)
   OUTPUT_FORMATS = "ANSI HTML LATEX" # the values of OUTPUT_FORMAT (see fmt_init)
   PROGRAM = "makefile-doc" # the name at the start of the warnings and the errors
@@ -318,10 +315,8 @@ function init_globals() {
   HEADER_VARIABLES = "Variables:"
 
   # ---------------------------------------------------------------------------------------
-  # Settings. opt_process, then fmt_init, derive them from the options, and rendering reads
-  # them.
+  # Settings
   # ---------------------------------------------------------------------------------------
-
   # EXPORT_THEME, parsed by opt_export_theme. EXPORT_THEME_COLORS[param] is the hex color of
   # param, an ANSI color parameter, FG or BG.
   split("", EXPORT_THEME_COLORS)
@@ -361,10 +356,42 @@ function init_globals() {
   DSUB_COUNT = 0
 
   # ---------------------------------------------------------------------------------------
-  # The interface between parsing and rendering. Parsing writes it (see parser_add_anchor
-  # and parser_add_warning), and rendering reads it (see render_prepare).
+  # The parser
   # ---------------------------------------------------------------------------------------
+  # The parser follows the model that misc/docs/parser-model.tex defines in detail.
+  #
+  # The data structures of the model:
+  #   PARSER_STATE    the state x_i (see parser_init)
+  #   PARSER_MEMORY   the memory D_i and S_i (see parser_init)
+  #   PARSER_OBS      the observations O_i of the last logical line (see parser_observe)
+  #   PARSER_DERIVED  its derived quantities k_i and e_i (see parser_process)
+  #
+  # Auxiliary data structures:
+  #   PARSER_JOINER   joins the physical lines into the logical lines L_i that the model
+  #                   reads (see parser_join_init)
+  #   PARSER_CONTEXT  for the names and the warnings, PARSER_CONTEXT[key] with the keys
+  #                     file                the file being read
+  #                     "seen", kind, name  1 if the anchor is documented so far (see
+  #                                         parser_record_anchor)
+  #                     "dc", name          the number of documented rules so far of the
+  #                                         double-colon target name (see parser_form_target_name)
+  #
+  # Note:
+  # Nothing in this script uses the fact that PARSER_OBS and PARSER_DERIVED are globals (they
+  # could be local to parser_process). They are globals because tools/trace-state.awk, which
+  # some integration tests use, prints them with a delay of one line: its rule runs before
+  # the script on each line, so it prints the previous line, after parser_process has
+  # returned.
+  split("", PARSER_STATE)
+  split("", PARSER_MEMORY)
+  split("", PARSER_OBS)
+  split("", PARSER_DERIVED)
+  parser_join_init(PARSER_JOINER)
+  split("", PARSER_CONTEXT)
 
+  # ---------------------------------------------------------------------------------------
+  # The interface between parsing and rendering. Parsing writes it, and rendering reads it.
+  # ---------------------------------------------------------------------------------------
   # every definition of a documented anchor, in file order (a redefinition too):
   # ANCHORS[k, field], k = 1..ANCHOR_COUNT, with the fields
   #   kind     target or variable
@@ -387,38 +414,8 @@ function init_globals() {
   FILES_PROCESSED = "" # the names of the input files, separated by spaces (see parser_list_files)
 
   # ---------------------------------------------------------------------------------------
-  # The state of the parser
+  # Rendering
   # ---------------------------------------------------------------------------------------
-
-  # As in misc/docs/parser-model.tex (see parser_init, called in BEGIN once RECIPEPREFIX is
-  # known):
-  #   PARSER_STATE    the state x_i = (r_i, d_i, s_i, p_i)
-  #   PARSER_MEMORY   the memory: the pending text D_i and S_i
-  #   PARSER_OBS      the observations of the last logical line L_i
-  #   PARSER_DERIVED  its derived quantities: k_i and e_i
-  #
-  # (PARSER_OBS and PARSER_DERIVED are read only by tools/trace-state.awk)
-  #
-  # and outside the model:
-  #   PARSER_JOINER   the physical lines joined into the next logical line (see parser_join)
-  #   PARSER_CONTEXT  for the names and the warnings, PARSER_CONTEXT[key] with the keys
-  #                     file                the file being read
-  #                     "seen", kind, name  1 if the anchor is documented so far (see
-  #                                         parser_record_anchor)
-  #                     "dc", name          the number of documented rules so far of the
-  #                                         double-colon target name, with & after it if it
-  #                                         is grouped (see parser_form_target_name)
-  split("", PARSER_STATE)
-  split("", PARSER_MEMORY)
-  split("", PARSER_OBS)
-  split("", PARSER_DERIVED)
-  parser_join_init(PARSER_JOINER)
-  split("", PARSER_CONTEXT)
-
-  # ---------------------------------------------------------------------------------------
-  # The state of the rendering. render_prepare writes it, to say what is displayed.
-  # ---------------------------------------------------------------------------------------
-
   # the anchors to display, in order (the targets, then the variables): DISPLAY[k, field],
   # k = 1..DISPLAY_COUNT, with the fields
   #   kind, tag  as in ANCHORS (of the last definition)
@@ -1151,10 +1148,12 @@ function fmt_document(body) {
 #### Parsing
 # The parser follows misc/docs/parser-model.tex, and the comments use its names, written in
 # ASCII. For example, L_i is the logical line i, r_bar is r with a bar, and O_i[x] is the
-# observation x of L_i.
+# observation x of L_i. They refer to the note by the labels that it prints, e.g.,
+# [note: tab:questions].
 #
 # parser_join joins a physical line with the next ones while it ends with an odd number of
-# backslashes. Each logical line is then read in the five steps of the overview of the note:
+# backslashes [note: sec:input]. Each logical line is then read in the five steps of the
+# overview [note: sec:overview]:
 #  1. reset at the first line of a file  (parser_file_start)
 #  2. observations                       (parser_observe)
 #  3. kind, and e_i                      (parser_kind, parser_documented)
@@ -1204,29 +1203,11 @@ function parser_get_doc_tag(string) {
   return match(string, TAG_REGEX) ? substr(string, 1, RLENGTH) : ""
 }
 
-# The structure of a line.
-#
-# Fill:
-#   obs["line_kind"]:   the kind of the line as if no rule were open (assignment, rule,
-#                       special rule, neutral, banner, section, doc or other)
-#   obs["anchor_kind"]: target or variable for an assignment or a rule line, "" otherwise
-#   obs["anchor_name"]: the (stripped) name of the anchor, "" if no anchor
-#   obs["comment"]:     the comment after the anchor, from its # to the end of the line ("" if none)
-#
-# and, depending on the line:
-#   obs["override"], obs["operator"], obs["value"], obs["double"], obs["grouped"]
-#
-# See the examples in test/parser.spec (and test/unit/test_parser.awk).
-# See parser_observe for additional observations.
+# Answer the questions that give O_i[line_kind] [note: tab:questions]. See the examples in
+# test/parser.spec.
 function parser_structure(line,
-                          obs, #fill
+                          obs, #update
                           first_word, define_name, qualifiers) { #locals
-  split("", obs)
-  obs["line_kind"] = ""
-  obs["anchor_kind"] = ""
-  obs["anchor_name"] = ""
-  obs["comment"] = ""
-
   if (line ~ /^[ \t]*$/) {                    # question 1: a blank line
     obs["line_kind"] = "neutral"
     return
@@ -1279,7 +1260,7 @@ function parser_all_special(names,
 }
 
 # Set the kind of the line to line_kind, with no anchor and no comment (the other fields of
-# obs are kept)
+# obs are kept, see parser_observe)
 function parser_clear(line_kind,
                       obs) { #update
   obs["line_kind"] = line_kind
@@ -1303,21 +1284,8 @@ function parser_define_name(line,
   return rest
 }
 
-# The searches of the lexical layer. They find whether line is an assignment or a rule. They
-# run on the masked line, and the fields are cut from line.
-#
-# Update:
-#   obs["line_kind"]:   assignment (also target-specific), rule, or unchanged ("") if neither
-#   obs["anchor_kind"]: variable or target
-#   obs["anchor_name"]: the name of the anchor
-#   obs["comment"]:     from the # to the end of the line ("" if none)
-#
-# for an assignment to a variable:
-#   obs["override"], obs["operator"]
-#   obs["value"] (leading blanks and comment removed)
-#
-# for a rule:
-#   obs["double"], obs["grouped"]
+# The searches of the lexical layer [note: sec:lexical]: they answer questions 3 and 5
+# [note: tab:questions]. They run on the masked line, and the fields are cut from line.
 function parser_scan(line,
                      obs, #update
                      masked, p, c, q, start, end, after, rest, hit, name, left, name_start, #locals
@@ -1428,7 +1396,8 @@ function parser_qualifiers(text,
   return len + 1
 }
 
-# Return line with its references and escape pairs replaced by _ (the result has the same length):
+# The masking of the lexical layer [note: sec:lexical]. Return line with its references and
+# escape pairs replaced by _ (the result has the same length):
 #   $(...) ${...}   a reference, up to its matching bracket
 #   $c              a one-character reference
 #   \\ \# \: \;     an escape pair
@@ -1500,30 +1469,19 @@ function parser_reference_end(line, k,
   return n
 }
 
-# ---------------------------------------------------------------------------------------
-# The model (misc/docs/parser-model.tex). Its arrays:
-#   state                the state x_i
-#     state["r"]           r_i: a rule is open
-#     state["d"]           d_i: a doc is pending
-#     state["s"]           s_i: a section is pending
-#     state["p"]           p_i: the recipe prefix
-#   memory               the memory D_i and S_i
-#     memory["doc", k]     the lines of D_i, k = 1..memory["dn"]
-#     memory["doc_tag"]    the tag of the first line of D_i
-#     memory["section", k] the lines of S_i, k = 1..memory["sn"]
-#   obs                  the observations O_i (see parser_observe)
-#   derived              the derived quantities of L_i
-#     derived["k"]         k_i
-#     derived["e"]         e_i
-# The reset at the first line of a file is applied to state and memory (see parser_file_start).
-# ---------------------------------------------------------------------------------------
-
-# The initial state and memory. prefix is p_0, the RECIPEPREFIX option: one character, a tab
-# by default (see opt_process).
+# The initial state [note: eq:x0] and memory [note: eq:memory0]. prefix is p_0, the
+# RECIPEPREFIX option: one character, a tab by default (see opt_process).
 #
 # Fill:
-#   state:  x_0 = (0, 0, 0, p_0)
-#   memory: D_0 = S_0 = empty
+#   state["r"]:           r_i, 1 if a rule is open
+#   state["d"]:           d_i, 1 if a doc is pending
+#   state["s"]:           s_i, 1 if a section is pending
+#   state["p"]:           p_i, the recipe prefix
+#   memory["doc", k]:     the lines of D_i, k = 1..memory["dn"]
+#   memory["dn"]:         the number of lines of D_i
+#   memory["doc_tag"]:    the tag of the first line of D_i ("" if D_i is empty)
+#   memory["section", k]: the lines of S_i, k = 1..memory["sn"]
+#   memory["sn"]:         the number of lines of S_i
 function parser_init(prefix,
                      state, memory) { #fill
   split("", state)
@@ -1533,31 +1491,45 @@ function parser_init(prefix,
   state["p"] = prefix
   split("", memory)
   memory["dn"] = 0
+  memory["doc_tag"] = ""
   memory["sn"] = 0
 }
 
-# The reset at the first line of a file (b_i = 1): no rule is open and no doc is pending; the
-# section and the recipe prefix carry over.
+# The reset at the first line of a file [note: eq:reset].
 function parser_file_start(state, memory) { #update
   state["r"] = 0
   state["d"] = 0
   memory["dn"] = 0
 }
 
-# O_i = obs(L_i), the observations of a line. They depend only on the line, not on the state
-# or the memory.
+# O_i = obs(L_i), the observations of a line [note: tab:obs]. They depend only on the line,
+# not on the state or the memory. Every field is set for every line. A field that has no value for
+# a given line is set to "". See the examples in test/parser.spec.
 #
-# Fill (besides the fields of parser_structure):
-#   obs["first_char"]: the first character of the line ("" for an empty line)
-#   obs["inline"]:     1 if the line has an anchor and its comment starts with ## but not
-#                      ##@ or ### (an inline doc)
-#   obs["inline_doc"]: that comment without its tag and the one blank after it ("" if none)
-#   obs["text"]:       the line without its leading blanks, its tag and the one blank after
-#                      it, for a doc or section line ("" otherwise)
-#   obs["tag"]:        the tag of a doc line or of the inline doc (##, ##! or ##%), "" otherwise
-#   obs["prefix"]:     the prefix that the line assigns to .RECIPEPREFIX ("" otherwise)
+# Fill:
+#   obs["line_kind"]:   the kind of the line as if no rule were open: assignment, rule,
+#                       special rule, neutral, banner, section, doc or other
+#   obs["anchor_kind"]: target or variable for an assignment or a rule line
+#   obs["anchor_name"]: the stripped name of the anchor
+#   obs["comment"]:     the comment after the anchor, from its # to the end of the line
+#   obs["override"]:    for an assignment, 1 if the override qualifier is present, 0 otherwise
+#   obs["operator"]:    for an assignment, its operator (=, :=, ::=, :::=, +=, ?= or !=)
+#   obs["value"]:       for an assignment, the value without its leading blanks and comment
+#   obs["double"]:      for a rule, 1 for a double-colon rule (::), 0 otherwise
+#   obs["grouped"]:     for a rule, 1 for grouped targets (&:), 0 otherwise
+#   obs["first_char"]:  the first character of the line ("" for an empty line)
+#   obs["inline"]:      1 if the line has an anchor and its comment starts with ## but not
+#                       ##@ or ### (an inline doc), 0 otherwise
+#   obs["inline_doc"]:  that comment without its tag and the one blank after it
+#   obs["text"]:        for a doc or section line, the line without its leading blanks, its
+#                       tag and the one blank after it
+#   obs["tag"]:         the tag of a doc line or of the inline doc: ##, ##! or ##%
+#   obs["prefix"]:      the prefix that the line assigns to .RECIPEPREFIX
 function parser_observe(line,
                         obs) { #fill
+  split("", obs)
+  obs["line_kind"] = obs["anchor_kind"] = obs["anchor_name"] = obs["comment"] = ""
+  obs["override"] = obs["operator"] = obs["value"] = obs["double"] = obs["grouped"] = ""
   parser_structure(line, obs)
   obs["first_char"] = substr(line, 1, 1)
   obs["inline"] = obs["anchor_kind"] != "" && obs["comment"] ~ /^##/ &&
@@ -1592,13 +1564,14 @@ function parser_observe(line,
   #     GNU Make.
   # The operators are handled by parser_new_prefix.
   if (obs["line_kind"] == "assignment" && obs["anchor_kind"] == "variable" &&
-      obs["anchor_name"] == ".RECIPEPREFIX" && ("operator" in obs)) {
+      obs["anchor_name"] == ".RECIPEPREFIX" && obs["operator"] != "") {
     obs["prefix"] = parser_new_prefix(obs["operator"], obs["value"])
   }
 }
 
-# The prefix set by an assignment to .RECIPEPREFIX, from its operator and its value. It is ""
-# when the prefix does not change, and a tab for an empty value.
+# O_i[prefix], the prefix set by an assignment to .RECIPEPREFIX, from its operator and its
+# value [note: tab:obs, sec:limits]. It is "" when the prefix does not change, and a tab for
+# an empty value.
 #
 # As GNU Make:
 #   =         the first character of the value, as written (GNU Make does not expand it), e.g.,
@@ -1625,116 +1598,81 @@ function parser_new_prefix(operator, value) {
   return value == "" ? "\t" : substr(value, 1, 1)
 }
 
-# Return k_i, the kind of the line, from the state x_{i-1} (after the reset) and the
-# observations O_i:
-#   k_i = recipe           if r_bar_{i-1} = 1 and O_i[first_char] = p_{i-1}
-#         O_i[line_kind]   otherwise
+# Return k_i, the kind of the line [note: eq:k].
 function parser_kind(state, obs) {
   return (state["r"] && obs["first_char"] == state["p"]) ? "recipe" : obs["line_kind"]
 }
 
-# Return e_i, whether the line is an anchor that gets documented, from the state x_{i-1}
-# (after the reset), the observations O_i and the kind k_i:
-#   e_i = 1   if k_i in {rule, assignment} and (d_bar_{i-1} = 1 or O_i[inline] = 1)
-#         0   otherwise
+# Return e_i, whether the line is an anchor that gets documented [note: eq:e].
 function parser_documented(state, obs, k) {
   return (k == "rule" || k == "assignment") && (state["d"] || obs["inline"])
 }
 
-# The state transition, from the observations obs, the kind of the line k and e_i (see
-# parser_documented).
-#
-# Update:
-#   state: x_{i-1} (after the reset) becomes x_i
+# The state transition [note: eq:r, eq:d, eq:s, eq:p].
 function parser_step(obs, k, e,
                      state) { #update
-  if (k == "recipe" || k == "rule" || k == "special rule") {
-    state["r"] = 1                   # r_i = 1             if k_i in {recipe, rule, special rule}
+  if (k == "recipe" || k == "rule" || k == "special rule") { # [note: eq:r]
+    state["r"] = 1
   } else if (k == "assignment" || k == "other") {
-    state["r"] = 0                   #       0             if k_i in {assignment, other}
-  }                                  #       r_bar_{i-1}   if k_i in {neutral, doc, section,
-                                     #                       banner}
-  if (k == "doc") {
-    state["d"] = 1                   # d_i = 1             if k_i = doc
+    state["r"] = 0
+  }
+  if (k == "doc") { # [note: eq:d]
+    state["d"] = 1
   } else if (k == "recipe" || k == "banner" || k == "rule" || k == "assignment" ||
              k == "other") {
-    state["d"] = 0                   #       0             if k_i in {recipe, banner, rule,
-  }                                  #                       assignment, other}
-                                     #       d_bar_{i-1}   if k_i in {neutral, section,
-                                     #                       special rule}
-  if (k == "section") {
-    state["s"] = 1                   # s_i = 1             if k_i = section
+    state["d"] = 0
+  }
+  if (k == "section") { # [note: eq:s]
+    state["s"] = 1
   } else if (e) {
-    state["s"] = 0                   #       0             if e_i = 1
-  }                                  #       s_{i-1}       otherwise
-  if (k != "recipe" && obs["prefix"] != "") {
-    state["p"] = obs["prefix"]       # p_i = O_i[prefix]   if k_i != recipe and O_i[prefix]
-  }                                  #                       is not none
-                                     #       p_{i-1}       otherwise
+    state["s"] = 0
+  }
+  if (k != "recipe" && obs["prefix"] != "") { # [note: eq:p]
+    state["p"] = obs["prefix"]
+  }
 }
 
-# The memory transition, from the kind of the line k, the observations obs and the new state x_i.
-#
-# Update:
-#   memory: D_bar_{i-1} and S_{i-1} become D_i and S_i
+# The memory transition [note: eq:D, eq:S].
 function parser_carry(state, obs, k,
                       memory) { #update
-  if (k == "doc") {
+  if (k == "doc") { # [note: eq:D]
     if (memory["dn"] == 0) {
-      memory["doc_tag"] = obs["tag"]                # the tag of D_i: O_i[tag]
+      memory["doc_tag"] = obs["tag"] # only the tag of the first line is used
     }
-    memory["doc", ++memory["dn"]] = obs["text"]     # D_i = D_bar_{i-1} + O_i[text]  if k_i = doc
+    memory["doc", ++memory["dn"]] = obs["text"]
   } else if (!state["d"]) {
-    memory["dn"] = 0                                #       empty                    if d_i = 0
-  }                                                 #       D_bar_{i-1}              otherwise
-  if (k == "section") {
-    memory["section", ++memory["sn"]] = obs["text"] # S_i = S_{i-1} + O_i[text]  if k_i = section
+    memory["dn"] = 0
+  }
+  if (k == "section") { # [note: eq:S]
+    memory["section", ++memory["sn"]] = obs["text"]
   } else if (!state["s"]) {
-    memory["sn"] = 0                                #       empty                if s_i = 0
-  }                                                 #       S_{i-1}              otherwise
+    memory["sn"] = 0
+  }
 }
 
-# Process the logical line L_i, given in line. It starts at the physical line line_number of
-# its file.
-#
-# Update:
-#   state, memory: x_{i-1} and D_bar_{i-1}, S_{i-1} become x_i and D_i, S_i
-#   context:       the anchors documented so far (see parser_record_anchor)
+# Process the logical line L_i, given in line, in steps 2 to 5 [note: sec:overview]. It starts
+# at the physical line line_number of its file.
 #
 # Fill:
-#   obs: the observations O_i (see parser_observe)
 #   derived["k"] = k_i
 #   derived["e"] = e_i
 function parser_process(line, line_number,
                         state, memory, context, #update
                         obs, derived, #fill
                         k, e) { #locals
-  parser_observe(line, obs)                                 # O_i = obs(L_i)
-  k = parser_kind(state, obs)                               # k_i
-  e = parser_documented(state, obs, k)                      # e_i
+  parser_observe(line, obs)
+  k = parser_kind(state, obs)
+  e = parser_documented(state, obs, k)
   if (e) {
-    parser_record_anchor(obs, state, memory, line_number, context) # A_n
+    parser_record_anchor(obs, state, memory, line_number, context)
   }
-  parser_step(obs, k, e, state)                             # x_i
-  parser_carry(state, obs, k, memory)                       # (D_i, S_i)
+  parser_step(obs, k, e, state)
+  parser_carry(state, obs, k, memory)
   derived["k"] = k
   derived["e"] = e
 }
 
-# Record a documented anchor (e_i = 1) as the next record A_n of ANCHORS. It reads obs, and
-# the state and the memory before their transitions (x_{i-1} after the reset, D_bar_{i-1}
-# and S_{i-1}).
-#   A_n[kind]      O_i[anchor_kind]
-#   A_n[name]      O_i[anchor_name] (for a target, see parser_form_target_name)
-#   A_n[doc]       the texts of D_bar_{i-1} if d_bar_{i-1} = 1, O_i[inline_doc] otherwise
-#   A_n[tag]       the tag of D_bar_{i-1} if d_bar_{i-1} = 1, O_i[tag] otherwise
-#   A_n[section]   S_{i-1} if s_{i-1} = 1, absent otherwise
-#   A_n[override]  1 if O_i[override] = 1, absent otherwise
-#
-# A redefined doc is reported (see parser_add_warning), with line_number.
-#
-# Update:
-#   context: the anchors documented so far
+# Record a documented anchor (e_i = 1) as the next record A_n of ANCHORS [note: eq:record].
 function parser_record_anchor(obs, state, memory, line_number,
                               context, #update
                               kind, name, doc, tag) { #locals
@@ -1754,7 +1692,7 @@ function parser_record_anchor(obs, state, memory, line_number,
   }
   parser_add_anchor(kind, name, doc, tag, state["s"],
                     parser_memory_lines(memory, "section", memory["sn"]),
-                    ("override" in obs) && obs["override"])
+                    obs["override"])
 }
 
 # the lines memory[key, 1..n] joined with \n
@@ -1776,7 +1714,7 @@ function parser_memory_lines(memory, key, n,
 #   n     N for the Nth documented rule of a double-colon target, "" otherwise (counted
 #         across files in context)
 # The fields keep a target named t~1 apart from the first rule of t::. anchor_display_name
-# returns the name as displayed.
+# returns the name as displayed. This is outside the model [note: sec:output].
 function parser_form_target_name(obs,
                                  context, #update
                                  name, grouped, n) { #locals
@@ -1791,20 +1729,23 @@ function parser_form_target_name(obs,
 }
 
 # ---------------------------------------------------------------------------------------
-# The input of the model: the logical lines, joined from the physical lines. joiner holds
-# the line being joined:
-#   joiner["joining"]  1 if the last physical line continues on the next one, 0 otherwise
-#   joiner["pending"]  the text joined so far
-#   joiner["start"]    the number of the first physical line of the logical line
-#   joiner["line"]     the logical line, once it is complete
+# The input of the model: the logical lines, joined from the physical lines
 # ---------------------------------------------------------------------------------------
 
 # Empty the joiner, so that no line is being joined. At the first line of a file, this drops
 # a line continued at the end of the previous file.
+#
+# Fill:
+#   joiner["joining"]: 1 if the last physical line continues on the next one, 0 otherwise
+#   joiner["pending"]: the text joined so far
+#   joiner["start"]:   the number of the first physical line of the logical line
+#   joiner["line"]:    the logical line, once it is complete
 function parser_join_init(joiner) { #fill
   split("", joiner)
   joiner["joining"] = 0
   joiner["pending"] = ""
+  joiner["start"] = 0
+  joiner["line"] = ""
 }
 
 # Add a physical line (number line_number in its file) to the logical line being joined:
@@ -1876,7 +1817,7 @@ function parser_list_files(k) { #locals
 FNR == 1 {
   parser_warn_about_continued_last_line()
   parser_join_init(PARSER_JOINER)
-  parser_file_start(PARSER_STATE, PARSER_MEMORY) # b_i = 1
+  parser_file_start(PARSER_STATE, PARSER_MEMORY)
   PARSER_CONTEXT["file"] = FILENAME == "" ? "-" : FILENAME
 }
 
