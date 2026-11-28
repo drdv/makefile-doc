@@ -27,7 +27,7 @@
 #     the next section; if there is none, it is not displayed.
 
 #### Options
-#   They are passed with -v OPTION=value and checked in opt_process(). The help lists them:
+#   They are passed with -v OPTION=value and checked in opt_process. The help lists them:
 #   run the script with an empty stdin. README.md describes them, with examples.
 
 #### Code conventions
@@ -113,9 +113,8 @@ function min(x, y) {
   return (x <= y) ? x : y
 }
 
-# string repeated n times, with n a non-negative integer. The only n that comes from the
-# user, OFFSET, is checked by opt_process. A loop is used rather than gsub, whose
-# replacement would need & and \ escaped.
+# string repeated n times ("" if n <= 0). A loop is used rather than gsub, whose replacement would
+# need & and \ escaped.
 function repeated_string(string, n,
                          s, k) { #locals
   s = ""
@@ -152,8 +151,7 @@ function spaces(n) {
   return repeated_string(" ", n)
 }
 
-# array[key], or "" if there is no such key. Unlike reading array[key], it does not create
-# the key.
+# array[key], or "" if there is no such key. Unlike reading array[key], it does not create the key.
 function array_get(array, key) {
   return (key in array) ? array[key] : ""
 }
@@ -247,9 +245,10 @@ function is_hex_color(value) {
   return length(value) == 6 && value ~ /^[0-9A-Fa-f]+$/
 }
 
-# Return the name of an anchor as displayed, from its key in ANCHORS (see
-# parser_form_target_name). E.g., t1 t2& for grouped targets, and t~2 for the second
-# documented rule of a double-colon target t.
+# Return the name of an anchor as displayed, from its key in ANCHORS (see parser_form_target_name).
+# For example:
+#   - t1 t2& for grouped targets
+#   - t~2 for the second documented rule of a double-colon target t
 function anchor_display_name(key,
                              fields) { #locals
   if (split(key, fields, SUBSEP) == 1) {
@@ -424,8 +423,8 @@ function init_globals() {
   #              set with override
   #   doc        the doc after DSUB
   #   section    the section above it after DSUB (only if there is one, see render_place_sections)
-  #   sub_row    its name if it has a SUB, "" otherwise: its key in SUB_VALUES (none for "") and
-  #              its row in SUB_PARAM ("" is the row of defaults)
+  #   sub_row    the name from anchor_display_name if it has a SUB, "" otherwise: its key in
+  #              SUB_VALUES (none for "") and its row in SUB_PARAM ("" is the row of defaults)
   split("", DISPLAY)
   DISPLAY_COUNT = 0
 }
@@ -435,7 +434,7 @@ function set_sub_param_defaults() {
   split("", SUB_PARAM)
   SUB_PARAM["", "L"] = 1 # 0: start display on current line, 1: start display on next line
   SUB_PARAM["", "M"] = 1 # 1: multi-line display, 0: single-line display
-  SUB_PARAM["", "N"] = -1 # max number of elements to display (-1 means no limit)
+  SUB_PARAM["", "N"] = -1 # max number of values to display (-1 means no limit)
   SUB_PARAM["", "S"] = "" # separator
   SUB_PARAM["", "P"] = "" # prefix
   SUB_PARAM["", "I"] = "" # initial string, e.g., (
@@ -445,15 +444,15 @@ function set_sub_param_defaults() {
 # Empty DSUB_PARAM, then set its row of defaults, "" (see init_globals)
 function set_dsub_param_defaults() {
   split("", DSUB_PARAM)
-  DSUB_PARAM["", "A"] = 0 # 1: replace in the names of anchors too
-  DSUB_PARAM["", "D"] = 1 # 1: replace in the docs and section titles
+  DSUB_PARAM["", "A"] = 0 # 1: replace in the names of anchors
+  DSUB_PARAM["", "D"] = 1 # 1: replace in the docs and sections
 }
 
 #### Options
 # The options given with -v: their defaults, their checks and the settings derived from them.
 
-# Check the options and derive the settings. Report every invalid option, and return their
-# number. BEGIN exits when it is not 0.
+# Check the options and derive the settings. Report every invalid option, and return their number.
+# BEGIN exits when it is not 0.
 function opt_process() {
   OUTPUT_FORMAT = OUTPUT_FORMAT == "" ? "ANSI" : toupper(OUTPUT_FORMAT)
   if (!index(" " OUTPUT_FORMATS " ", " " OUTPUT_FORMAT " ")) {
@@ -495,7 +494,7 @@ function opt_process() {
 }
 
 # Report an invalid value of an option. The script goes on, so that all the invalid options
-# are reported, and stops after opt_process() (see BEGIN).
+# are reported, and stops after opt_process (see BEGIN).
 function opt_error(message) {
   printf("%s: error: %s\n", PROGRAM, message) > STDERR
   OPTION_ERRORS++
@@ -629,10 +628,10 @@ function opt_split_params(option, name, string,
   return n
 }
 
-# Add the SUB substitution of name, with its parameters params and rest, [[LABEL]:]VALUES (a
-# blank label is no label). The row name of SUB_PARAM starts with the defaults (the row ""),
-# and each valid parameter replaces its default: L, M (0 or 1) and N (-1 or more) as
-# numbers, S, P, I and T as given. The invalid parameters are reported.
+# Add the SUB substitution of name, from its parameters params and rest, [[LABEL]:]VALUES.
+#   - The row name of SUB_PARAM starts with the defaults (the row ""), and each valid
+#     parameter replaces its default. An invalid parameter is reported.
+#   - A blank label is no label.
 function opt_add_sub(name, params, rest,
                      known, keys, values, n, k, key, value, colon, label) { #locals
   known = "L M N S P I T"
@@ -666,10 +665,10 @@ function opt_add_sub(name, params, rest,
   SUB_VALUES[name] = rest
 }
 
-# Add the DSUB substitution of name, with its parameters params and its value. The row name
-# of DSUB_PARAM starts with the defaults (the row ""), and each valid parameter replaces its
-# default: A and D (0 or 1), as numbers, which cannot both be 0. The invalid parameters are
-# reported.
+# Add the DSUB substitution of name, from its parameters params and its value.
+#   - The row name of DSUB_PARAM starts with the defaults (the row ""), and each valid
+#     parameter replaces its default. An invalid parameter is reported.
+#   - A and D cannot both be 0 (the value would be replaced nowhere).
 function opt_add_dsub(name, params, value,
                       keys, values, n, k, key) { #locals
   DSUB_PARAM[name, "A"] = DSUB_PARAM["", "A"]
@@ -805,17 +804,16 @@ function opt_define_ansi_params(attributes, n, k) { #locals
 
 #### Output formats
 # Everything that depends on OUTPUT_FORMAT (ANSI, HTML or LATEX): the color codes, the
-# escapes, the header and the footer. The color options are checked in Options. Only fmt_init
-# reads OUTPUT_FORMAT. It calls the fmt_init_* function of the format, which sets all its
-# settings. Rendering calls fmt_escape, fmt_color and fmt_document, and uses the color codes
-# that fmt_init sets.
+# escapes, the header and the footer. The color options are checked in Options. In this
+# section, only fmt_init reads OUTPUT_FORMAT: it calls the fmt_init_* function of the format.
+# Rendering calls fmt_escape, fmt_color and fmt_document, and uses the color codes.
 #
 # To add a format:
 #   - add its name to OUTPUT_FORMATS (the checks of OUTPUT_FORMAT and the help use it)
 #   - add a branch to fmt_init that calls its fmt_init_* function
 #   - write its fmt_init_* function, which sets its escapes (fmt_add_escape), OUTPUT_HEADER,
-#     OUTPUT_FOOTER, FMT_LINE_COLOR, FMT_RESTORE_AFTER_RESET and the six color codes
-#     (a setting it leaves unset keeps the default of fmt_init: no escapes, no header, no
+#     OUTPUT_FOOTER, FMT_LINE_COLOR, FMT_RESTORE_AFTER_RESET and the six color codes (a
+#     setting it leaves unset keeps its default from init_globals: no escapes, no header, no
 #     colors)
 
 # The colors of the HTML and LaTeX output (EXPORT_THEME can change them):
@@ -849,10 +847,11 @@ function fmt_define_export_palette(k) { #locals
   for (k = 90; k <= 97; k++) { EXPORT_PALETTE[k+10] = EXPORT_PALETTE[k] }
 }
 
-# Set the settings of the output format from OUTPUT_FORMAT and the color options.
+# Set the colors of the HTML and LaTeX output (the default palette, then EXPORT_THEME over it),
+# then the settings of the output format from OUTPUT_FORMAT and the color options.
 function fmt_init(param) { #locals
   fmt_define_export_palette()
-  for (param in EXPORT_THEME_COLORS) { # EXPORT_THEME overrides the default colors
+  for (param in EXPORT_THEME_COLORS) {
     if (param == "FG" || param == "BG") {
       EXPORT_FG_BG[param] = EXPORT_THEME_COLORS[param]
     } else {
@@ -973,9 +972,8 @@ function fmt_html_style(ansi_color_param, label,
                  color_name(label), ANSI_TO_HTML_ATTR[ansi_color_param], value)
 }
 
-# The CSS rule (one line) of the element with the class makefile-doc. It is an inline-block,
-# so that a background (BG) covers only the text, not the whole width of the page as for a
-# div; FG and BG are added if they are set.
+# The CSS rule (one line) of the element with the class makefile-doc. It is an inline-block, so
+# that a background (BG) covers only the text, not the whole width of the page as for a div.
 function fmt_html_box_style(style) { #locals
   style = "display: inline-block;"
   if (EXPORT_FG_BG["FG"] != "") {
@@ -1051,7 +1049,7 @@ function fmt_latex_hex_color(ansi_color_param) {
   return (ansi_color_param in EXPORT_PALETTE) ? EXPORT_PALETTE[ansi_color_param] : "000000"
 }
 
-# the preamble of the LaTeX output, up to the start of the documentation
+# Return the preamble of the LaTeX output, up to the start of the documentation.
 function fmt_latex_header(header) { #locals
   header = "\\documentclass{article}\n"
   # With pdflatex, Latin Modern in T1, which has a bold monospace font for \textbf. With
@@ -1076,7 +1074,7 @@ function fmt_latex_header(header) { #locals
   header = header "\n"
   header = header "\\PreviewEnvironment{varwidth}\n"
   header = header "\n"
-  # FG and BG only if they are set (FG is given to each line, see fmt_document)
+  # FG is given to each line (see fmt_document)
   if (EXPORT_FG_BG["FG"] != "") {
     header = header fmt_latex_definecolor("FG", EXPORT_FG_BG["FG"])
   }
@@ -1105,8 +1103,7 @@ function fmt_latex_header(header) { #locals
 # What rendering calls
 # ---------------------------------------------------------------------------------------
 
-# text with the escapes of the output format (none in ANSI), applied in order, before the
-# colors are added
+# Return text with the escapes of the output format. It is called before the colors are added.
 function fmt_escape(text,
                     k) { #locals
   for (k = 1; k <= FMT_ESCAPE_COUNT; k++) {
@@ -1137,7 +1134,7 @@ function fmt_color(text, color_code,
 }
 
 # Return the document: OUTPUT_HEADER, body and OUTPUT_FOOTER. If FMT_LINE_COLOR is set (see
-# fmt_init), each line of body gets this color.
+# fmt_init_latex), each line of body gets this color.
 function fmt_document(body) {
   if (FMT_LINE_COLOR != "") {
     body = fmt_color(body, FMT_LINE_COLOR)
@@ -1156,7 +1153,7 @@ function fmt_document(body) {
 # overview [note: sec:overview]:
 #  1. reset at the first line of a file  (parser_file_start)
 #  2. observations                       (parser_observe)
-#  3. kind, and e_i                      (parser_kind, parser_documented)
+#  3. k_i and e_i                        (parser_kind, parser_documented)
 #  4. anchor record                      (parser_record_anchor, see init_globals)
 #  5. state and memory transitions       (parser_step, parser_carry)
 # Step 4 reads the state and the memory before step 5 changes them. The rule FNR == 1 at the
@@ -1812,7 +1809,7 @@ function parser_list_files(k) { #locals
 
 # Step 1, at the first line of each file:
 #   - warn about a line continued at the end of the previous file
-#   - reset the joiner, the state and the memory
+#   - empty the joiner, and reset the state and the memory [note: eq:reset]
 # stdin is named -. POSIX leaves FILENAME unspecified for it, and most awks set it to -.
 FNR == 1 {
   parser_warn_about_continued_last_line()
@@ -1877,11 +1874,11 @@ function render_prepare(k, key, n, order, last, sections, anchor_kinds, i) { #lo
   render_place_sections(last, sections)
   # Together (order, last, sections) give the following rule: the last definition of an anchor
   # decides whether it is displayed and a displayed anchor appears once:
-  #   - at the position of its first definition
-  #   - with the doc and tag of its last definition (if it is displayed)
+  #   - at the position of its first definition, the targets first, then the variables
+  #   - with the doc and tag of its last definition
   #   - with the last section given to any of its definitions
 
-  split("target variable", anchor_kinds, " ")  # the display order: first targets then variables
+  split("target variable", anchor_kinds, " ")
   for (i = 1; i <= 2; i++) {
     for (k = 1; k <= n; k++) {
       key = order[k]
@@ -1892,9 +1889,9 @@ function render_prepare(k, key, n, order, last, sections, anchor_kinds, i) { #lo
   }
 }
 
-# Whether the anchor of record k is displayed:
-#   variables are hidden when VARS is 0
-#   deprecated anchors (tag ##%) when DEPRECATED is 0.
+# Whether the anchor of record k is displayed. It is hidden if:
+#   - it is a variable and VARS is 0
+#   - it is deprecated (tag ##%) and DEPRECATED is 0
 function render_is_displayed(k) {
   if (!VARS && ANCHORS[k, "kind"] == "variable") {
     return 0
@@ -1907,12 +1904,9 @@ function render_is_displayed(k) {
   return 1
 }
 
-# Give each section to a displayed anchor (see Docs for the kind of a section).
-# last[key] is the index in ANCHORS of the last definition of an anchor.
-#   - A section goes to the first displayed anchor of its kind, before the next section.
-#   - With no such anchor, the section is dropped. (Sections with no documented anchor
-#     between them are already merged by the parser.)
-#   - A later section of the same anchor replaces an earlier one.
+# Give each section to a displayed anchor, by the rule in Docs (sections with no documented
+# anchor between them are already merged by the parser). A later section of the same anchor
+# replaces an earlier one. last is as in render_prepare.
 #
 # Fill:
 #   sections[key]: the section displayed above the anchor
@@ -1937,8 +1931,8 @@ function render_place_sections(last,
   }
 }
 
-# Add an anchor to DISPLAY, with its name, its doc and section after DSUB, and its SUB
-# values. k is its last definition in ANCHORS, and key is its key in sections.
+# Add the record of a displayed anchor to DISPLAY (see init_globals for its fields). k is its
+# last definition in ANCHORS, and key is its key in sections.
 function render_add_display_record(k, key, sections,
                                    name) { #locals
   name = anchor_display_name(ANCHORS[k, "name"])
@@ -1975,8 +1969,8 @@ function render_apply_dsub(text, param,
   return text
 }
 
-# Return the line above and below the headers, made of character. It is as wide as the
-# column of names (len_anchors), or as the longest header if that is wider.
+# Return the line made of character that frames the headers and ends the documentation. It is
+# as wide as the column of names (len_anchors), or as the longest header if that is wider.
 function render_separator(character, len_anchors) {
   return repeated_string(character, max(len_anchors,
                                         max(length(HEADER_TARGETS),
@@ -1999,8 +1993,7 @@ function render_substitute_backticks(string, color_code,
   return string
 }
 
-# Return doc with its text in backticks colored, if COLOR_BACKTICKS_CODE is set (see
-# fmt_init).
+# Return doc with its text in backticks colored, if COLOR_BACKTICKS_CODE is set.
 function render_backticks(doc) {
   if (COLOR_BACKTICKS_CODE != "") {
     return render_substitute_backticks(doc, COLOR_BACKTICKS_CODE)
@@ -2019,7 +2012,7 @@ function render_doc_width(doc,
   return n > 0 ? text_length(lines[n]) : 0
 }
 
-# the color code of an anchor, given by the tag of its doc
+# Return the color code of an anchor, given by the tag of its doc.
 function render_anchor_color(tag) {
   if (tag == "##!") {
     return COLOR_ATTENTION_CODE
@@ -2037,10 +2030,10 @@ function render_doc(doc, len_anchors,
   # line does not color the indentation
   doc = render_backticks(fmt_escape(doc))
   n = split(doc, lines, "\n")
-  return spaces(OFFSET) join(lines, n, "\n" spaces(OFFSET + len_anchors)) # aligned lines
+  return spaces(OFFSET) join(lines, n, "\n" spaces(OFFSET + len_anchors))
 }
 
-# a section, with the escapes of the output format and the colors of the text in backticks
+# Return a section with the escapes of the output format and the colors of the text in backticks.
 function render_section(section) {
   section = strip_trailing_blanks(section)
   return render_backticks(fmt_escape(section))
@@ -2049,6 +2042,7 @@ function render_section(section) {
 # Return the SUB values of an anchor, which follow its doc, then a newline.
 #   - The values are SUB_VALUES[sub_row], space-separated, and their parameters are in the
 #     row sub_row of SUB_PARAM. The row "" has no values.
+#   - At most N values are used (all of them if N < 0).
 #   - Each value becomes an item, with P before it and S after it. The first item also
 #     starts with I, and the last one ends with T instead of S.
 #   - The items are on one line (M=0) or one per line (M=1). They start after the doc (L=0)
@@ -2090,7 +2084,7 @@ function render_sub_values(sub_row, len_anchors, doc_width,
     }
   }
 
-  # The values line up with the text of the doc. The first one starts:
+  # The first value starts:
   #   - L=1: on the next line
   #   - L=0: after the doc and a space, or where the doc starts if it is empty
   # indentation ends where the first value starts.
@@ -2111,7 +2105,7 @@ function render_sub_values(sub_row, len_anchors, doc_width,
   return output "\n"
 }
 
-# Return the text of one displayed anchor, as it appears in the help. len_anchors is the
+# Return the text of one displayed anchor, as it appears in the documentation. len_anchors is the
 # width of the column of names.
 function render_anchor(k, len_anchors,
                        section, label, formatted_anchor, padding, output) { #locals
@@ -2135,7 +2129,7 @@ function render_anchor(k, len_anchors,
 }
 
 # Return the documentation of the DISPLAY records in the output format. The targets come
-# first, then the variables, each under a header. All names are padded to the longest one.
+# first, then the variables, each under a header. All labels are padded to the longest one.
 function render_documentation(k, len_anchors, separator, body) { #locals
   len_anchors = 0
   for (k = 1; k <= DISPLAY_COUNT; k++) {
@@ -2164,7 +2158,7 @@ function render_documentation(k, len_anchors, separator, body) { #locals
 # Print all the output: the warnings on stderr, then the documentation on stdout.
 function render_print_documentation(document) { #locals
   render_prepare()
-  render_print_warnings() # (on stderr, before the docs)
+  render_print_warnings()
   document = render_documentation()
   if (DISPLAY_COUNT == 0 && FILES_PROCESSED != "") {
     if (ANCHOR_COUNT > 0) {
