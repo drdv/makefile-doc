@@ -113,8 +113,9 @@ function min(x, y) {
   return (x <= y) ? x : y
 }
 
-# string repeated n times ("" if n <= 0). A loop is used rather than gsub, whose replacement would
-# need & and \ escaped.
+# Return string repeated n times ("" if n <= 0).
+#
+# A loop is used rather than gsub, whose replacement would need & and \ escaped.
 function repeated_string(string, n,
                          s, k) { #locals
   s = ""
@@ -124,7 +125,8 @@ function repeated_string(string, n,
   return s
 }
 
-# The number of characters of a UTF-8 text, one column each.
+# Return the number of characters of a UTF-8 text, one column each.
+#
 #   - A wide character (e.g., Japanese) takes two columns on most terminals, but counts as one.
 #   - Some awks count bytes (mawk, busybox, gawk in the C locale, goawk). There, the
 #     continuation bytes (\200 to \277) of the multi-byte characters are not counted.
@@ -146,17 +148,19 @@ function text_length(text,
   return count
 }
 
-# n spaces (see repeated_string)
+# Return n spaces.
 function spaces(n) {
   return repeated_string(" ", n)
 }
 
-# array[key], or "" if there is no such key. Unlike reading array[key], it does not create the key.
+# Return array[key], or "" if there is no such key.
+#
+# Unlike reading array[key], it does not create the key.
 function array_get(array, key) {
   return (key in array) ? array[key] : ""
 }
 
-# join the elements 1..n of an array (e.g., n and the array of split())
+# Return the elements 1..n of array joined with delimiter (e.g., n and the array of split()).
 function join(array, n, delimiter,
               string, k) { #locals
   string = ""
@@ -170,8 +174,9 @@ function join(array, n, delimiter,
   return string
 }
 
-# Replace every occurrence of string in text with replacement, without using a regex. With
-# gsub, string would be a regex, and & and \ are special in its replacement. Here string
+# Return text with every occurrence of string replaced with replacement, without using a regex.
+#
+# With gsub, string would be a regex, and & and \ are special in its replacement. Here string
 # comes from the user (DSUB), and replacement contains & and \ (the HTML and LaTeX escapes).
 function string_replace(string, replacement, text,
                         k, len, result) { #locals
@@ -194,9 +199,10 @@ function strip_blanks(string) {
   return string
 }
 
-# Remove the spaces and tabs at the end of each line, e.g., the padding and the offset of an
-# empty doc. It uses no regex, because a regex such as /[ \t]+\n/ takes quadratic time on
-# the long runs of spaces of the padding.
+# Return text without the spaces and tabs at the end of each line.
+#
+# They come, e.g., from the padding and the offset of an empty doc. It uses no regex, because a
+# regex such as /[ \t]+\n/ takes quadratic time on the long runs of spaces of the padding.
 function strip_trailing_blanks(text,
                                n, lines, k, line, last) { #locals
   last = substr(text, length(text), 1) # lint: ignore[substr: start index] ("" for an empty text)
@@ -215,7 +221,7 @@ function strip_trailing_blanks(text,
   return text
 }
 
-# true if the string ends with an odd number of backslashes (a line continuation)
+# Return 1 if string ends with an odd number of backslashes (a line continuation), 0 otherwise.
 function has_odd_terminal_backslashes(string,
                                       n, k) { #locals
   n = 0
@@ -225,7 +231,7 @@ function has_odd_terminal_backslashes(string,
   return n % 2
 }
 
-# the words of a space-separated list, joined with commas and a final "or" (e.g., "a, b or c")
+# Return the words of a space-separated list, joined with commas and a final "or" ("a, b or c").
 function or_list(words,
                  n, list, k, text) { #locals
   n = split(words, list, " ")
@@ -240,15 +246,14 @@ function is_bool(value) {
   return value ~ /^[01]$/
 }
 
-# a color of 6 hex digits (without a leading #)
+# Return 1 if value is a color of 6 hex digits (without a leading #), 0 otherwise.
 function is_hex_color(value) {
   return length(value) == 6 && value ~ /^[0-9A-Fa-f]+$/
 }
 
-# Return the name of an anchor as displayed, from its key in ANCHORS (see parser_form_target_name).
-# For example:
-#   - t1 t2& for grouped targets
-#   - t~2 for the second documented rule of a double-colon target t
+# Return the readable name of an anchor from its key in ANCHORS (see parser_form_target_name).
+#
+# It is the name in the warnings, and the name that SUB and DSUB match.
 function anchor_display_name(key,
                              fields) { #locals
   if (split(key, fields, SUBSEP) == 1) {
@@ -257,7 +262,8 @@ function anchor_display_name(key,
   return fields[1] fields[2] (fields[3] != "" ? "~" fields[3] : "")
 }
 
-# The name of the color of label in the HTML and LaTeX output, e.g., makefile-doc-default.
+# Return the name of the color of label in the HTML and LaTeX output, e.g., makefile-doc-default.
+#
 # It is an HTML class and a LaTeX color.
 function color_name(label) {
   return "makefile-doc-" tolower(label)
@@ -265,8 +271,9 @@ function color_name(label) {
 
 #### Global initialization
 
-# Set the global state that does not depend on user options. It is called from BEGIN. Unit tests
-# call it too, e.g., to reset the state between tests.
+# Set the global state that does not depend on user options.
+#
+# It is called from BEGIN. Unit tests call it too, e.g., to reset the state between tests.
 function init_globals() {
   # The options (COLOR, VARS, SUB, ...) are not set here. -v sets them before BEGIN, and
   # opt_process gives them their defaults.
@@ -303,10 +310,7 @@ function init_globals() {
   # It is not SUBSEP, although it has the same default value.
   PLACEHOLDER = "\034"
 
-  # the ANSI parameters that the color options accept (see opt_define_ansi_params)
   opt_define_ansi_params()
-
-  # the tables of the HTML and LaTeX output formats
   fmt_define_html_attributes()
   fmt_define_latex_functions()
 
@@ -429,7 +433,7 @@ function init_globals() {
   DISPLAY_COUNT = 0
 }
 
-# Empty SUB_PARAM, then set its row of defaults, "" (see init_globals)
+# Empty SUB_PARAM, then set its row of defaults, "" (see init_globals).
 function set_sub_param_defaults() {
   split("", SUB_PARAM)
   SUB_PARAM["", "L"] = 1 # 0: start display on current line, 1: start display on next line
@@ -441,7 +445,7 @@ function set_sub_param_defaults() {
   SUB_PARAM["", "T"] = "" # termination string, e.g., )
 }
 
-# Empty DSUB_PARAM, then set its row of defaults, "" (see init_globals)
+# Empty DSUB_PARAM, then set its row of defaults, "" (see init_globals).
 function set_dsub_param_defaults() {
   split("", DSUB_PARAM)
   DSUB_PARAM["", "A"] = 0 # 1: replace in the names of anchors
@@ -451,8 +455,9 @@ function set_dsub_param_defaults() {
 #### Options
 # The options given with -v: their defaults, their checks and the settings derived from them.
 
-# Check the options and derive the settings. Report every invalid option, and return their number.
-# BEGIN exits when it is not 0.
+# Check the options and derive the settings, and return the number of invalid options.
+#
+# Every invalid option is reported. BEGIN exits when their number is not 0.
 function opt_process() {
   OUTPUT_FORMAT = OUTPUT_FORMAT == "" ? "ANSI" : toupper(OUTPUT_FORMAT)
   if (!index(" " OUTPUT_FORMATS " ", " " OUTPUT_FORMAT " ")) {
@@ -493,15 +498,18 @@ function opt_process() {
   return OPTION_ERRORS
 }
 
-# Report an invalid value of an option. The script goes on, so that all the invalid options
-# are reported, and stops after opt_process (see BEGIN).
+# Report an invalid value of an option.
+#
+# The script goes on, so that all the invalid options are reported, and stops after opt_process
+# (see BEGIN).
 function opt_error(message) {
   printf("%s: error: %s\n", PROGRAM, message) > STDERR
   OPTION_ERRORS++
 }
 
-# Report the operands that are assignments, e.g., VARS=0. awk makes them after BEGIN, which
-# is too late for the options. Options must be given with -v.
+# Report the operands that are assignments, e.g., VARS=0.
+#
+# awk makes them after BEGIN, which is too late for the options. Options must be given with -v.
 function opt_report_assignment_operands(k) { #locals
   for (k = 1; k < ARGC; k++) {
     if (ARGV[k] ~ /^[A-Za-z_][A-Za-z0-9_]*=/) {
@@ -511,8 +519,9 @@ function opt_report_assignment_operands(k) { #locals
   }
 }
 
-# Split spec, the value of SUB or DSUB, into items separated by ; (\; is a ; inside an item),
-# and return their number n. Empty items are skipped.
+# Split spec, the value of SUB or DSUB, into items, and return their number n.
+#
+# The items are separated by ; (\; is a ; inside an item). Empty items are skipped.
 #
 # Fill:
 #   items[1..n]: the items in the order given
@@ -532,8 +541,9 @@ function opt_split_into_items(spec,
   return n
 }
 
-# Cut item, <p1:v1,...>NAME:REST with optional parameters, at the first colon after the
-# parameters. Return 0 if there is no such colon, 1 otherwise.
+# Cut item, <p1:v1,...>NAME:REST, at the first colon after the optional parameters.
+#
+# Return 0 if there is no such colon, 1 otherwise.
 #
 # Fill:
 #   parts["params"]: p1:v1,... ("" without parameters)
@@ -557,8 +567,9 @@ function opt_split_item_into_parts(item,
   return 1
 }
 
-# Add each item of spec, the value of SUB, with opt_add_sub. An item without a colon or a
-# name, or whose name is given twice, is reported and skipped.
+# Add each item of spec, the value of SUB, with opt_add_sub.
+#
+# An item without a colon or a name, or whose name is given twice, is reported and skipped.
 function opt_process_sub(spec,
                          items, n, k, parts) { #locals
   n = opt_split_into_items(spec, items)
@@ -575,8 +586,9 @@ function opt_process_sub(spec,
   }
 }
 
-# Add each item of spec, the value of DSUB, with opt_add_dsub. An item without a colon or a
-# name, or whose name is given twice, is reported and skipped.
+# Add each item of spec, the value of DSUB, with opt_add_dsub.
+#
+# An item without a colon or a name, or whose name is given twice, is reported and skipped.
 #
 # This is nearly identical to opt_process_sub, but a shared function would have to branch on various
 # things and, in the end, the code becomes less easy to read.
@@ -596,9 +608,11 @@ function opt_process_dsub(spec,
   }
 }
 
-# Split the parameters of the substitution name in option, "k1:v1,k2:v2,...", and return
-# their number n. In a pair, only the first colon is a separator, and a comma in a value is
-# written \,. Empty pairs are skipped, and a repeated key is reported and skipped.
+# Split string, the parameters of the substitution name in option, and return their number n.
+#
+# The parameters are "k1:v1,k2:v2,...". In a pair, only the first colon is a separator, and a
+# comma in a value is written \,. Empty pairs are skipped, and a repeated key is reported and
+# skipped.
 #
 # Fill:
 #   keys[1..n]:   the keys in the order given
@@ -629,6 +643,7 @@ function opt_split_params(option, name, string,
 }
 
 # Add the SUB substitution of name, from its parameters params and rest, [[LABEL]:]VALUES.
+#
 #   - The row name of SUB_PARAM starts with the defaults (the row ""), and each valid
 #     parameter replaces its default. An invalid parameter is reported.
 #   - A blank label is no label.
@@ -666,6 +681,7 @@ function opt_add_sub(name, params, rest,
 }
 
 # Add the DSUB substitution of name, from its parameters params and its value.
+#
 #   - The row name of DSUB_PARAM starts with the defaults (the row ""), and each valid
 #     parameter replaces its default. An invalid parameter is reported.
 #   - A and D cannot both be 0 (the value would be replaced nowhere).
@@ -691,8 +707,9 @@ function opt_add_dsub(name, params, value,
   DSUB_VALUES[name] = value
 }
 
-# Print the help, which is the usage, then the options with their current values. The values
-# are in double quotes, so that empty values and blanks show.
+# Print the help: the usage, then the options with their current values.
+#
+# The values are in double quotes, so that empty values and blanks show.
 function opt_print_help() {
   print "Usage: awk [-v option=value] -f makefile-doc.awk [Makefile ...] (default: stdin)"
   print "Description: Generate docs for Makefile variables and targets"
@@ -718,13 +735,14 @@ function opt_print_help() {
   opt_print_option("COLOR_BACKTICKS", "text in backticks", COLOR_BACKTICKS)
 }
 
-# one line of the help: an option, its description and its value
+# Print one line of the help: an option, its description and its value.
 function opt_print_option(name, description, value) {
   printf("  %-16s  %-35s  \"%s\"\n", name, description, value)
 }
 
-# Check COLOR, EXPORT_THEME and the COLOR_* options. COLOR is 1 by default, or 0 when
-# NO_COLOR is set. Without colors, the COLOR_* options are 0.
+# Check COLOR, EXPORT_THEME and the COLOR_* options.
+#
+# Without colors, every COLOR_* option is 0, so that rendering tests only the color codes.
 function opt_colors() {
   COLOR = COLOR == "" ? opt_default_color() : COLOR
   if (!is_bool(COLOR)) {
@@ -745,13 +763,14 @@ function opt_colors() {
   }
 }
 
-# the default of the COLOR option: 0 if NO_COLOR is set to a non-empty value (no-color.org)
+# Return the default of COLOR: 0 if NO_COLOR is set to a non-empty value (no-color.org), else 1.
 function opt_default_color() {
   return ("NO_COLOR" in ENVIRON && ENVIRON["NO_COLOR"] != "") ? 0 : 1
 }
 
-# Return the ANSI color parameter given for a COLOR_* option (0 means no color). An
-# unsupported value is reported (see opt_error).
+# Return the ANSI color parameter given for a COLOR_* option (0 means no color).
+#
+# An unsupported value is reported (see opt_error).
 function opt_ansi_param(option, ansi_param) {
   if (ansi_param in ANSI_COLOR_PARAMS || ansi_param in ANSI_ATTRIBUTE_PARAMS) {
     # The explicit cast to int here is needed only because of a busybox awk bug,
@@ -763,9 +782,10 @@ function opt_ansi_param(option, ansi_param) {
   return 0
 }
 
-# Parse EXPORT_THEME, a list ANSI_PARAM:HEX_COLOR[,...], into EXPORT_THEME_COLORS. It gives the
-# colors of the parameters 30-37, 40-47, 90-97 and 100-107, and of FG and BG (fmt_init
-# applies them). Invalid entries are reported.
+# Parse EXPORT_THEME, a list ANSI_PARAM:HEX_COLOR[,...], into EXPORT_THEME_COLORS.
+#
+# It gives the colors of the parameters 30-37, 40-47, 90-97 and 100-107, and of FG and BG
+# (fmt_init applies them). Invalid entries are reported.
 function opt_export_theme(entries, k, n, entry, ansi_param, hex_color) { #locals
   split("", EXPORT_THEME_COLORS)
   n = split(EXPORT_THEME, entries, ",")
@@ -788,7 +808,8 @@ function opt_export_theme(entries, k, n, entry, ansi_param, hex_color) { #locals
   }
 }
 
-# The ANSI parameters that the color options accept:
+# Define the ANSI parameters that the color options accept.
+#
 #   ANSI_COLOR_PARAMS[param]      the colors 30-37, 40-47, 90-97 and 100-107
 #   ANSI_ATTRIBUTE_PARAMS[param]  0 (no color) and the attributes 1, 3, 4 and 9
 function opt_define_ansi_params(attributes, n, k) { #locals
@@ -816,7 +837,8 @@ function opt_define_ansi_params(attributes, n, k) { #locals
 #     setting it leaves unset keeps its default from init_globals: no escapes, no header, no
 #     colors)
 
-# The colors of the HTML and LaTeX output (EXPORT_THEME can change them):
+# Define the default colors of the HTML and LaTeX output (EXPORT_THEME can change them).
+#
 #   EXPORT_PALETTE[param]  the hex color of an ANSI color parameter (30-37, 40-47, 90-97,
 #                          100-107); the solarized theme is used by default
 #                          https://github.com/altercation/solarized?tab=readme-ov-file#the-values
@@ -847,8 +869,7 @@ function fmt_define_export_palette(k) { #locals
   for (k = 90; k <= 97; k++) { EXPORT_PALETTE[k+10] = EXPORT_PALETTE[k] }
 }
 
-# Set the colors of the HTML and LaTeX output (the default palette, then EXPORT_THEME over it),
-# then the settings of the output format from OUTPUT_FORMAT and the color options.
+# Set the colors of the HTML and LaTeX output, then the settings of the output format.
 function fmt_init(param) { #locals
   fmt_define_export_palette()
   for (param in EXPORT_THEME_COLORS) {
@@ -874,8 +895,9 @@ function fmt_init(param) { #locals
   }
 }
 
-# Add an escape of the output format. fmt_escape replaces string with replacement, after the
-# escapes added before it.
+# Register an escape rule of the output format: replace string with replacement.
+#
+# fmt_escape applies the rules in the order they are registered.
 function fmt_add_escape(string, replacement) {
   FMT_ESCAPE_FROM[++FMT_ESCAPE_COUNT] = string
   FMT_ESCAPE_TO[FMT_ESCAPE_COUNT] = replacement
@@ -885,8 +907,10 @@ function fmt_add_escape(string, replacement) {
 # ANSI
 # ---------------------------------------------------------------------------------------
 
-# The settings of the ANSI output. There are no escapes and no header. A reset turns off all
-# the colors, so a color is restored after it (see fmt_color).
+# Set the settings of the ANSI output.
+#
+# A terminal needs no escapes and no header. A reset turns off all the colors, so a color is
+# restored after it (see fmt_color).
 function fmt_init_ansi() {
   FMT_RESTORE_AFTER_RESET = 1
   COLOR_DEFAULT_CODE = fmt_ansi_code(COLOR_DEFAULT)
@@ -897,7 +921,7 @@ function fmt_init_ansi() {
   COLOR_RESET_CODE = "\033[0m"
 }
 
-# The escape sequence that starts the color or attribute ansi_color_param, "" for 0 (no color)
+# Return the escape sequence that starts the color or attribute ansi_color_param ("" for 0).
 function fmt_ansi_code(ansi_color_param) {
   return ansi_color_param ? "\033[" ansi_color_param "m" : ""
 }
@@ -906,8 +930,9 @@ function fmt_ansi_code(ansi_color_param) {
 # HTML
 # ---------------------------------------------------------------------------------------
 
-# The CSS property of each ANSI parameter, and the value of the attributes (the colors are
-# in EXPORT_PALETTE)
+# Define the CSS property of each ANSI parameter, and the value of the attributes.
+#
+# The values of the colors are in EXPORT_PALETTE.
 function fmt_define_html_attributes(k) { #locals
   ANSI_TO_HTML_VALUE[0] = ""
   ANSI_TO_HTML_VALUE[1] = "bold"
@@ -927,8 +952,9 @@ function fmt_define_html_attributes(k) { #locals
   for (k = 100; k <= 107; k++) { ANSI_TO_HTML_ATTR[k] = "background-color" }
 }
 
-# The settings of the HTML output. It is an HTML fragment to paste into a page, with the
-# styles, then the documentation.
+# Set the settings of the HTML output.
+#
+# It is an HTML fragment to paste into a page, with the styles, then the documentation.
 function fmt_init_html() {
   # <, > and & are markup. & goes first, so that the & of the other escapes is not escaped
   # again.
@@ -952,12 +978,12 @@ function fmt_init_html() {
   COLOR_RESET_CODE = "</span>"
 }
 
-# The tag that starts the style of label (its class, see color_name), "" for 0 (no color)
+# Return the tag that starts the style of label (its class, see color_name), or "" for 0.
 function fmt_html_code(ansi_color_param, label) {
   return ansi_color_param ? "<span class=\"" color_name(label) "\">" : ""
 }
 
-# Return the CSS rule (one line) for a color option, or "" if there is nothing to style
+# Return the CSS rule (one line) for a color option, or "" if there is nothing to style.
 function fmt_html_style(ansi_color_param, label,
                         value) { #locals
   if (!ansi_color_param) {
@@ -972,8 +998,10 @@ function fmt_html_style(ansi_color_param, label,
                  color_name(label), ANSI_TO_HTML_ATTR[ansi_color_param], value)
 }
 
-# The CSS rule (one line) of the element with the class makefile-doc. It is an inline-block, so
-# that a background (BG) covers only the text, not the whole width of the page as for a div.
+# Return the CSS rule (one line) of the element with the class makefile-doc.
+#
+# It is an inline-block, so that a background (BG) covers only the text, not the whole width of
+# the page as for a div.
 function fmt_html_box_style(style) { #locals
   style = "display: inline-block;"
   if (EXPORT_FG_BG["FG"] != "") {
@@ -989,7 +1017,9 @@ function fmt_html_box_style(style) { #locals
 # LaTeX
 # ---------------------------------------------------------------------------------------
 
-# The LaTeX command of each ANSI parameter (the colors are defined by fmt_latex_header)
+# Define the LaTeX command of each ANSI parameter.
+#
+# The colors are defined by fmt_latex_header.
 function fmt_define_latex_functions(k) { #locals
   ANSI_TO_LATEX_FUN[0] = ""
   ANSI_TO_LATEX_FUN[1] = "\\textbf"
@@ -1003,7 +1033,7 @@ function fmt_define_latex_functions(k) { #locals
   for (k = 100; k <= 107; k++) { ANSI_TO_LATEX_FUN[k] = "\\bgcolor" }
 }
 
-# The settings of the LaTeX output, a complete document
+# Set the settings of the LaTeX output, a complete document.
 function fmt_init_latex() {
   # In \begin{alltt} ... \end{alltt}, only \, { and } are special. The backslashes go through
   # PLACEHOLDER: escaping them first would escape the braces of \textbackslash{}, and
@@ -1027,8 +1057,9 @@ function fmt_init_latex() {
   COLOR_RESET_CODE = "}"
 }
 
-# The command that starts the color or attribute ansi_color_param, "" for 0 (no color). A
-# color is the color of label (see color_name).
+# Return the command that starts the color or attribute ansi_color_param ("" for 0).
+#
+# LaTeX refers to a color by name, so a color is the one that fmt_latex_header defines for label.
 function fmt_latex_code(ansi_color_param, label) {
   if (!ansi_color_param) {
     return ""
@@ -1044,7 +1075,7 @@ function fmt_latex_definecolor(label, hex_color) {
   return sprintf("\\definecolor{%s}{HTML}{%s}\n", color_name(label), hex_color)
 }
 
-# The hex color of an ANSI parameter. It is black for an attribute, e.g., bold, and for no color.
+# Return the hex color of an ANSI parameter, or black (unused) if it is not a color.
 function fmt_latex_hex_color(ansi_color_param) {
   return (ansi_color_param in EXPORT_PALETTE) ? EXPORT_PALETTE[ansi_color_param] : "000000"
 }
@@ -1103,7 +1134,9 @@ function fmt_latex_header(header) { #locals
 # What rendering calls
 # ---------------------------------------------------------------------------------------
 
-# Return text with the escapes of the output format. It is called before the colors are added.
+# Return text with the escapes of the output format.
+#
+# Call it before adding the colors: their codes are markup that must not be escaped.
 function fmt_escape(text,
                     k) { #locals
   for (k = 1; k <= FMT_ESCAPE_COUNT; k++) {
@@ -1112,10 +1145,12 @@ function fmt_escape(text,
   return text
 }
 
-# Color text with color_code, each line on its own, so that no color crosses a line break.
-# In LaTeX, varwidth cannot crop the page to a color that does. Empty lines are not colored.
-# In ANSI, a reset inside text, e.g., after text in backticks, turns off all the colors, so
-# color_code is restored after it (FMT_RESTORE_AFTER_RESET).
+# Return text colored with color_code, each line on its own.
+#
+# So no color crosses a line break: in LaTeX, varwidth cannot crop the page to a color that
+# does. Empty lines are not colored. In ANSI, a reset inside text, e.g., after text in
+# backticks, turns off all the colors, so color_code is restored after it
+# (FMT_RESTORE_AFTER_RESET).
 function fmt_color(text, color_code,
                    n, lines, k) { #locals
   if (color_code == "") {
@@ -1133,8 +1168,7 @@ function fmt_color(text, color_code,
   return join(lines, n, "\n")
 }
 
-# Return the document: OUTPUT_HEADER, body and OUTPUT_FOOTER. If FMT_LINE_COLOR is set (see
-# fmt_init_latex), each line of body gets this color.
+# Return the document: OUTPUT_HEADER, body and OUTPUT_FOOTER.
 function fmt_document(body) {
   if (FMT_LINE_COLOR != "") {
     body = fmt_color(body, FMT_LINE_COLOR)
@@ -1160,8 +1194,7 @@ function fmt_document(body) {
 # end of the section runs step 1, and the rule { ... } after it runs parser_process (steps 2
 # to 5).
 
-# Record a warning about line of file ("" for none), printed before the docs (see
-# render_print_warnings).
+# Record a warning about line of file ("" for none), printed by render_print_warnings.
 function parser_add_warning(file, line, message) {
   WARNING_COUNT++
   WARNINGS[WARNING_COUNT, "file"] = file
@@ -1202,7 +1235,7 @@ function parser_warn_about_continued_last_line(is_recipe) { #locals
   }
 }
 
-# the tag of a doc line (##, ##! or ##%), or "" if it does not start with one
+# Return the tag of a doc line (##, ##! or ##%), or "" if it does not start with one.
 function parser_get_doc_tag(string) {
   return match(string, TAG_REGEX) ? substr(string, 1, RLENGTH) : ""
 }
@@ -1274,7 +1307,7 @@ function parser_structure(line,
   obs["line_kind"] = "other"
 }
 
-# 1 if every target of names is a special target (e.g., `.PHONY .SILENT`), 0 otherwise
+# Return 1 if every target of names is a special target (e.g., `.PHONY .SILENT`), 0 otherwise.
 function parser_all_special(names,
                             words, n, k) { #locals
   n = split(names, words, " ")
@@ -1286,8 +1319,9 @@ function parser_all_special(names,
   return n > 0
 }
 
-# The name of the variable of a define line, e.g., V in `override define V :=`, or "" for
-# another line. qualifiers["override"] is 1 if override comes before define.
+# Return the name of the variable of a define line, e.g., V in `override define V :=`, or "".
+#
+# qualifiers["override"] is 1 if override comes before define.
 function parser_define_name(line,
                             qualifiers, #fill
                             rest) { #locals
@@ -1404,8 +1438,8 @@ function parser_scan_rule(line, masked, colon,
   scan["line_kind"] = "rule"
   scan["anchor_kind"] = "target"
   scan["anchor_name"] = name
-  scan["double"] = colon_end > colon # a double-colon rule
-  scan["grouped"] = substr(line, 1, colon - 1) ~ /&[ \t]*$/ # grouped targets (&:)
+  scan["double"] = colon_end > colon
+  scan["grouped"] = substr(line, 1, colon - 1) ~ /&[ \t]*$/
   after = colon_end + 1
   rest = substr(masked, after) # not inline in match(): misc/onetrue_awk_bug_20261123.awk
   hit = match(rest, /[#;=]/)
@@ -1422,7 +1456,8 @@ function parser_scan_rule(line, masked, colon,
   }
 }
 
-# The comment that follows position p in line, from its # to the end of the line, "" if none.
+# Return the comment that follows position p in line, from its # to the end of the line, or "".
+#
 # The search runs on masked after p:
 #   is_target_specific = 0  the first # starts the comment
 #   is_target_specific = 1  the same, unless a ; comes first. Then there is no comment,
@@ -1434,9 +1469,10 @@ function parser_comment_after(line, masked, p, is_target_specific,
   return (k && substr(rest, k, 1) == "#") ? substr(line, p + k) : ""
 }
 
-# Read the qualifiers export, override and private at the start of text, the left side of an
-# assignment or a define line. Return the position of the first character after them and
-# their blanks, or 1 if there are none.
+# Return the position after the qualifiers export, override and private at the start of text.
+#
+# text is the left side of an assignment or a define line. The position is after the blanks
+# that follow the qualifiers, or 1 if there are none.
 #
 # Fill:
 #   qualifiers["override"]: 1 if override is among them, 0 otherwise
@@ -1451,8 +1487,9 @@ function parser_qualifiers(text,
   return len + 1
 }
 
-# The masking of the lexical layer [note: sec:lexical]. Return line with its references and
-# escape pairs replaced by _ (the result has the same length):
+# Mask line [note: sec:lexical]: return it with its references and escape pairs replaced by _.
+#
+# The result has the same length as line. The replaced parts are:
 #   $(...) ${...}   a reference, up to its matching bracket
 #   $c              a one-character reference
 #   \\ \# \: \;     an escape pair
@@ -1499,11 +1536,10 @@ function parser_mask(line,
   return out
 }
 
-# Return the position of the bracket that closes the reference whose $ is at position k of
-# line, or the length of line if it is not closed.
+# Return the position of the bracket that closes the reference whose $ is at position k of line.
 #
-# The characters are read one by one, because nested brackets must be counted, which a regex
-# cannot do. A reference is short anyway.
+# It is the length of line if the reference is not closed. The characters are read one by one,
+# because nested brackets must be counted, which a regex cannot do. A reference is short anyway.
 function parser_reference_end(line, k,
                               n, opening, closing, depth, c) { #locals
   n = length(line)
@@ -1524,8 +1560,9 @@ function parser_reference_end(line, k,
   return n
 }
 
-# The initial state [note: eq:x0] and memory [note: eq:memory0]. prefix is p_0, the
-# RECIPEPREFIX option: one character, a tab by default (see opt_process).
+# Set the initial state [note: eq:x0] and memory [note: eq:memory0].
+#
+# prefix is p_0, the RECIPEPREFIX option: one character, a tab by default (see opt_process).
 #
 # Fill:
 #   state["r"]:           r_i, 1 if a rule is open
@@ -1550,16 +1587,18 @@ function parser_init(prefix,
   memory["sn"] = 0
 }
 
-# The reset at the first line of a file [note: eq:reset].
+# Reset the state and the memory at the first line of a file [note: eq:reset].
 function parser_file_start(state, memory) { #update
   state["r"] = 0
   state["d"] = 0
   memory["dn"] = 0
 }
 
-# O_i = obs(L_i), the observations of a line [note: tab:obs]. They depend only on the line,
-# not on the state or the memory. Every field is set for every line. A field that has no value for
-# a given line is set to "". See the examples in test/parser.spec.
+# Fill obs with O_i = obs(L_i), the observations of a line [note: tab:obs].
+#
+# They depend only on the line, not on the state or the memory. Every field is set for every
+# line. A field that has no value for a given line is set to "". See the examples in
+# test/parser.spec.
 #
 # Fill:
 #   obs["line_kind"]:   the kind of the line as if no rule were open: assignment, rule,
@@ -1630,16 +1669,16 @@ function parser_observe(line,
   #     GNU Make uses the prefix >, and the parser keeps the previous one.
   #   - A target-specific assignment (t: .RECIPEPREFIX = >) does not change the prefix, as in
   #     GNU Make.
-  # The operators are handled by parser_new_prefix.
   if (obs["line_kind"] == "assignment" && obs["anchor_kind"] == "variable" &&
       obs["anchor_name"] == ".RECIPEPREFIX" && obs["operator"] != "") {
     obs["prefix"] = parser_new_prefix(obs["operator"], obs["value"])
   }
 }
 
-# O_i[prefix], the prefix set by an assignment to .RECIPEPREFIX, from its operator and its
-# value [note: tab:obs, sec:limits]. It is "" when the prefix does not change, and a tab for
-# an empty value.
+# Return O_i[prefix], the prefix set by an assignment to .RECIPEPREFIX [note: tab:obs].
+#
+# It comes from the operator and the value [note: sec:limits]. It is "" when the prefix does not
+# change, and a tab for an empty value.
 #
 # As GNU Make:
 #   =         the first character of the value, as written (GNU Make does not expand it), e.g.,
@@ -1676,7 +1715,7 @@ function parser_documented(state, obs, k) {
   return (k == "rule" || k == "assignment") && (state["d"] || obs["inline"])
 }
 
-# The state transition [note: eq:r, eq:d, eq:s, eq:p].
+# Apply the state transition [note: eq:r, eq:d, eq:s, eq:p].
 function parser_step(obs, k, e,
                      state) { #update
   if (k == "recipe" || k == "rule" || k == "special rule") { # [note: eq:r]
@@ -1700,12 +1739,12 @@ function parser_step(obs, k, e,
   }
 }
 
-# The memory transition [note: eq:D, eq:S].
+# Apply the memory transition [note: eq:D, eq:S].
 function parser_carry(state, obs, k,
                       memory) { #update
   if (k == "doc") { # [note: eq:D]
     if (memory["dn"] == 0) {
-      memory["doc_tag"] = obs["tag"] # only the tag of the first line is used
+      memory["doc_tag"] = obs["tag"] # the tag of a doc is the tag of its first line
     }
     memory["doc", ++memory["dn"]] = obs["text"]
   } else if (!state["d"]) {
@@ -1718,8 +1757,9 @@ function parser_carry(state, obs, k,
   }
 }
 
-# Process the logical line L_i, given in line, in steps 2 to 5 [note: sec:overview]. It starts
-# at the physical line line_number of its file.
+# Process the logical line L_i, given in line, in steps 2 to 5 [note: sec:overview].
+#
+# It starts at the physical line line_number of its file.
 #
 # Fill:
 #   derived["k"] = k_i
@@ -1763,7 +1803,7 @@ function parser_record_anchor(obs, state, memory, line_number,
                     obs["override"])
 }
 
-# the lines memory[key, 1..n] joined with \n
+# Return the lines memory[key, 1..n] joined with \n.
 function parser_memory_lines(memory, key, n,
                              k, lines) { #locals
   lines = ""
@@ -1773,7 +1813,9 @@ function parser_memory_lines(memory, key, n,
   return lines
 }
 
-# Return the key of a documented target in ANCHORS:
+# Return the key of a documented target in ANCHORS.
+#
+# The key is
 #   name                    for a plain target
 #   name SUBSEP g SUBSEP n  for a grouped or a double-colon target
 # with
@@ -1802,8 +1844,9 @@ function parser_form_target_name(obs,
 # The input of the model: the logical lines, joined from the physical lines
 # ---------------------------------------------------------------------------------------
 
-# Empty the joiner, so that no line is being joined. At the first line of a file, this drops
-# a line continued at the end of the previous file.
+# Empty the joiner, so that no line is being joined.
+#
+# At the first line of a file, this drops a line continued at the end of the previous file.
 #
 # Fill:
 #   joiner["joining"]: 1 if the last physical line continues on the next one, 0 otherwise
@@ -1818,11 +1861,13 @@ function parser_join_init(joiner) { #fill
   joiner["line"] = ""
 }
 
-# Add a physical line (number line_number in its file) to the logical line being joined:
+# Add a physical line (number line_number in its file) to the logical line being joined.
+#
 #   return 1  the logical line is complete: joiner["line"], which starts at the physical line
 #             joiner["start"]
 #   return 0  the line continues on the next one, because it ends with an odd number of
 #             backslashes (recipe lines too). It is kept in joiner["pending"].
+#
 # A final \r is removed (CRLF line endings). A backslash, the newline and the blanks around
 # them become one space, and a line of only blanks adds nothing, as GNU Make does outside
 # recipes (it keeps them in a recipe line, whose text the parser does not use). E.g., called
@@ -1849,7 +1894,7 @@ function parser_join(physical, line_number,
     joiner["line"] = physical
     return 1
   }
-  physical = substr(physical, 1, length(physical) - 1) # without the backslash
+  physical = substr(physical, 1, length(physical) - 1)
   stripped = physical
   sub(/[ \t]+$/, "", stripped)
   if (joiner["joining"]) {
@@ -1865,9 +1910,11 @@ function parser_join(physical, line_number,
   return 0
 }
 
-# Set FILES_PROCESSED to the input files. They are the operands of awk, or - (stdin) if there
-# are none. It is called in END, because an empty file has no line to run the rule FNR == 1.
-# An assignment operand never gets here, because opt_process rejects it.
+# Set FILES_PROCESSED to the input files.
+#
+# They are the operands of awk, or - (stdin) if there are none. It is called in END, because an
+# empty file has no line to run the rule FNR == 1. An assignment operand never gets here,
+# because opt_process rejects it.
 function parser_list_files(k) { #locals
   FILES_PROCESSED = ""
   for (k = 1; k < ARGC; k++) {
@@ -1880,9 +1927,11 @@ function parser_list_files(k) { #locals
   }
 }
 
-# Step 1, at the first line of each file:
+# Step 1, at the first line of each file.
+#
 #   - warn about a line continued at the end of the previous file
 #   - empty the joiner, and reset the state and the memory [note: eq:reset]
+#
 # stdin is named -. POSIX leaves FILENAME unspecified for it, and most awks set it to -.
 FNR == 1 {
   parser_warn_about_continued_last_line()
@@ -1903,8 +1952,9 @@ FNR == 1 {
 # writes the DISPLAY records. render_documentation then lays them out in the output format.
 # render_print_documentation runs both and prints the result.
 
-# Print the warnings recorded while parsing. They depend only on the Makefiles: hidden
-# anchors (VARS, DEPRECATED) are reported too.
+# Print the warnings recorded while parsing.
+#
+# They depend only on the Makefiles: hidden anchors (VARS, DEPRECATED) are reported too.
 function render_print_warnings(k, location) { #locals
   for (k = 1; k <= WARNING_COUNT; k++) {
     location = WARNINGS[k, "file"]
@@ -1915,8 +1965,10 @@ function render_print_warnings(k, location) { #locals
   }
 }
 
-# Print a warning on stderr unless WARN is 0, in the GNU format: "program:location: warning:
-# message", or "program: warning: message" when location is ""
+# Print a warning on stderr unless WARN is 0, in the GNU format.
+#
+# The format is "program:location: warning: message", or "program: warning: message" when
+# location is "".
 function render_print_warning(location, message) {
   if (!WARN) {
     return
@@ -1928,7 +1980,7 @@ function render_print_warning(location, message) {
   }
 }
 
-# Fill DISPLAY from ANCHORS (parser's output) and VARS, DEPRECATED, SUB, DSUB (the settings)
+# Fill DISPLAY from ANCHORS (parser's output) and VARS, DEPRECATED, SUB, DSUB (the settings).
 function render_prepare(k, key, n, order, last, sections, anchor_kinds, i) { #locals
   split("", order)
   split("", last)
@@ -1962,9 +2014,9 @@ function render_prepare(k, key, n, order, last, sections, anchor_kinds, i) { #lo
   }
 }
 
-# Whether the anchor of record k is displayed. It is hidden if:
-#   - it is a variable and VARS is 0
-#   - it is deprecated (tag ##%) and DEPRECATED is 0
+# Return 1 if the anchor of record k is displayed, 0 otherwise.
+#
+# VARS and DEPRECATED only hide anchors: the parsing and the warnings do not depend on them.
 function render_is_displayed(k) {
   if (!VARS && ANCHORS[k, "kind"] == "variable") {
     return 0
@@ -1977,9 +2029,10 @@ function render_is_displayed(k) {
   return 1
 }
 
-# Give each section to a displayed anchor, by the rule in Docs (sections with no documented
-# anchor between them are already merged by the parser). A later section of the same anchor
-# replaces an earlier one. last is as in render_prepare.
+# Give each section to a displayed anchor, by the rule in Docs.
+#
+# Sections with no documented anchor between them are already merged by the parser. A later
+# section of the same anchor replaces an earlier one. last is as in render_prepare.
 #
 # Fill:
 #   sections[key]: the section displayed above the anchor
@@ -2004,8 +2057,9 @@ function render_place_sections(last,
   }
 }
 
-# Add the record of a displayed anchor to DISPLAY (see init_globals for its fields). k is its
-# last definition in ANCHORS, and key is its key in sections.
+# Add the record of a displayed anchor to DISPLAY (see init_globals for its fields).
+#
+# k is its last definition in ANCHORS, and key is its key in sections.
 function render_add_display_record(k, key, sections,
                                    name) { #locals
   name = anchor_display_name(ANCHORS[k, "name"])
@@ -2030,7 +2084,7 @@ function render_display_name(anchor) {
   return render_apply_dsub(anchor, "A")
 }
 
-# Apply to text the DSUB substitutions in the given order
+# Return text after the DSUB substitutions whose parameter param is 1, in the order given.
 function render_apply_dsub(text, param,
                            k, name) { #locals
   for (k = 1; k <= DSUB_COUNT; k++) {
@@ -2042,16 +2096,18 @@ function render_apply_dsub(text, param,
   return text
 }
 
-# Return the line made of character that frames the headers and ends the documentation. It is
-# as wide as the column of names (len_anchors), or as the longest header if that is wider.
+# Return the line made of character that frames the headers and ends the documentation.
+#
+# len_anchors is the width of the column of names.
 function render_separator(character, len_anchors) {
   return repeated_string(character, max(len_anchors,
                                         max(length(HEADER_TARGETS),
                                             length(HEADER_VARIABLES))))
 }
 
-# Return string with the text of each region in backticks colored with color_code, and the
-# backticks removed. With color_code "", only the backticks are removed (see
+# Return string with the text of each region in backticks colored with color_code.
+#
+# The backticks are removed. With color_code "", only the backticks are removed (see
 # render_doc_width).
 function render_substitute_backticks(string, color_code,
                                      before_match, inside_match, after_match) { #locals
@@ -2074,8 +2130,9 @@ function render_backticks(doc) {
   return doc
 }
 
-# Return the width of the last line of doc, as it is displayed. The backticks that
-# render_backticks removes are not counted.
+# Return the width of the last line of doc, as it is displayed.
+#
+# The backticks that render_backticks removes are not counted.
 function render_doc_width(doc,
                           n, lines) { #locals
   if (COLOR_BACKTICKS_CODE != "") {
@@ -2095,8 +2152,9 @@ function render_anchor_color(tag) {
   return COLOR_DEFAULT_CODE # ## (a doc starts with one of the three tags)
 }
 
-# Return the doc as it follows the column of names. It starts with OFFSET spaces, and its
-# next lines are aligned with the first one. len_anchors is the width of the column of names.
+# Return the doc as it follows the column of names.
+#
+# len_anchors is the width of the column of names.
 function render_doc(doc, len_anchors,
                     n, lines) { #locals
   # colored before the lines are indented: a span in backticks that continues on the next
@@ -2113,6 +2171,7 @@ function render_section(section) {
 }
 
 # Return the SUB values of an anchor, which follow its doc, then a newline.
+#
 #   - The values are SUB_VALUES[sub_row], space-separated, and their parameters are in the
 #     row sub_row of SUB_PARAM. The row "" has no values.
 #   - At most N values are used (all of them if N < 0).
@@ -2157,10 +2216,7 @@ function render_sub_values(sub_row, len_anchors, doc_width,
     }
   }
 
-  # The first value starts:
-  #   - L=1: on the next line
-  #   - L=0: after the doc and a space, or where the doc starts if it is empty
-  # indentation ends where the first value starts.
+  # indentation ends where the first value starts
   indentation = spaces(len_anchors + OFFSET)
   if (SUB_PARAM[sub_row, "L"]) {
     output = "\n" indentation lines[1]
@@ -2170,7 +2226,7 @@ function render_sub_values(sub_row, len_anchors, doc_width,
   } else {
     output = lines[1]
   }
-  # the lines after the first are aligned with the first value (after I)
+  # the next lines are aligned with the first value, after I, so that the values form a column
   next_indentation = indentation spaces(text_length(initial))
   for (k = 2; k <= n_lines; k++) {
     output = output "\n" next_indentation lines[k]
@@ -2178,8 +2234,9 @@ function render_sub_values(sub_row, len_anchors, doc_width,
   return output "\n"
 }
 
-# Return the text of one displayed anchor, as it appears in the documentation. len_anchors is the
-# width of the column of names.
+# Return the text of one displayed anchor, as it appears in the documentation.
+#
+# len_anchors is the width of the column of names.
 function render_anchor(k, len_anchors,
                        section, label, formatted_anchor, padding, output) { #locals
   output = ""
@@ -2201,8 +2258,7 @@ function render_anchor(k, len_anchors,
   return strip_trailing_blanks(output)
 }
 
-# Return the documentation of the DISPLAY records in the output format. The targets come
-# first, then the variables, each under a header. All labels are padded to the longest one.
+# Return the documentation of the DISPLAY records in the output format.
 function render_documentation(k, len_anchors, separator, body) { #locals
   len_anchors = 0
   for (k = 1; k <= DISPLAY_COUNT; k++) {
@@ -2214,7 +2270,7 @@ function render_documentation(k, len_anchors, separator, body) { #locals
   for (k = 1; k <= DISPLAY_COUNT; k++) {
     if (k == 1 || DISPLAY[k, "kind"] != DISPLAY[k - 1, "kind"]) {
       if (k > 1) {
-        body = body "\n" # a blank line after the targets
+        body = body "\n"
       }
       body = body separator "\n" \
              (DISPLAY[k, "kind"] == "target" ? HEADER_TARGETS : HEADER_VARIABLES) "\n" \
@@ -2246,8 +2302,7 @@ function render_print_documentation(document) { #locals
 #### Flow
 # BEGIN: the initialization and the options; END: the rendering (or the help).
 
-# Initialize the global variables and process the options (the script exits here if an
-# option is invalid).
+# Initialize the global variables and process the options.
 BEGIN {
   init_globals()
   if (!UNIT_TEST) {
@@ -2260,7 +2315,9 @@ BEGIN {
   }
 }
 
-# Display the documentation (or print the help); nothing if BEGIN exited on an error
+# Display the documentation, or print the help.
+#
+# END runs even after an exit in BEGIN, so it does nothing when BEGIN failed.
 END {
   if (ABORT) {
     exit ABORT
