@@ -1583,15 +1583,29 @@ function parser_file_start(state, memory) { #update
 function parser_observe(line,
                         obs) { #fill
   split("", obs)
-  obs["line_kind"] = obs["anchor_kind"] = obs["anchor_name"] = obs["comment"] = ""
-  obs["override"] = obs["operator"] = obs["value"] = obs["double"] = obs["grouped"] = ""
-  parser_structure(line, obs)
-  obs["first_char"] = substr(line, 1, 1)
-  obs["inline"] = obs["anchor_kind"] != "" && obs["comment"] ~ /^##/ &&
-                  obs["comment"] !~ /^(##@|###)/
+  obs["line_kind"] = ""
+  obs["anchor_kind"] = ""
+  obs["anchor_name"] = ""
+  obs["comment"] = ""
+  obs["override"] = ""
+  obs["operator"] = ""
+  obs["value"] = ""
+  obs["double"] = ""
+  obs["grouped"] = ""
+  obs["first_char"] = ""
+  obs["inline"] = ""
   obs["inline_doc"] = ""
   obs["text"] = ""
   obs["tag"] = ""
+  obs["prefix"] = ""
+
+  parser_structure(line, obs)
+  obs["first_char"] = substr(line, 1, 1)
+  obs["inline"] = \
+    obs["anchor_kind"] != "" &&
+    obs["comment"] ~ /^##/ &&
+    obs["comment"] !~ /^(##@|###)/
+
   if (obs["line_kind"] == "doc") {
     obs["text"] = line
     sub(/^[ \t]+/, "", obs["text"])
@@ -1608,7 +1622,6 @@ function parser_observe(line,
     sub(TAG_REGEX, "", obs["inline_doc"])
     sub(/^[ \t]/, "", obs["inline_doc"])           # the one blank after the tag
   }
-  obs["prefix"] = ""
   # obs["prefix"] is set only when the assignment to .RECIPEPREFIX is on the line itself.
   #   - A define is not followed, because its value is on the next lines: after
   #       define .RECIPEPREFIX
