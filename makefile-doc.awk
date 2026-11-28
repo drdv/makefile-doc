@@ -1765,13 +1765,15 @@ function parser_memory_lines(memory, key, n,
 # returns the name as displayed. This is outside the model [note: sec:output].
 function parser_form_target_name(obs,
                                  context, #update
-                                 name, grouped, n) { #locals
+                                 name, grouped, n, key) { #locals
   name = obs["anchor_name"]
   gsub(/[ \t]+/, " ", name)
   grouped = obs["grouped"] ? "&" : ""
   n = ""
   if (obs["double"]) {
-    n = context["dc", name grouped] = array_get(context, "dc" SUBSEP name grouped) + 1
+    key = "dc" SUBSEP name grouped
+    context[key] = array_get(context, key) + 1
+    n = context[key]
   }
   return (grouped != "" || n != "") ? name SUBSEP grouped SUBSEP n : name
 }
