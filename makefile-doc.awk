@@ -1200,17 +1200,20 @@ function parser_get_doc_tag(string) {
   return match(string, TAG_REGEX) ? substr(string, 1, RLENGTH) : ""
 }
 
-# Answer the questions that give O_i[line_kind] [note: tab:questions]. See the examples in
-# test/parser.spec.
+# Answer the questions that give O_i[line_kind] [note: tab:questions].
+#
+# See the examples in test/parser.spec.
 function parser_structure(line,
                           obs, #update
-                          first_word, define_name, qualifiers) { #locals
-  if (line ~ /^[ \t]*$/) {                    # question 1: a blank line
+                          scan, key, first_word, define_name, qualifiers) { #locals
+  # question 1: a blank line
+  if (line ~ /^[ \t]*$/) {
     obs["line_kind"] = "neutral"
     return
   }
 
-  if (line ~ /^[ \t]*#/) {                    # question 2: a comment
+  # question 2: a comment
+  if (line ~ /^[ \t]*#/) {
     if      (line ~ /^[ \t]*###/) { obs["line_kind"] = "banner"  }
     else if (line ~ /^[ \t]*##@/) { obs["line_kind"] = "section" }
     else if (line ~ /^[ \t]*##/ ) { obs["line_kind"] = "doc"     }
@@ -1218,32 +1221,50 @@ function parser_structure(line,
     return
   }
 
-  parser_scan(line, obs) # questions 3 and 5: assignment, rule or ""
-  if (obs["line_kind"] == "assignment") {
+  # question 3: an assignment
+  parser_scan(line, scan)
+  if (scan["line_kind"] == "assignment") {
+    for (key in scan) {
+      obs[key] = scan[key]
+    }
     return
   }
 
+  # question 4: a keyword (define also after the qualifiers, e.g., `export define V`)
   first_word = line
   sub(/^[ \t]+/, "", first_word)
   sub(/[ \t(].*$/, "", first_word)
-  define_name = parser_define_name(line, qualifiers)
-  # question 4: a keyword
   if (first_word ~ /^(ifeq|ifneq|ifdef|ifndef|else|endif)$/) {
-    parser_clear("neutral", obs)
-  } else if (define_name != "") { # before the directives: `export define V`
-    parser_clear("assignment", obs)
+    obs["line_kind"] = "neutral"
+    return
+  }
+  define_name = parser_define_name(line, qualifiers)
+  if (define_name != "") {
+    obs["line_kind"] = "assignment"
     obs["anchor_kind"] = "variable"
     obs["anchor_name"] = define_name
     obs["override"] = qualifiers["override"]
-  } else if (first_word ~ /^(include|-include|sinclude|vpath|export|unexport|undefine|endef)$/) {
-    parser_clear("other", obs)
-  } else if (obs["line_kind"] == "rule") { # question 6: special targets
-    if (parser_all_special(obs["anchor_name"])) {
-      parser_clear("special rule", obs)
-    }
-  } else {
-    parser_clear("other", obs)
+    return
   }
+  if (first_word ~ /^(include|-include|sinclude|vpath|export|unexport|undefine|endef)$/) {
+    obs["line_kind"] = "other"
+    return
+  }
+
+  # question 5: a rule, and question 6: its targets are special
+  if (scan["line_kind"] == "rule") {
+    if (parser_all_special(scan["anchor_name"])) {
+      obs["line_kind"] = "special rule"
+    } else {
+      for (key in scan) {
+        obs[key] = scan[key]
+      }
+    }
+    return
+  }
+
+  # no question answered yes
+  obs["line_kind"] = "other"
 }
 
 # 1 if every target of names is a special target (e.g., `.PHONY .SILENT`), 0 otherwise
@@ -1256,16 +1277,6 @@ function parser_all_special(names,
     }
   }
   return n > 0
-}
-
-# Set the kind of the line to line_kind, with no anchor and no comment (the other fields of
-# obs are kept, see parser_observe)
-function parser_clear(line_kind,
-                      obs) { #update
-  obs["line_kind"] = line_kind
-  obs["anchor_kind"] = ""
-  obs["anchor_name"] = ""
-  obs["comment"] = ""
 }
 
 # The name of the variable of a define line, e.g., V in `override define V :=`, or "" for
@@ -1283,12 +1294,25 @@ function parser_define_name(line,
   return rest
 }
 
-# The searches of the lexical layer [note: sec:lexical]: they answer questions 3 and 5
-# [note: tab:questions]. They run on the masked line, and the fields are cut from line.
+# The searches of the lexical layer [note: sec:lexical].
+#
+# The searches give a definitive answer to question 3. Searching for an assignment, however, also
+# involves detecting a colon (e.g., :=, ::=), so the search gives in addition a guess for the
+# answer to question 5. This guess can fail only if the line starts with a keyword (question 4).
+# For example:
+#
+#   vpath %.c src:include
+#
+# is a directive, not a rule. So the guess is used only if question 4 says no [note: tab:questions].
+#
+# The searches run on the masked line, and the fields are cut from line. scan has the fields of
+# obs that they find, and scan["line_kind"] is assignment, rule or "".
 function parser_scan(line,
-                     obs, #update
+                     scan, #fill
                      masked, p, c, q, start, end, after, rest, hit, name, left, name_start, #locals
                      qualifiers) { #locals
+  split("", scan)
+  scan["line_kind"] = ""
   masked = parser_mask(line)
   p = match(masked, /[#=:]/)
   if (!p) {
@@ -1296,7 +1320,7 @@ function parser_scan(line,
   }
   c = substr(masked, p, 1)
   if (c == "#") {
-    obs["comment"] = substr(line, p)
+    scan["comment"] = substr(line, p)
     return
   }
   q = p # the end of a run of colons
@@ -1313,14 +1337,14 @@ function parser_scan(line,
     sub(/[ \t]+$/, "", rest)
     end = c == "=" ? p : q + 1 # the = of the operator
     if (rest != "" && rest !~ /[ \t]/) {
-      obs["line_kind"] = "assignment"
-      obs["anchor_kind"] = "variable"
-      obs["anchor_name"] = substr(line, name_start, length(rest))
-      obs["override"] = qualifiers["override"]
-      obs["comment"] = parser_comment_after(line, masked, end, 0)
-      obs["operator"] = substr(line, start, end - start + 1)
-      obs["value"] = substr(line, end + 1, length(line) - end - length(obs["comment"]))
-      sub(/^[ \t]+/, "", obs["value"])
+      scan["line_kind"] = "assignment"
+      scan["anchor_kind"] = "variable"
+      scan["anchor_name"] = substr(line, name_start, length(rest))
+      scan["override"] = qualifiers["override"]
+      scan["comment"] = parser_comment_after(line, masked, end, 0)
+      scan["operator"] = substr(line, start, end - start + 1)
+      scan["value"] = substr(line, end + 1, length(line) - end - length(scan["comment"]))
+      sub(/^[ \t]+/, "", scan["value"])
       return
     }
     # Not an assignment. The first colon after the operator is the separating colon, unless
@@ -1345,11 +1369,11 @@ function parser_scan(line,
   if (name == "") {
     return
   }
-  obs["line_kind"] = "rule"
-  obs["anchor_kind"] = "target"
-  obs["anchor_name"] = name
-  obs["double"] = q > p # a double-colon rule
-  obs["grouped"] = substr(line, 1, p - 1) ~ /&[ \t]*$/ # grouped targets (&:)
+  scan["line_kind"] = "rule"
+  scan["anchor_kind"] = "target"
+  scan["anchor_name"] = name
+  scan["double"] = q > p # a double-colon rule
+  scan["grouped"] = substr(line, 1, p - 1) ~ /&[ \t]*$/ # grouped targets (&:)
   after = q + 1
   rest = substr(masked, after) # not inline in match(): misc/onetrue_awk_bug_20261123.awk
   hit = match(rest, /[#;=]/)
@@ -1359,10 +1383,10 @@ function parser_scan(line,
   hit += after - 1
   c = substr(masked, hit, 1)
   if (c == "#") {
-    obs["comment"] = substr(line, hit)
+    scan["comment"] = substr(line, hit)
   } else if (c == "=") { # a target-specific assignment: after its operator, ; hides #
-    obs["line_kind"] = "assignment"
-    obs["comment"] = parser_comment_after(line, masked, hit, 1)
+    scan["line_kind"] = "assignment"
+    scan["comment"] = parser_comment_after(line, masked, hit, 1)
   }
 }
 
