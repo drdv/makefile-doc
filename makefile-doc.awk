@@ -332,14 +332,7 @@ function init_globals() {
   #   - whether a color must be restored after a reset
   #   - the escapes, FMT_ESCAPE_FROM[k] and FMT_ESCAPE_TO[k], k = 1..FMT_ESCAPE_COUNT (see
   #     fmt_add_escape)
-  COLOR_DEFAULT_CODE = COLOR_ATTENTION_CODE = COLOR_DEPRECATED_CODE = ""
-  COLOR_SECTION_CODE = COLOR_BACKTICKS_CODE = COLOR_RESET_CODE = ""
-  OUTPUT_HEADER = OUTPUT_FOOTER = ""
-  FMT_LINE_COLOR = ""
-  FMT_RESTORE_AFTER_RESET = 0
-  split("", FMT_ESCAPE_FROM)
-  split("", FMT_ESCAPE_TO)
-  FMT_ESCAPE_COUNT = 0
+  fmt_reset()
 
   # SUB and DSUB, filled by opt_add_sub and opt_add_dsub (see opt_process_sub and opt_process_dsub):
   #   SUB_PARAM[name, key]   the parameters L, M, N, S, P, I and T of a SUB substitution
@@ -402,7 +395,7 @@ function init_globals() {
   #   doc      its lines without their tags, joined by \n
   #   tag      the tag of its first line: ##, ##! or ##%
   #   section  the section just before it, its lines joined by \n (only if there is one)
-  #   override 1 for a variable set with override (only then)
+  #   override 1 for a variable set with override, 0 otherwise
   split("", ANCHORS)
   ANCHOR_COUNT = 0
 
@@ -851,7 +844,7 @@ function opt_define_ansi_params(k) { #locals
 #   - add a branch to fmt_init that calls its fmt_init_* function
 #   - write its fmt_init_* function, which sets its escapes (fmt_add_escape), OUTPUT_HEADER,
 #     OUTPUT_FOOTER, FMT_LINE_COLOR, FMT_RESTORE_AFTER_RESET and the six color codes (a
-#     setting it leaves unset keeps its default from init_globals: no escapes, no header, no
+#     setting it leaves unset keeps its default from fmt_reset: no escapes, no header, no
 #     colors)
 
 # Define the default colors of the HTML and LaTeX output (EXPORT_THEME can change them).
@@ -898,12 +891,7 @@ function fmt_init(param) { #locals
     }
   }
 
-
-  OUTPUT_HEADER = OUTPUT_FOOTER = FMT_LINE_COLOR = ""
-  FMT_RESTORE_AFTER_RESET = 0
-  split("", FMT_ESCAPE_FROM)
-  split("", FMT_ESCAPE_TO)
-  FMT_ESCAPE_COUNT = 0
+  fmt_reset()
   if (OUTPUT_FORMAT == "ANSI") {
     fmt_init_ansi()
   } else if (OUTPUT_FORMAT == "HTML") {
@@ -911,6 +899,23 @@ function fmt_init(param) { #locals
   } else if (OUTPUT_FORMAT == "LATEX") {
     fmt_init_latex()
   }
+}
+
+# Set the settings of the output format to their defaults: no escapes, no header, no colors.
+function fmt_reset() {
+  COLOR_DEFAULT_CODE = ""
+  COLOR_ATTENTION_CODE = ""
+  COLOR_DEPRECATED_CODE = ""
+  COLOR_SECTION_CODE = ""
+  COLOR_BACKTICKS_CODE = ""
+  COLOR_RESET_CODE = ""
+  OUTPUT_HEADER = ""
+  OUTPUT_FOOTER = ""
+  FMT_LINE_COLOR = ""
+  FMT_RESTORE_AFTER_RESET = 0
+  split("", FMT_ESCAPE_FROM)
+  split("", FMT_ESCAPE_TO)
+  FMT_ESCAPE_COUNT = 0
 }
 
 # Register an escape rule of the output format: replace string with replacement.
@@ -1227,11 +1232,9 @@ function parser_add_anchor(kind, name, doc, tag, has_section, section, override)
   ANCHORS[ANCHOR_COUNT, "name"] = name
   ANCHORS[ANCHOR_COUNT, "doc"] = doc
   ANCHORS[ANCHOR_COUNT, "tag"] = tag
+  ANCHORS[ANCHOR_COUNT, "override"] = override ? 1 : 0
   if (has_section) {
     ANCHORS[ANCHOR_COUNT, "section"] = section
-  }
-  if (override) { # the command line cannot change it
-    ANCHORS[ANCHOR_COUNT, "override"] = 1
   }
 }
 
@@ -2096,7 +2099,7 @@ function render_add_display_record(k, key, sections,
 
   # "(fixed)": the command line cannot change a variable set with override
   DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "name"]
-  if ((k, "override") in ANCHORS) {
+  if (ANCHORS[k, "override"]) {
     DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "label"] " (fixed)"
   }
   DISPLAY[DISPLAY_COUNT, "sub_row"] = (name in SUB_VALUES) ? name : ""
