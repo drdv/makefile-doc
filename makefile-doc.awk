@@ -2086,9 +2086,12 @@ function render_add_display_record(k, key, sections,
   if (key in sections) {
     DISPLAY[DISPLAY_COUNT, "section"] = render_apply_dsub(sections[key], "D")
   }
+
   # "(fixed)": the command line cannot change a variable set with override
-  DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "name"] \
-                                    (((k, "override") in ANCHORS) ? " (fixed)" : "")
+  DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "name"]
+  if ((k, "override") in ANCHORS) {
+    DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "label"] " (fixed)"
+  }
   DISPLAY[DISPLAY_COUNT, "sub_row"] = (name in SUB_VALUES) ? name : ""
 }
 
