@@ -1309,60 +1309,85 @@ function parser_define_name(line,
 # obs that they find, and scan["line_kind"] is assignment, rule or "".
 function parser_scan(line,
                      scan, #fill
-                     masked, p, c, q, start, end, after, rest, hit, name, left, name_start, #locals
-                     qualifiers) { #locals
+                     masked, first, op_end, rest, k, colon) { #locals
   split("", scan)
   scan["line_kind"] = ""
   masked = parser_mask(line)
-  p = match(masked, /[#=:]/)
-  if (!p) {
+  first = match(masked, /[#=:]/)
+  if (!first) {
     return
   }
-  c = substr(masked, p, 1)
-  if (c == "#") {
-    scan["comment"] = substr(line, p)
+  if (substr(masked, first, 1) == "#") {
+    scan["comment"] = substr(line, first)
     return
+  }
+
+  op_end = parser_operator_end(masked, first)
+  if (op_end) {
+    if (parser_scan_assignment(line, masked, first, op_end, scan)) {
+      return
+    }
+    # Not an assignment. The first colon after the operator is the separating colon, unless
+    # a # comes before it. E.g., `a b = c: d` is a rule with the targets a, b, = and c.
+    rest = substr(masked, op_end + 1)
+    k = match(rest, /[#:]/)
+    if (!k || substr(rest, k, 1) == "#") {
+      return
+    }
+    colon = op_end + k
+  } else {
+    colon = first
+  }
+  parser_scan_rule(line, masked, colon, scan)
+}
+
+# Return the position of the = of the operator at position p of masked, or 0 if there is none.
+function parser_operator_end(masked, p,
+                             q) { #locals
+  if (substr(masked, p, 1) == "=") {
+    return p
   }
   q = p # the end of a run of colons
   while (substr(masked, q + 1, 1) == ":") {
     q++
   }
-  if (c == "=" || substr(masked, q + 1, 1) == "=") { # an operator before any separating colon
-    start = (c == "=" && p > 1 && substr(masked, p - 1, 1) ~ /[?+!]/) ? p - 1 : p
-    # The left side holds the qualifiers, then the name, a single word. A reference is part
-    # of a word, so the words are found on the masked line. The name is cut from line.
-    left = substr(masked, 1, start - 1)
-    name_start = parser_qualifiers(left, qualifiers)
-    rest = substr(left, name_start)
-    sub(/[ \t]+$/, "", rest)
-    end = c == "=" ? p : q + 1 # the = of the operator
-    if (rest != "" && rest !~ /[ \t]/) {
-      scan["line_kind"] = "assignment"
-      scan["anchor_kind"] = "variable"
-      scan["anchor_name"] = substr(line, name_start, length(rest))
-      scan["override"] = qualifiers["override"]
-      scan["comment"] = parser_comment_after(line, masked, end, 0)
-      scan["operator"] = substr(line, start, end - start + 1)
-      scan["value"] = substr(line, end + 1, length(line) - end - length(scan["comment"]))
-      sub(/^[ \t]+/, "", scan["value"])
-      return
-    }
-    # Not an assignment. The first colon after the operator is the separating colon, unless
-    # a # comes before it. E.g., `a b = c: d` is a rule with the targets a, b, = and c.
-    rest = substr(masked, end + 1)
-    p = match(rest, /[#:]/)
-    if (!p || substr(rest, p, 1) == "#") {
-      return
-    }
-    p += end
-    q = p
-    while (substr(masked, q + 1, 1) == ":") {
-      q++
-    }
-  }
+  return substr(masked, q + 1, 1) == "=" ? q + 1 : 0
+}
 
-  # p is the separating colon (:, :: or &:)
-  name = substr(line, 1, p - 1)
+# Fill scan and return 1 if the line is an assignment whose operator ends at op_end, else 0.
+function parser_scan_assignment(line, masked, p, op_end,
+                                scan, #update
+                                start, left, name_start, name, qualifiers) { #locals
+  start = (substr(masked, p, 1) == "=" && p > 1 && substr(masked, p - 1, 1) ~ /[?+!]/) ? p - 1 : p
+  # The left side holds the qualifiers, then the name, a single word. A reference is part of a
+  # word, so the words are found on the masked line. The name is cut from line.
+  left = substr(masked, 1, start - 1)
+  name_start = parser_qualifiers(left, qualifiers)
+  name = substr(left, name_start)
+  sub(/[ \t]+$/, "", name)
+  if (name == "" || name ~ /[ \t]/) {
+    return 0
+  }
+  scan["line_kind"] = "assignment"
+  scan["anchor_kind"] = "variable"
+  scan["anchor_name"] = substr(line, name_start, length(name))
+  scan["override"] = qualifiers["override"]
+  scan["comment"] = parser_comment_after(line, masked, op_end, 0)
+  scan["operator"] = substr(line, start, op_end - start + 1)
+  scan["value"] = substr(line, op_end + 1, length(line) - op_end - length(scan["comment"]))
+  sub(/^[ \t]+/, "", scan["value"])
+  return 1
+}
+
+# Fill scan for a rule whose separating colon (:, :: or &:) starts at position colon of masked.
+function parser_scan_rule(line, masked, colon,
+                          scan, #update
+                          colon_end, name, after, rest, hit, c) { #locals
+  colon_end = colon
+  while (substr(masked, colon_end + 1, 1) == ":") {
+    colon_end++
+  }
+  name = substr(line, 1, colon - 1)
   sub(/[ \t]*&$/, "", name)
   sub(/^[ \t]+/, "", name)
   sub(/[ \t]+$/, "", name)
@@ -1372,9 +1397,9 @@ function parser_scan(line,
   scan["line_kind"] = "rule"
   scan["anchor_kind"] = "target"
   scan["anchor_name"] = name
-  scan["double"] = q > p # a double-colon rule
-  scan["grouped"] = substr(line, 1, p - 1) ~ /&[ \t]*$/ # grouped targets (&:)
-  after = q + 1
+  scan["double"] = colon_end > colon # a double-colon rule
+  scan["grouped"] = substr(line, 1, colon - 1) ~ /&[ \t]*$/ # grouped targets (&:)
+  after = colon_end + 1
   rest = substr(masked, after) # not inline in match(): misc/onetrue_awk_bug_20261123.awk
   hit = match(rest, /[#;=]/)
   if (!hit) {
