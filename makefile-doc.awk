@@ -2189,16 +2189,12 @@ function render_section(section) {
 #
 #   - The values are SUB_VALUES[sub_row], space-separated, and their parameters are in the
 #     row sub_row of SUB_PARAM. The row "" has no values.
-#   - At most N values are used (all of them if N < 0).
-#   - Each value becomes an item, with P before it and S after it. The first item also
-#     starts with I, and the last one ends with T instead of S.
-#   - The items are on one line (M=0) or one per line (M=1). They start after the doc (L=0)
-#     or on the next line (L=1).
+#   - The items are on one line (M=0) or one per line (M=1). They start on the next line (L=1),
+#     or after the doc (L=0), where the doc starts if it is empty.
 #   - doc_width is the width of the last line of the doc (see render_doc_width).
 function render_sub_values(sub_row, len_anchors, doc_width,
-                           values, n, k, item, lines, n_lines, initial, prefix, #locals
-                           separator, termination, indentation, next_indentation, #locals
-                           output) { #locals
+                           values, n, k, items, initial, prefix, separator, termination, #locals
+                           start, column, delimiter) { #locals
   n = split(array_get(SUB_VALUES, sub_row), values, " ")
   if (SUB_PARAM[sub_row, "N"] >= 0) {
     n = min(n, SUB_PARAM[sub_row, "N"])
@@ -2212,41 +2208,33 @@ function render_sub_values(sub_row, len_anchors, doc_width,
   separator = SUB_PARAM[sub_row, "S"]
   termination = SUB_PARAM[sub_row, "T"]
 
-  n_lines = 0
+  # the items
+  for (k = 1; k < n; k++) {
+    items[k] = prefix values[k] separator
+  }
+  items[n] = prefix values[n] termination
+  items[1] = initial items[1]
   for (k = 1; k <= n; k++) {
-    item = prefix values[k]
-    if (k == 1) {
-      item = initial item
-    }
-    if (k < n) {
-      item = item separator
-    } else {
-      item = item termination
-    }
-    item = render_backticks(fmt_escape(item))
-    if (SUB_PARAM[sub_row, "M"] || k == 1) {
-      lines[++n_lines] = item
-    } else {
-      lines[n_lines] = lines[n_lines] " " item
-    }
+    items[k] = render_backticks(fmt_escape(items[k]))
   }
 
-  # indentation ends where the first value starts
-  indentation = spaces(len_anchors + OFFSET)
+  # the layout: start is what comes before the first value, and column is where it starts
   if (SUB_PARAM[sub_row, "L"]) {
-    output = "\n" indentation lines[1]
+    start = "\n" spaces(len_anchors + OFFSET)
+    column = len_anchors + OFFSET
   } else if (doc_width > 0) {
-    output = " " lines[1]
-    indentation = indentation spaces(doc_width + 1)
+    start = " "
+    column = len_anchors + OFFSET + doc_width + 1
   } else {
-    output = lines[1]
+    start = ""
+    column = len_anchors + OFFSET
   }
-  # the next lines are aligned with the first value, after I, so that the values form a column
-  next_indentation = indentation spaces(text_length(initial))
-  for (k = 2; k <= n_lines; k++) {
-    output = output "\n" next_indentation lines[k]
+  if (SUB_PARAM[sub_row, "M"]) {
+    delimiter = "\n" spaces(column + text_length(initial)) # aligned with the first value
+  } else {
+    delimiter = " "
   }
-  return output "\n"
+  return start join(items, n, delimiter) "\n"
 }
 
 # Return the text of one displayed anchor, as it appears in the documentation.
