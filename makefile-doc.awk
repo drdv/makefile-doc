@@ -1209,10 +1209,12 @@ function parser_structure(line,
     obs["line_kind"] = "neutral"
     return
   }
+
   if (line ~ /^[ \t]*#/) {                    # question 2: a comment
-    obs["line_kind"] = line ~ /^[ \t]*###/ ? "banner" : \
-                       line ~ /^[ \t]*##@/ ? "section" : \
-                       line ~ /^[ \t]*##/ ? "doc" : "neutral"
+    if      (line ~ /^[ \t]*###/) { obs["line_kind"] = "banner"  }
+    else if (line ~ /^[ \t]*##@/) { obs["line_kind"] = "section" }
+    else if (line ~ /^[ \t]*##/ ) { obs["line_kind"] = "doc"     }
+    else                          { obs["line_kind"] = "neutral" }
     return
   }
 
