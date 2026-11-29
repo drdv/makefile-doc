@@ -5,7 +5,8 @@
 #
 #   image    the image
 #   awk      the awk command to test (e.g., "gawk --posix")
-#   install  optional: a shell command that installs the awk in the container
+#   install  optional: a shell command that installs the awk (run once, in an image built from
+#            image, which later runs reuse)
 #
 # A host platform (`host = true`) runs awk on this machine:
 #

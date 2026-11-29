@@ -289,7 +289,8 @@ awk = "mawk"
 + `debian12` runs the tests with the `mawk` of the `debian:12` image, as Debian packages it. The
   tests themselves run on the host machine, and only `mawk` runs in the container: the container is
   started once, and each `mawk` call is an `exec` in it. If an image does not include the awk, the
-  `install` key can provide a shell command that installs it.
+  `install` key can provide a shell command that installs it. The command runs once, in an image
+  built from `image`, which later runs reuse: it runs again only when `image` or `install` changes.
 
 A table can inherit the keys of another table with `extends`, and any key it sets itself overrides
 the inherited one. `ci = true` also runs the platform in CI, and `explicit = true` runs it only when
