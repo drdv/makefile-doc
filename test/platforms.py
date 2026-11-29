@@ -16,6 +16,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -131,7 +132,7 @@ class Platform(BaseModel):
 
     A container platform runs awk in a container of `image`. A host platform (`host = true`)
     runs awk on this machine: either an awk that is installed, or, with `build`, the binary
-    that the Containerfile builds, copied out of the image to `awk` (e.g., test/bin/mawk).
+    that the Containerfile builds, copied to `awk` (e.g., test/bin/mawk).
     """
 
     model_config = ConfigDict(frozen=True, extra="forbid")
@@ -168,22 +169,21 @@ class Platform(BaseModel):
 
     @property
     def tag(self) -> str:
-        """The image: `image`, the name of the one that `build` makes, or HOST (neither).
+        """The image of a container platform, or HOST for a host platform."""
+        return self.image or HOST
 
-        The name of a built image ends with a hash of the Containerfile and its
-        arguments: the image is built again when one of them changes, and only then.
+    @property
+    def build_id(self) -> str:
+        """The build of a host platform: its Containerfile and a hash of it and of its arguments.
+
+        The binary is built again when the Containerfile or its arguments change, and only then.
         """
-        if self.image:
-            return self.image
-
-        if not self.build:
-            return HOST
-
+        if self.build is None:
+            raise PlatformError(f"[{self.name}] has no build")
         content = (ROOT / self.build).read_bytes() + json.dumps(self.args, sort_keys=True).encode()
         # named after the Containerfile, not the platform: platforms with the same build and
-        # args (e.g., [host-mawk] and [host-mawk-posix]) share the image (and the binary)
-        name = Path(self.build).stem
-        return f"localhost/makefile-doc-{name}:{hashlib.sha256(content).hexdigest()[:12]}"
+        # args (e.g., [host-mawk] and [host-mawk-posix]) share the binary
+        return f"{Path(self.build).stem}-{hashlib.sha256(content).hexdigest()[:12]}"
 
     @model_validator(mode="after")
     def check_image_or_build(self) -> Self:
@@ -279,56 +279,41 @@ class Platform(BaseModel):
             what=f"{awk} (or env) is not in {self.name} (add an install command)",
         )
 
-    def image_exists(self) -> bool:
-        return self.tag == HOST or self._engine_run("image", "inspect", self.tag) == 0
-
     def _export_binary(self) -> None:
-        """Copy the binary of the image (at /awk) to the awk of a host platform.
+        """Build the binary of a host platform in a container, and copy it to its awk.
 
-        A stamp file next to the binary holds the tag of the image it comes from: the binary
-        is copied again when the image changes (the Containerfile or its arguments), and only
-        then. An up-to-date binary needs no container engine.
+        The last stage of the image holds only the binary, at /awk. The engine writes it to a
+        temporary directory (`build --output`), so no image is kept and no container is created.
+        A stamp file next to the binary holds the id of its build (see build_id): the binary is
+        built again when the Containerfile or its arguments change, and only then. An up-to-date
+        binary needs no container engine.
         """
         target = Path(self.awk_argv[0])
-        stamp = target.with_name(f".{target.name}.image")
-        if target.exists() and stamp.exists() and stamp.read_text() == self.tag:
+        stamp = target.with_name(f".{target.name}.build")
+        if target.exists() and stamp.exists() and stamp.read_text() == self.build_id:
             return
 
-        self.build_image()
+        containerfile = ROOT / str(self.build)
+        build_args = [f"--build-arg={key}={value}" for key, value in self.args.items()]
         target.parent.mkdir(parents=True, exist_ok=True)
-        name = f"{self.container_name}-export"
-        self._engine_run("rm", "--force", name)
-        # the container is created (not started) only to copy the binary out of it
-        self._engine_run(
-            "create", "--name", name, self.tag, "/awk", what=f"[{self.name}] cannot create {name}"
-        )
-        try:
+        with tempfile.TemporaryDirectory() as output:
             self._engine_run(
-                "cp", f"{name}:/awk", str(target), what=f"[{self.name}] cannot copy to {target}"
+                "build",
+                "--file",
+                str(containerfile),
+                *build_args,
+                f"--output=type=local,dest={output}",
+                str(containerfile.parent),
+                what=f"[{self.name}] cannot build {self.build}",
             )
-        finally:
-            self._engine_run("rm", "--force", name)
-        stamp.write_text(self.tag)
+            shutil.move(Path(output) / "awk", target)
+        stamp.write_text(self.build_id)
 
     def remove_container(self, keep_container: bool = False) -> None:
         """Remove a container at once (Send SIGKILL because sh as PID 1 ignores SIGTERM)."""
         if not keep_container:
             self._engine_run("kill", self.container_name)  # send SIGKILL directly
             self._engine_run("rm", "--force", self.container_name)
-
-    def build_image(self) -> None:
-        if self.build and not self.image_exists():
-            build_args = [f"--build-arg={key}={value}" for key, value in self.args.items()]
-            # the default context is (ROOT / platform.build).parent (man podman-build)
-            self._engine_run(
-                "build",
-                "--file",
-                str(ROOT / self.build),
-                "--tag",
-                self.tag,
-                *build_args,
-                what=f"[{self.name}] cannot build {self.build}",
-            )
 
     def _engine_run(self, *args: str, what: str | None = None) -> int:
         try:

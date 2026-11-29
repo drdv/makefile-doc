@@ -277,13 +277,14 @@ awk = "mawk"
 
 + `host-mawk2020` runs the tests with `mawk 1.3.4-20200120` on the host machine, from
   `test/bin/mawk2020`. The binary is built in a container from the Containerfile (`build`) with the
-  build arguments (`args`), then copied out of the image to `test/bin/mawk2020`. It is statically
-  linked, so it runs on any Linux.
+  build arguments (`args`). The last stage of the image holds only the binary, which the engine
+  writes out (`build --output`) to `test/bin/mawk2020`: no image is kept. It is statically linked,
+  so it runs on any Linux.
 
-  Before the tests run, a stamp file next to the binary (`test/bin/.mawk2020.image`) ensures that
-  `test/bin/mawk2020` exists and is up to date. The stamp holds the name of the image the binary
-  came from, which includes a hash of the Containerfile and `args`. If the binary is missing, or if
-  the Containerfile or `args` have changed, the binary is built and copied again.
+  Before the tests run, a stamp file next to the binary (`test/bin/.mawk2020.build`) ensures that
+  `test/bin/mawk2020` exists and is up to date. The stamp holds the id of the build, which includes
+  a hash of the Containerfile and `args`. If the binary is missing, or if the Containerfile or
+  `args` have changed, the binary is built again.
 
 + `debian12` runs the tests with the `mawk` of the `debian:12` image, as Debian packages it. The
   tests themselves run on the host machine, and only `mawk` runs in the container: the container is
@@ -298,7 +299,8 @@ an awk that gets its arguments in the ANSI code page rather than in UTF-8, as a 
 does: the cases with non-ASCII arguments are skipped.
 
 Building binaries and running containers need a container engine: `podman` by default, or another
-one set with `--engine` (`ENGINE=` with make), e.g., `--engine docker`.
+one set with `--engine` (`ENGINE=` with make), e.g., `--engine docker`. Building needs `build
+--output`: podman 4 or later, or Docker with BuildKit (the default since Docker 23).
 
 On every platform, awk runs with only `LC_ALL=C`, the `#: env:` variables of a case, and `PATH`
 (fixed in containers, inherited on the host machine). The tests select platforms with `--platform`
