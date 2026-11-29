@@ -1,5 +1,5 @@
 #: desc: RECORDS output: every anchor with its tag and override, whatever the options of the display
--v OUTPUT_FORMAT=records -v VARS=0 -v DEPRECATED=0 -v COLOR=1 -v DSUB='<A:1>t1:T1' test/fixtures/Makefile.docs-tags test/fixtures/Makefile.vars-override
+-v OUTPUT_FORMAT=records -v HIDE_VARS=1 -v HIDE_DEPRECATED=1 -v COLOR=1 -v DSUB='<A:1>t1:T1' test/fixtures/Makefile.docs-tags test/fixtures/Makefile.vars-override
 #: stdout
 format:makefile-doc 1
 files:test/fixtures/Makefile.docs-tags test/fixtures/Makefile.vars-override

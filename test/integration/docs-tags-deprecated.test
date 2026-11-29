@@ -1,5 +1,5 @@
-#: desc: DEPRECATED=0 hides the anchors documented with ##%
--v DEPRECATED=0 test/fixtures/Makefile.docs-tags
+#: desc: HIDE_DEPRECATED=1 hides the anchors documented with ##%
+-v HIDE_DEPRECATED=1 test/fixtures/Makefile.docs-tags
 #: stdout
 ------------------
 Available targets:

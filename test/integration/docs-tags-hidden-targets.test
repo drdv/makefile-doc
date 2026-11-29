@@ -1,6 +1,6 @@
-#: desc: With DEPRECATED=0, no targets header if all targets are hidden (their section is not given to a variable)
+#: desc: With HIDE_DEPRECATED=1, no targets header if all targets are hidden (their section is not given to a variable)
 #: issue: 124
--v COLOR=0 -v DEPRECATED=0 test/fixtures/Makefile.docs-tags-hidden-targets
+-v COLOR=0 -v HIDE_DEPRECATED=1 test/fixtures/Makefile.docs-tags-hidden-targets
 #: stdout
 ------------------
 Variables:

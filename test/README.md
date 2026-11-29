@@ -344,7 +344,7 @@ flowchart TD
     end
 
     interface --> content
-    settings -- "VARS, DEPRECATED, SUB, DSUB" --> content
+    settings -- "HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB" --> content
     settings -- "PADDING, OFFSET" --> layout
     settings -- "colors, OUTPUT_FORMAT" --> formats
     formats -- "ANSI" --> ansi["Terminal text"]

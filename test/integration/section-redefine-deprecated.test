@@ -1,5 +1,5 @@
-#: desc: With DEPRECATED=0, the section of a target redefined as deprecated goes to the next displayed target
--v COLOR=0 -v DEPRECATED=0 test/fixtures/Makefile.section-redefine-deprecated
+#: desc: With HIDE_DEPRECATED=1, the section of a target redefined as deprecated goes to the next displayed target
+-v COLOR=0 -v HIDE_DEPRECATED=1 test/fixtures/Makefile.section-redefine-deprecated
 #: stderr
 makefile-doc:test/fixtures/Makefile.section-redefine-deprecated:6: warning: redefined docs of target 'build'
 #: stdout

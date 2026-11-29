@@ -140,7 +140,7 @@ The remaining details:
   with `##`.
 - One blank after the tag is not part of the text: `## text` and `##text` are the same doc. More
   blanks are kept, e.g., to indent a line of a multi-line doc. The same holds for sections.
-- Deprecated anchors (`##%`) can be hidden with `-v DEPRECATED=0`.
+- Deprecated anchors (`##%`) can be hidden with `-v HIDE_DEPRECATED=1`.
 - Docs and sections can be indented with spaces or tabs. In a rule, a line that starts with the
   recipe prefix (a tab by default) is a recipe line, not a doc.
 - The edge cases of the syntax (a doc continued with a backslash, a `##` after an inline recipe,
@@ -157,10 +157,10 @@ The remaining details:
   e.g., to separate the section from the anchors around it. Every line of a multi-line section needs
   the tag; blank lines between them are ignored.
 - The kind of a section is the kind (target or variable) of the first documented anchor after
-  it. It depends only on the Makefile: hiding anchors (variables with `VARS=0`, deprecated
-  anchors with `DEPRECATED=0`) does not change it.
+  it. It depends only on the Makefile: hiding anchors (variables with `HIDE_VARS=1`, deprecated
+  anchors with `HIDE_DEPRECATED=1`) does not change it.
 - A section is displayed above the first displayed anchor of its kind, before the next section;
-  if there is none, it is not displayed. So `VARS=0` hides the sections of variables and leaves
+  if there is none, it is not displayed. So `HIDE_VARS=1` hides the sections of variables and leaves
   the list of targets unchanged.
 
 ### Special kinds of targets
@@ -184,13 +184,13 @@ Options are passed to `awk` with `-v OPTION=value`:
 
 ```Makefile
 help: ## Show this help
-	@awk -v DEPRECATED=0 -v PADDING=. -f makefile-doc.awk $(MAKEFILE_LIST)
+	@awk -v HIDE_DEPRECATED=1 -v PADDING=. -f makefile-doc.awk $(MAKEFILE_LIST)
 ```
 
 | Option            | Values (default)                        | Meaning                                   |
 |-------------------|-----------------------------------------|-------------------------------------------|
-| `VARS`            | `0`, (`1`)                              | show documented variables                 |
-| `DEPRECATED`      | `0`, (`1`)                              | show deprecated anchors                   |
+| `HIDE_VARS`       | (`0`), `1`                              | hide documented variables                 |
+| `HIDE_DEPRECATED` | (`0`), `1`                              | hide deprecated anchors                   |
 | `PADDING`         | one character (space)                   | fills the gap between anchors and docs    |
 | `OFFSET`          | `0`, `1`, `2`, (`3`), ...               | spaces between the longest name and docs  |
 | `WARN`            | `0`, (`1`)                              | print warnings on stderr                  |
@@ -201,15 +201,15 @@ help: ## Show this help
 | `RECIPEPREFIX`    | one character (tab)                     | the recipe prefix at the start            |
 
 Warnings, e.g., about redefined docs, are printed on stderr in the GNU format
-`makefile-doc:FILE:LINE: warning: MESSAGE`. They depend only on the Makefiles, not on `VARS` or
-`DEPRECATED`; `WARN=0` turns them off.
+`makefile-doc:FILE:LINE: warning: MESSAGE`. They depend only on the Makefiles, not on `HIDE_VARS`
+or `HIDE_DEPRECATED`; `WARN=0` turns them off.
 
 `COLOR` defaults to `0` when the environment variable `NO_COLOR` is set to a non-empty value (see
 [no-color.org](https://no-color.org)). An invalid value is an error (`makefile-doc: error: MESSAGE`
 on stderr): all the invalid options are reported, nothing else is printed and the exit status is 1.
-An option given as an operand, without `-v` (e.g., `awk -f makefile-doc.awk VARS=0 Makefile`), is an
-error too: awk would set it only after the options are checked and used. As in GNU Make, only the
-first character of `RECIPEPREFIX` is used.
+An option given as an operand, without `-v` (e.g., `awk -f makefile-doc.awk HIDE_VARS=1
+Makefile`), is an error too: awk would set it only after the options are checked and used. As in
+GNU Make, only the first character of `RECIPEPREFIX` is used.
 
 The assignments to `.RECIPEPREFIX` in the Makefiles are followed, with a few exceptions (see the
 Limits section of [misc/docs/parser-model.tex](misc/docs/parser-model.tex)): the prefix changes for
