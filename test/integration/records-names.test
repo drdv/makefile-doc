@@ -1,0 +1,118 @@
+#: desc: RECORDS output: a grouped target has the key grouped, a double-colon rule the key rule
+-v OUTPUT_FORMAT=records test/fixtures/Makefile.targets-grouped test/fixtures/Makefile.targets-double-colon
+#: stdout
+format:makefile-doc 1
+files:test/fixtures/Makefile.targets-grouped test/fixtures/Makefile.targets-double-colon
+
+kind:target
+name:first second
+tag:##
+doc:two targets
+section:
+section:----- Independent Targets -----
+section:
+
+kind:target
+name:a b
+tag:##
+doc:other two targets
+
+kind:target
+name:me myself and I
+grouped:1
+tag:##
+doc:four grouped targets
+section:
+section:----- Grouped Targets -----
+section:
+
+kind:target
+name:the show must go on
+grouped:1
+tag:##
+doc:five grouped targets
+
+kind:target
+name:lonely
+grouped:1
+tag:##
+doc:a bit pointless grouping one target
+
+kind:target
+name:yes no
+grouped:1
+rule:1
+tag:##
+doc:two grouped targets with double-colon (recipe 1)
+section:
+section:----- Double-colon grouped Targets -----
+section:
+
+kind:target
+name:yes no
+grouped:1
+rule:2
+tag:##!
+doc:two {`grouped`, `targets`, `with`, `double-colon`} (recipe 2)
+
+kind:target
+name:yes no
+grouped:1
+rule:3
+tag:##%
+doc:two grouped {targets} with double-colon (recipe 3)
+
+kind:target
+name:double-colon-A
+rule:1
+tag:##
+doc:This is the first double-colon target from group A
+doc:It has two lines of description
+
+kind:target
+name:double-colon-B
+rule:1
+tag:##!
+doc:group B first documented
+
+kind:target
+name:double-colon-B
+rule:2
+tag:##
+doc:group B second documented
+
+kind:target
+name:double-colon-A
+rule:2
+tag:##
+doc:This is the second double-colon target from group A
+
+kind:target
+name:double-colon-B
+rule:3
+tag:##%
+doc:group B third documented (deprecated)
+
+kind:target
+name:dc
+rule:1
+tag:##
+doc:This is a top doc for dc~1
+
+kind:target
+name:dc
+rule:2
+tag:##
+doc:dc~2 even if there is no recipe
+
+kind:target
+name:dc
+rule:3
+tag:##
+doc:dc~3 if the user says so
+
+kind:target
+name:dc
+rule:4
+tag:##
+doc:dc~4

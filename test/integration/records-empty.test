@@ -1,0 +1,7 @@
+#: desc: RECORDS output of a Makefile without docs: a warning and the header only
+-v OUTPUT_FORMAT=records test/fixtures/Makefile.empty
+#: stderr
+makefile-doc: warning: no documented targets/variables in test/fixtures/Makefile.empty
+#: stdout
+format:makefile-doc 1
+files:test/fixtures/Makefile.empty

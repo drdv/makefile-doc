@@ -11,7 +11,7 @@ Options (current values):
   OFFSET            spaces after the longest name        "3"
   WARN              print warnings on stderr (0 or 1)    "1"
   COLOR             use colors (0 or 1)                  "1"
-  OUTPUT_FORMAT     ANSI, HTML or LATEX                  "ANSI"
+  OUTPUT_FORMAT     ANSI, HTML, LATEX or RECORDS         "ANSI"
   PALETTE           colors of the HTML and LaTeX output  ""
   SUB               rename anchors and list values       ""
   DSUB              replace text in docs and names       ""

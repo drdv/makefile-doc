@@ -1,0 +1,51 @@
+#: desc: RECORDS output: one doc or section key per line, empty lines included
+-v OUTPUT_FORMAT=records test/fixtures/Makefile.docs-multiline test/fixtures/Makefile.section-empty
+#: stderr
+makefile-doc:test/fixtures/Makefile.section-empty:4: warning: redefined docs of target 't1'
+makefile-doc:test/fixtures/Makefile.section-empty:10: warning: redefined docs of target 't2'
+makefile-doc:test/fixtures/Makefile.section-empty:17: warning: redefined docs of target 't3'
+#: stdout
+format:makefile-doc 1
+files:test/fixtures/Makefile.docs-multiline test/fixtures/Makefile.section-empty
+
+kind:target
+name:t1
+tag:##
+doc:Spaces before the ## tag are allowed and stripped
+doc:top docs can have multiple lines
+doc:  indentation can be used for emphasis
+
+kind:target
+name:t2
+tag:##
+doc:Blank lines
+doc:between docs
+doc:are ignored
+
+kind:target
+name:t3
+tag:##
+doc:Comment lines between docs are skipped
+doc:and empty doc lines are kept
+doc:
+
+kind:target
+name:t1
+tag:##
+doc:Doc of t1
+section:
+
+kind:target
+name:t2
+tag:##
+doc:Doc of t2
+section:
+section:
+
+kind:target
+name:t3
+tag:##
+doc:Doc of t3
+section:
+section:Section
+section:

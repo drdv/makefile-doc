@@ -1,7 +1,7 @@
 #: desc: All the invalid options are reported, then the script exits without other output
 -v OUTPUT_FORMAT=htlm -v COLOR=2 -v COLOR_DEFAULT='1;34' -v COLOR_SECTION=FG -v VARS=no -v PADDING=ab -v DEPRECATED=2 -v OFFSET=-1 -v WARN=x test/fixtures/Makefile.options
 #: stderr
-makefile-doc: error: OUTPUT_FORMAT should be ANSI, HTML or LATEX
+makefile-doc: error: OUTPUT_FORMAT should be ANSI, HTML, LATEX or RECORDS
 makefile-doc: error: COLOR should be 0 or 1
 makefile-doc: error: COLOR_DEFAULT should be one of 0, 1, 3, 4, 9, 30-37, 40-47, 90-97, 100-107
 makefile-doc: error: COLOR_SECTION should be one of 0, 1, 3, 4, 9, 30-37, 40-47, 90-97, 100-107

@@ -1,0 +1,62 @@
+#: desc: RECORDS output: every anchor with its tag and override, whatever the options of the display
+-v OUTPUT_FORMAT=records -v VARS=0 -v DEPRECATED=0 -v COLOR=1 -v DSUB='<A:1>t1:T1' test/fixtures/Makefile.docs-tags test/fixtures/Makefile.vars-override
+#: stdout
+format:makefile-doc 1
+files:test/fixtures/Makefile.docs-tags test/fixtures/Makefile.vars-override
+
+kind:target
+name:t1
+tag:##!
+doc:Use ##! for targets that are significant in some way
+doc:(only the first line needs the exclamation mark)
+
+kind:target
+name:t2
+tag:##!
+doc:Inline docs with ##!
+
+kind:target
+name:t3
+tag:##%
+doc:Use ##% for deprecated targets
+doc:(only the first line needs the percent sign)
+
+kind:target
+name:t4
+tag:##%
+doc:Inline docs with ##%
+
+kind:target
+name:t5
+tag:##
+doc:A normal target
+
+kind:variable
+name:PREFIX
+tag:##
+override:1
+doc:Install prefix (cannot be changed)
+
+kind:variable
+name:BUILD
+tag:##
+override:0
+doc:Build type
+
+kind:variable
+name:override
+tag:##
+override:0
+doc:A variable named override
+
+kind:variable
+name:BANNER
+tag:##
+override:1
+doc:A multi-line variable, fixed
+
+kind:variable
+name:JOBS
+tag:##
+override:1
+doc:Exported and fixed
