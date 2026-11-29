@@ -49,7 +49,10 @@ help:
 ## (e.g., `make test PLATFORM='host-*' PYTEST_FLAGS='-k backslash-anchor'`)
 .PHONY: test
 test:
-	@$(PYTEST) $(TEST_DIR)/test_integration.py $(TEST_DIR)/test_unit.py \
+	@$(PYTEST) \
+		$(TEST_DIR)/test_integration.py \
+		$(TEST_DIR)/test_unit.py \
+		$(TEST_DIR)/test_spec.py \
 		--platform '$(PLATFORM)' --engine $(ENGINE) $(PYTEST_FLAGS)
 
 ## Lint the awk code (`gawk --lint`) and the Python code (ruff, mypy)

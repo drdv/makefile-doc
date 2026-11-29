@@ -236,6 +236,20 @@ the list of global variables that `gawk -d` dumps:
 - `test_unit_file_defines_no_globals`: verifies that a unit test file defines no global variables of
   its own.
 
+## The parser spec against GNU Make
+
+`test/parser.spec` lists example lines with what the parser predicts for each (see the unit tests of
+`test/unit/test_parser.awk`). `test/test_spec.py` checks these predictions against GNU Make itself:
+`test/bin/make-trace` is GNU Make 4.4.1, patched (`test/containers/make-4.4.1-trace.patch`) to print
+how it reads each line, in the format of the spec. Building it is a manual step; without it, the
+tests are skipped (they do not run in CI):
+
+```sh
+make -C test/containers make-trace
+uv run pytest test/test_spec.py                      # check the whole spec
+echo 'V := a b # c' | test/bin/make-trace -qrR -f -  # how GNU Make reads one line
+```
+
 ## Platforms
 
 A _platform_ is an environment (the host machine or a container) together with an awk variant and
