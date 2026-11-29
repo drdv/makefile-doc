@@ -8,6 +8,7 @@ import pytest
 DEFAULT_PLATFORM = "host-awk"  # without --platform: the awk of this machine
 
 PLATFORMS = pytest.StashKey[list[platforms.Platform]]()
+CURRENT_PLATFORM = pytest.StashKey[platforms.Platform]()
 
 
 def pytest_addoption(parser: pytest.Parser) -> None:
@@ -61,6 +62,19 @@ def pytest_report_header(config: pytest.Config) -> str:
     return header
 
 
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_protocol(item: pytest.Item) -> None:
+    """Print the name of the platform before its first test (the tests are grouped by platform)."""
+    platform = getattr(item, "callspec", None) and item.callspec.params.get("awk")
+    if platform is None or platform is item.config.stash.get(CURRENT_PLATFORM, None):
+        return
+    item.config.stash[CURRENT_PLATFORM] = platform
+    reporter = item.config.pluginmanager.get_plugin("terminalreporter")
+    with item.config.pluginmanager.get_plugin("capturemanager").global_and_fixture_disabled():
+        reporter.ensure_newline()
+        reporter.write_sep("-", platform.name)
+
+
 @pytest.fixture(scope="session")
 def awk(
     request: pytest.FixtureRequest,
@@ -72,4 +86,4 @@ def awk(
         with platform.run(tmp_path_factory.getbasetemp()) as awk:
             yield awk
     except platforms.PlatformError as error:
-        pytest.fail(str(error), pytrace=False)
+        raise pytest.fail.Exception(str(error), pytrace=False) from None
