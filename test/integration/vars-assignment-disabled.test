@@ -1,5 +1,5 @@
-#: desc: With VARS=0 and only variables documented, a warning says they are all hidden
--v VARS=0 test/fixtures/Makefile.vars-assignment
+#: desc: With HIDE_VARS=1 and only variables documented, a warning says they are all hidden
+-v HIDE_VARS=1 test/fixtures/Makefile.vars-assignment
 #: stderr
 makefile-doc:test/fixtures/Makefile.vars-assignment:19: warning: redefined docs of variable 'a4'
 makefile-doc:test/fixtures/Makefile.vars-assignment:35: warning: redefined docs of variable 'b4'

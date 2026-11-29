@@ -1,5 +1,5 @@
 #: desc: A name replaced by DSUB with A:1 is escaped in the HTML output
--v OUTPUT_FORMAT=html -v VARS=0 -v DSUB='<A:1>$(OUT_DIR):<out>' test/fixtures/Makefile.dsub-names
+-v OUTPUT_FORMAT=html -v HIDE_VARS=1 -v DSUB='<A:1>$(OUT_DIR):<out>' test/fixtures/Makefile.dsub-names
 #: stdout
 <style>
   .makefile-doc-attention { color: #dc322f; }

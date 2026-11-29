@@ -1,5 +1,5 @@
 #: desc: A section followed only by hidden deprecated anchors is not displayed
--v DEPRECATED=0 test/fixtures/Makefile.section-anchors
+-v HIDE_DEPRECATED=1 test/fixtures/Makefile.section-anchors
 #: stdout
 ------------------
 Available targets:

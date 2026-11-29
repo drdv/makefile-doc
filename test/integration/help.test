@@ -5,8 +5,8 @@ Usage: awk [-v option=value] -f makefile-doc.awk [Makefile ...] (default: stdin)
 Description: Generate docs for Makefile variables and targets
 Version: @VERSION@
 Options (current values):
-  VARS              show documented variables (0 or 1)   "1"
-  DEPRECATED        show deprecated anchors (0 or 1)     "1"
+  HIDE_VARS         hide documented variables (0 or 1)   "0"
+  HIDE_DEPRECATED   hide deprecated anchors (0 or 1)     "0"
   PADDING           character between anchors and docs   " "
   OFFSET            spaces after the longest name        "3"
   WARN              print warnings on stderr (0 or 1)    "1"

@@ -1,5 +1,5 @@
-#: desc: With VARS=0, the sections of variables are hidden and the targets are unchanged
--v COLOR=0 -v VARS=0 test/fixtures/Makefile.section-kinds
+#: desc: With HIDE_VARS=1, the sections of variables are hidden and the targets are unchanged
+-v COLOR=0 -v HIDE_VARS=1 test/fixtures/Makefile.section-kinds
 #: stdout
 ------------------
 Available targets:

@@ -9,7 +9,7 @@
 # defaults of opt_process and fmt_init. The options set by a previous check are cleared.
 function default_settings() {
   init_globals()
-  VARS = DEPRECATED = PADDING = OFFSET = WARN = OUTPUT_FORMAT = PALETTE = ""
+  HIDE_VARS = HIDE_DEPRECATED = PADDING = OFFSET = WARN = OUTPUT_FORMAT = PALETTE = ""
   SUB = DSUB = RECIPEPREFIX = ""
   COLOR_DEFAULT = COLOR_ATTENTION = COLOR_DEPRECATED = COLOR_SECTION = COLOR_BACKTICKS = ""
   COLOR = 0
@@ -50,8 +50,8 @@ function test_render_prepare() {
         DISPLAY[3, "section"] DISPLAY[2, "section"], " S1 S2")
 
   default_settings()
-  VARS = 0
-  DEPRECATED = 0
+  HIDE_VARS = 1
+  HIDE_DEPRECATED = 1
   add_anchors()
   render_prepare()
   check("render_prepare: hidden anchors are left out", displayed_names(), "t")
@@ -59,7 +59,7 @@ function test_render_prepare() {
         DISPLAY[1, "section"], " S2")
 
   default_settings()
-  VARS = 0
+  HIDE_VARS = 1
   add_anchor("variable", "V", "##", " v", " S")
   add_anchor("target", "t", "##", " doc", "")
   render_prepare()
@@ -67,7 +67,7 @@ function test_render_prepare() {
         ("1", "section") in DISPLAY, 0)
 
   default_settings()
-  DEPRECATED = 0
+  HIDE_DEPRECATED = 1
   add_anchor("target", "old", "##%", " deprecated", " S1")
   add_anchor("target", "t1", "##", " one", " S2")
   add_anchor("target", "t2", "##", " two", "")

@@ -22,7 +22,7 @@
 #       ##%  a deprecated anchor (displayed in COLOR_DEPRECATED)
 #   * Lines that start with ##@ form a section (displayed in COLOR_SECTION). We define the
 #     kind of a section to be the kind (target or variable) of the first documented anchor
-#     after it. The kind is set while parsing, so hidden anchors (VARS, DEPRECATED) do not
+#     after it. The kind is set while parsing, so hidden anchors (HIDE_VARS, HIDE_DEPRECATED) do not
 #     impact it. A section is displayed above the first displayed anchor of its kind, before
 #     the next section; if there is none, it is not displayed.
 
@@ -277,7 +277,7 @@ function color_name(label) {
 #
 # It is called from BEGIN. Unit tests call it too, e.g., to reset the state between tests.
 function init_globals() {
-  # The options (COLOR, VARS, SUB, ...) are not set here. -v sets them before BEGIN, and
+  # The options (COLOR, HIDE_VARS, SUB, ...) are not set here. -v sets them before BEGIN, and
   # opt_process gives them their defaults.
 
   # ---------------------------------------------------------------------------------------
@@ -465,19 +465,19 @@ function opt_process() {
 
   RECIPEPREFIX = RECIPEPREFIX == "" ? "\t" : substr(RECIPEPREFIX, 1, 1)
 
-  VARS = VARS == "" ? 1 : VARS
+  HIDE_VARS = HIDE_VARS == "" ? 0 : HIDE_VARS
   PADDING = PADDING == "" ? " " : PADDING
-  DEPRECATED = DEPRECATED == "" ? 1 : DEPRECATED
+  HIDE_DEPRECATED = HIDE_DEPRECATED == "" ? 0 : HIDE_DEPRECATED
   OFFSET = OFFSET == "" ? 3 : OFFSET
   WARN = WARN == "" ? 1 : WARN
-  if (!is_bool(VARS)) {
-    opt_error("VARS should be 0 or 1")
+  if (!is_bool(HIDE_VARS)) {
+    opt_error("HIDE_VARS should be 0 or 1")
   }
   if (text_length(PADDING) != 1) {
     opt_error("PADDING should have length 1")
   }
-  if (!is_bool(DEPRECATED)) {
-    opt_error("DEPRECATED should be 0 or 1")
+  if (!is_bool(HIDE_DEPRECATED)) {
+    opt_error("HIDE_DEPRECATED should be 0 or 1")
   }
   if (OFFSET !~ /^[0-9]+$/) {
     opt_error("OFFSET should be a non-negative integer")
@@ -518,7 +518,7 @@ function print_warning(location, message) {
   }
 }
 
-# Report the operands that are assignments, e.g., VARS=0.
+# Report the operands that are assignments, e.g., HIDE_VARS=1.
 #
 # awk makes them after BEGIN, which is too late for the options. Options must be given with -v.
 function opt_report_assignment_operands(k) { #locals
@@ -737,8 +737,8 @@ function opt_print_help() {
   print "Description: Generate docs for Makefile variables and targets"
   print "Version: " VERSION
   print "Options (current values):"
-  opt_print_option("VARS", "show documented variables (0 or 1)", VARS)
-  opt_print_option("DEPRECATED", "show deprecated anchors (0 or 1)", DEPRECATED)
+  opt_print_option("HIDE_VARS", "hide documented variables (0 or 1)", HIDE_VARS)
+  opt_print_option("HIDE_DEPRECATED", "hide deprecated anchors (0 or 1)", HIDE_DEPRECATED)
   opt_print_option("PADDING", "character between anchors and docs", PADDING)
   opt_print_option("OFFSET", "spaces after the longest name", OFFSET)
   opt_print_option("WARN", "print warnings on stderr (0 or 1)", WARN)
@@ -1996,7 +1996,8 @@ INPUT_FORMAT == "MAKEFILE" {
 # writes the DISPLAY records. render_documentation then lays them out in the output format.
 # render_print_documentation runs both and prints the result.
 
-# Fill DISPLAY from ANCHORS (parser's output) and VARS, DEPRECATED, SUB, DSUB (the settings).
+# Fill DISPLAY from ANCHORS (parser's output) and HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB (the
+# settings).
 function render_prepare(k, key, n, order, last, sections) { #locals
   split("", order)
   split("", last)
@@ -2036,13 +2037,14 @@ function render_add_anchor_kind(kind, order, n, last, sections,
 
 # Return 1 if the anchor of record k is displayed, 0 otherwise.
 #
-# VARS and DEPRECATED only hide anchors: the parsing and the warnings do not depend on them.
+# HIDE_VARS and HIDE_DEPRECATED only hide anchors: the parsing and the warnings do not depend
+# on them.
 function render_is_displayed(k) {
-  if (!VARS && ANCHORS[k, "kind"] == "variable") {
+  if (HIDE_VARS && ANCHORS[k, "kind"] == "variable") {
     return 0
   }
 
-  if (!DEPRECATED && ANCHORS[k, "tag"] == "##%") {
+  if (HIDE_DEPRECATED && ANCHORS[k, "tag"] == "##%") {
     return 0
   }
 
@@ -2332,14 +2334,15 @@ function render_print_documentation(document) { #locals
 #   override  0 or 1, only for variables
 #   doc       one key per line of the doc, at least one
 #   section   one key per line of the section, only if there is a section
-# The options of the display (VARS, DEPRECATED, SUB, DSUB, PADDING, OFFSET and the colors) are
-# ignored: the records hold every anchor, as parsed.
+# The options of the display (HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB, PADDING, OFFSET and the
+# colors) are ignored: the records hold every anchor, as parsed.
 #
-# INPUT_FORMAT=RECORDS reads such blocks instead of Makefiles, and fills the interface with
-# them. Each file starts with a header. RS is "", so that a record of awk is a block. A key or
-# a kind that is not known is ignored, so that a newer version of the format can add them. An
-# invalid block is an error, and makefile-doc stops without output (exit status 1). The
-# warnings about the Makefiles are not repeated: they were printed when the records were.
+# INPUT_FORMAT=RECORDS reads such blocks instead of Makefiles, and fills the interface with them.
+# Each file starts with a header. RS is "" (the paragraph mode of POSIX awk): a record of awk is
+# then a block of lines, and blank lines separate the records. A key that is not known is ignored,
+# and so is a block whose kind is not target or variable. An invalid block is an error, and
+# makefile-doc stops without output (exit status 1). The warnings about the Makefiles are not
+# repeated: they were printed when the records were.
 
 # Print the interface in the RECORDS format.
 function records_print(k) { #locals
