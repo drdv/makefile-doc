@@ -65,11 +65,12 @@
 #   Output formats         everything that depends on OUTPUT_FORMAT
 #   Parsing                the parser that reads the Makefiles, and its helpers
 #   Rendering              what is displayed (DISPLAY), then its layout in the output format
+#   Records                the interface as text (OUTPUT_FORMAT=RECORDS)
 #   Flow                   BEGIN and END
 # A function is in the section that owns the variables it writes. Options and Output formats
 # write the settings (opt_process, then fmt_init). Parsing writes the interface, which
-# Rendering reads (see init_globals). Rendering uses the output formats only through the
-# functions fmt_* and the color codes. Parsing does not use them.
+# Rendering or Records reads (see init_globals). Rendering uses the section Output formats
+# only through the functions fmt_* and the color codes. Parsing and Records do not use it.
 
 #### Terminology
 #   * A Makefile rule (without patterns) has the form
@@ -290,7 +291,8 @@ function init_globals() {
   # Constants (never changed after init_globals)
   # ---------------------------------------------------------------------------------------
   VERSION = "v2.4" # the source of truth for the version (tools/release.py updates it)
-  OUTPUT_FORMATS = "ANSI HTML LATEX" # the values of OUTPUT_FORMAT (see fmt_init)
+  OUTPUT_FORMATS = "ANSI HTML LATEX RECORDS" # the values of OUTPUT_FORMAT (see fmt_init)
+  RECORDS_VERSION = 1 # the version of the RECORDS format (see records_print)
   PROGRAM = "makefile-doc" # the name at the start of the warnings and the errors
 
   # The special built-in targets of GNU Make (see parser_all_special). Suffix rules, which
@@ -386,7 +388,8 @@ function init_globals() {
   split("", PARSER_CONTEXT)
 
   # ---------------------------------------------------------------------------------------
-  # The interface between parsing and rendering. Parsing writes it, and rendering reads it.
+  # The interface between parsing and rendering. Parsing writes it, and rendering or
+  # records_print reads it.
   # ---------------------------------------------------------------------------------------
   # every definition of a documented anchor, in file order (a redefinition too):
   # ANCHORS[k, field], k = 1..ANCHOR_COUNT, with the fields
@@ -850,7 +853,8 @@ function opt_define_ansi_params(k) { #locals
 # Everything that depends on OUTPUT_FORMAT (ANSI, HTML or LATEX): the color codes, the
 # escapes, the header and the footer. The color options are checked in Options. In this
 # section, only fmt_init reads OUTPUT_FORMAT: it calls the fmt_init_* function of the format.
-# Rendering calls fmt_escape, fmt_color and fmt_document, and uses the color codes.
+# Rendering calls fmt_escape, fmt_color and fmt_document, and uses the color codes. RECORDS is
+# not rendered (see Records), so fmt_init has no branch for it.
 #
 # To add a format:
 #   - add its name to OUTPUT_FORMATS (the checks of OUTPUT_FORMAT and the help use it)
@@ -2297,18 +2301,80 @@ function render_block(kind, header, separator, len_anchors,
 function render_print_documentation(document) { #locals
   render_prepare()
   document = render_documentation()
-  if (DISPLAY_COUNT == 0 && FILES_PROCESSED != "") {
-    if (ANCHOR_COUNT > 0) {
-      print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
-    } else {
-      print_warning("", "no documented targets/variables in " FILES_PROCESSED)
-    }
+  if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
+    print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
   }
   printf("%s", document)
 }
 
+#### Records
+# OUTPUT_FORMAT=RECORDS prints the interface (see init_globals) as blocks separated by a blank
+# line, with one KEY:VALUE per line: the value is the rest of the line after the first colon.
+# The first block is the header:
+#   format:makefile-doc RECORDS_VERSION
+#   files:FILES_PROCESSED
+# Each record of ANCHORS follows, in order, as a block with the keys:
+#   kind      target or variable
+#   name      the name, without the fields of parser_form_target_name
+#   grouped   1, only for grouped targets
+#   rule      N, only for the Nth documented rule of a double-colon target
+#   tag       ##, ##! or ##%
+#   override  0 or 1, only for variables
+#   doc       one key per line of the doc, at least one
+#   section   one key per line of the section, only if there is a section
+# The options of the display (VARS, DEPRECATED, SUB, DSUB, PADDING, OFFSET and the colors) are
+# ignored: the records hold every anchor, as parsed.
+
+# Print the interface in the RECORDS format.
+function records_print(k) { #locals
+  printf("format:makefile-doc %d\nfiles:%s\n", RECORDS_VERSION, FILES_PROCESSED)
+  for (k = 1; k <= ANCHOR_COUNT; k++) {
+    printf("\n%s", records_anchor(k))
+  }
+}
+
+# Return the record k of ANCHORS as a block.
+function records_anchor(k,
+                        fields, block) { #locals
+  if (split(ANCHORS[k, "name"], fields, SUBSEP) == 1) {
+    fields[2] = fields[3] = "" # a plain target or a variable (see parser_form_target_name)
+  }
+
+  block = "kind:" ANCHORS[k, "kind"] "\n" "name:" fields[1] "\n"
+  if (fields[2] != "") { block = block "grouped:1\n" }
+  if (fields[3] != "") { block = block "rule:" fields[3] "\n" }
+
+  block = block "tag:" ANCHORS[k, "tag"] "\n"
+  if (ANCHORS[k, "kind"] == "variable") {
+    block = block "override:" ANCHORS[k, "override"] "\n"
+  }
+
+  block = block records_lines("doc", ANCHORS[k, "doc"])
+  if ((k, "section") in ANCHORS) {
+    block = block records_lines("section", ANCHORS[k, "section"])
+  }
+
+  return block
+}
+
+# Return a line key:line for each line of text, or key: if text is "".
+function records_lines(key, text,
+                       lines, n, k, result) { #locals
+  n = split(text, lines, "\n")
+  if (n == 0) {
+    return key ":\n"
+  }
+
+  result = ""
+  for (k = 1; k <= n; k++) {
+    result = result key ":" lines[k] "\n"
+  }
+
+  return result
+}
+
 #### Flow
-# BEGIN: the initialization and the options; END: the rendering (or the help).
+# BEGIN: the initialization and the options; END: the rendering or the records (or the help).
 
 # Initialize the global variables and process the options.
 BEGIN {
@@ -2323,13 +2389,14 @@ BEGIN {
   }
 }
 
-# Display the documentation, or print the help.
+# Display the documentation or print the records, or print the help.
 #
 # END runs even after an exit in BEGIN, so it does nothing when BEGIN failed.
 END {
   if (ABORT) {
     exit ABORT
   }
+
   if (!UNIT_TEST) {
     # Without a Makefile, awk reads stdin. If stdin is empty, e.g., < /dev/null or Ctrl-D in
     # a terminal, print the help.
@@ -2337,9 +2404,19 @@ END {
       opt_print_help()
       exit 1
     }
+
     parser_warn_about_continued_last_line()
     parser_list_files()
-    render_print_documentation()
+
+    if (ANCHOR_COUNT == 0) {
+      print_warning("", "no documented targets/variables in " FILES_PROCESSED)
+    }
+
+    if (OUTPUT_FORMAT == "RECORDS") {
+      records_print()
+    } else {
+      render_print_documentation()
+    }
   }
 }
 

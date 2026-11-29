@@ -1,6 +1,7 @@
 """Shared pytest configuration: which awk to test, and how to run it."""
 
 from collections.abc import Iterator
+from typing import no_type_check
 
 import platforms
 import pytest
@@ -63,12 +64,14 @@ def pytest_report_header(config: pytest.Config) -> str:
 
 
 @pytest.hookimpl(tryfirst=True)
+@no_type_check  # I don't want to make this function more complex than it needs to be
 def pytest_runtest_protocol(item: pytest.Item) -> None:
     """Print the name of the platform before its first test (the tests are grouped by platform)."""
     platform = getattr(item, "callspec", None) and item.callspec.params.get("awk")
     if platform is None or platform is item.config.stash.get(CURRENT_PLATFORM, None):
         return
     item.config.stash[CURRENT_PLATFORM] = platform
+
     reporter = item.config.pluginmanager.get_plugin("terminalreporter")
     with item.config.pluginmanager.get_plugin("capturemanager").global_and_fixture_disabled():
         reporter.ensure_newline()
