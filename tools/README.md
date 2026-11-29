@@ -1,4 +1,6 @@
-# Releasing
+# Tools
+
+## Releasing
 
 `tools/release.py` manages the version and the releases; the Makefile calls it in `release-notes`
 and `bump`.
@@ -14,3 +16,14 @@ The version is defined in `makefile-doc.awk` (e.g., `VERSION = "v1.9"`). The rel
    both `makefile-doc.awk` and the README, and creates a draft release including `makefile-doc.awk`
    and its checksum as assets.
 5. Review the draft release on GitHub and publish it.
+
+## Tracing the parser
+
+`tools/trace-state.awk` shows how the parser reads a Makefile: after each line, the state of the
+parser (see `misc/docs/parser-model.tex`), and the anchor that the line documents, if any. It helps
+to understand why a doc is attached to an anchor, or not, and to check a change of the parser. It
+should be loaded before the script:
+
+```sh
+awk -f tools/trace-state.awk -f makefile-doc.awk Makefile
+```

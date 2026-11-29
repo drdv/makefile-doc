@@ -11,7 +11,7 @@
 # A host platform (`host = true`) runs awk on this machine:
 #
 #   awk      an installed awk (e.g., "gawk"), or, with build, the path of the binary
-#   build    optional: a Containerfile that builds the binary (copied out of the image to awk)
+#   build    optional: a Containerfile that builds the binary (written to awk by build --output)
 #   args     optional, with build: its build arguments (e.g., the version and its SHA256)
 #
 # Any platform:
@@ -22,6 +22,8 @@
 #            does not select it)
 #   crlf     optional: true if the awk writes \r\n (e.g., a native Windows awk); the tests then
 #            compare its output with \n
+#   ansi_args optional: true if the awk gets its arguments in the ANSI code page, not in UTF-8
+#            (e.g., a native Windows gawk); the cases with non-ASCII arguments are then skipped
 
 # ------------------------------------------------------------------------------------------
 # awk variants on the host platform. The binaries are built in a container, statically
