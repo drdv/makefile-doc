@@ -141,7 +141,7 @@ class Platform(BaseModel):
     awk: str = Field(min_length=1)  # the awk command to test
 
     image: str | None = None  # the image of the container
-    install: str = ""  # a shell command that installs the awk in the container
+    install: str = ""  # a shell command that installs the awk in an image built from `image`
 
     build: str | None = None  # a Containerfile that builds the binary of a host platform
     args: dict[str, str] = {}  # arguments for the build (correspond to ARGs in the Containerfile)
@@ -169,8 +169,19 @@ class Platform(BaseModel):
 
     @property
     def tag(self) -> str:
-        """The image of a container platform, or HOST for a host platform."""
-        return self.image or HOST
+        """The image that a container platform runs, or HOST for a host platform.
+
+        With `install`, it is an image built from `image` with the install command run in it.
+        Its name ends with a hash of both: it is built again when one of them changes, and only
+        then.
+        """
+        if not self.image:
+            return HOST
+        if not self.install:
+            return self.image
+        content = json.dumps([self.image, self.install]).encode()
+        name = re.sub(r"[^a-z0-9]+", "-", self.image.lower()).strip("-")
+        return f"localhost/makefile-doc-{name}:{hashlib.sha256(content).hexdigest()[:12]}"
 
     @property
     def build_id(self) -> str:
@@ -221,6 +232,9 @@ class Platform(BaseModel):
             )
             return
 
+        if self.install:
+            self._build_install_image()
+
         mounts = [f"--volume={ROOT}:{ROOT}:ro,z"] + [
             f"--volume={path}:{path}:z" for path in writable
         ]
@@ -241,23 +255,31 @@ class Platform(BaseModel):
         )  # sleep: the container only waits for the awk processes of the tests
 
         try:
-            self._install_in_container()
+            self._verify_awk()
             yield Awk(awk=self.awk_argv, container_name=self.container_name, engine=self.engine)
         finally:
             self.remove_container(keep_container)
 
-    def _install_in_container(self) -> None:
-        if self.install:
-            self._engine_run(
-                "exec",
-                self.container_name,
-                "sh",
-                "-c",
-                self.install,
-                what="the install command failed",
-            )
+    def _build_install_image(self) -> None:
+        """Build the image of a platform with `install` (see tag), unless it exists.
 
-        self._verify_awk()
+        The image is `image` with the install command run in it, so that the install (often a
+        download) is done once, not in each container.
+        """
+        if self._engine_run("image", "inspect", self.tag) == 0:
+            return
+        containerfile = f"FROM {self.image}\nRUN {self.install}\n"
+        with tempfile.TemporaryDirectory() as context:  # empty: the image copies nothing
+            self._engine_run(
+                "build",
+                "--tag",
+                self.tag,
+                "--file",
+                "-",
+                context,
+                stdin=containerfile,
+                what=f"[{self.name}] the install command failed",
+            )
 
     def _verify_awk(self) -> None:
         awk = self.awk_argv[0]
@@ -315,9 +337,15 @@ class Platform(BaseModel):
             self._engine_run("kill", self.container_name)  # send SIGKILL directly
             self._engine_run("rm", "--force", self.container_name)
 
-    def _engine_run(self, *args: str, what: str | None = None) -> int:
+    def _engine_run(self, *args: str, what: str | None = None, stdin: str | None = None) -> int:
         try:
-            proc = subprocess.run([self.engine, *args], capture_output=True, text=True, check=False)
+            proc = subprocess.run(
+                [self.engine, *args],
+                input=stdin,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
         except OSError as error:
             raise PlatformError(f"cannot run the container engine: {error}") from None
         if what is not None and proc.returncode:
