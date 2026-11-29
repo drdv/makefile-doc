@@ -1,0 +1,11 @@
+#: desc: RECORDS input written back as RECORDS: the same records
+-v INPUT_FORMAT=records -v OUTPUT_FORMAT=records test/fixtures/records.read-2
+#: stdout
+format:makefile-doc 1
+files:Makefile.b Makefile.c
+
+kind:variable
+name:LD
+tag:##
+override:0
+doc:The linker

@@ -1,0 +1,5 @@
+#: desc: RECORDS input with an invalid tag: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-tag
+#: stderr
+makefile-doc:test/fixtures/records.error-tag: error: block 2: tag should be ##, ##! or ##%
+#: exit: 1

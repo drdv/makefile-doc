@@ -1,0 +1,5 @@
+#: desc: RECORDS input with a line that is not KEY:VALUE: an error with the number of the block
+-v INPUT_FORMAT=records test/fixtures/records.error-line
+#: stderr
+makefile-doc:test/fixtures/records.error-line: error: block 3: 'name t2' should be KEY:VALUE
+#: exit: 1

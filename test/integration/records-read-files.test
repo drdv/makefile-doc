@@ -1,0 +1,4 @@
+#: desc: RECORDS input from two files: the warnings name the Makefiles of their headers
+-v INPUT_FORMAT=records -v VARS=0 test/fixtures/records.read-2 test/fixtures/records.read-2
+#: stderr
+makefile-doc: warning: all documented targets/variables are hidden in Makefile.b Makefile.c Makefile.b Makefile.c
