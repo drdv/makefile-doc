@@ -1,6 +1,8 @@
 #: desc: The parser state after each line of Makefile.section-redefine-deprecated
 #: trace
 test/fixtures/Makefile.section-redefine-deprecated
+#: stderr
+makefile-doc:test/fixtures/Makefile.section-redefine-deprecated:6: warning: redefined docs of target 'build'
 #: stdout
 == test/fixtures/Makefile.section-redefine-deprecated
    1 0 0  0  1 \t | ##@ Build

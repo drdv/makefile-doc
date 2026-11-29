@@ -399,14 +399,6 @@ function init_globals() {
   split("", ANCHORS)
   ANCHOR_COUNT = 0
 
-  # the warnings about the Makefiles (see parser_add_warning):
-  # WARNINGS[k, field], k = 1..WARNING_COUNT, with the fields
-  #   file     the file the warning is about
-  #   line     the line in that file ("" if none)
-  #   message  the text of the warning
-  split("", WARNINGS)
-  WARNING_COUNT = 0
-
   FILES_PROCESSED = "" # the names of the input files, separated by spaces (see parser_list_files)
 
   # ---------------------------------------------------------------------------------------
@@ -498,6 +490,21 @@ function opt_process() {
 function opt_error(message) {
   printf("%s: error: %s\n", PROGRAM, message) > STDERR
   OPTION_ERRORS++
+}
+
+# Print a warning on stderr unless WARN is 0, in the GNU format.
+#
+# The format is "program:location: warning: message", or "program: warning: message" when
+# location is "".
+function print_warning(location, message) {
+  if (!WARN) {
+    return
+  }
+  if (location != "") {
+    printf("%s:%s: warning: %s\n", PROGRAM, location, message) > STDERR
+  } else {
+    printf("%s: warning: %s\n", PROGRAM, message) > STDERR
+  }
 }
 
 # Report the operands that are assignments, e.g., VARS=0.
@@ -1222,12 +1229,9 @@ function fmt_document(body) {
 # end of the section runs step 1, and the rule { ... } after it runs parser_process (steps 2
 # to 5).
 
-# Record a warning about line of file ("" for none), printed by render_print_warnings.
-function parser_add_warning(file, line, message) {
-  WARNING_COUNT++
-  WARNINGS[WARNING_COUNT, "file"] = file
-  WARNINGS[WARNING_COUNT, "line"] = line
-  WARNINGS[WARNING_COUNT, "message"] = message
+# Warn about line of file ("" for none).
+function parser_warn(file, line, message) {
+  print_warning(line == "" ? file : file ":" line, message)
 }
 
 # Record an anchor as the next record of ANCHORS (see init_globals).
@@ -1256,8 +1260,8 @@ function parser_warn_about_continued_last_line(is_recipe) { #locals
   # the test of parser_kind [note: eq:k], on the pending line
   is_recipe = PARSER_STATE["r"] && substr(PARSER_JOINER["pending"], 1, 1) == PARSER_STATE["p"]
   if (!is_recipe) {
-    parser_add_warning(PARSER_CONTEXT["file"], PARSER_JOINER["start"],
-                       "the last line ends with a backslash")
+    parser_warn(PARSER_CONTEXT["file"], PARSER_JOINER["start"],
+                "the last line ends with a backslash")
   }
 }
 
@@ -1813,8 +1817,8 @@ function parser_record_anchor(obs, state, memory, line_number,
   kind = obs["anchor_kind"]
   name = kind == "target" ? parser_form_target_name(obs, context) : obs["anchor_name"]
   if (("seen", kind, name) in context) {
-    parser_add_warning(context["file"], line_number,
-                       sprintf("redefined docs of %s '%s'", kind, anchor_display_name(name)))
+    parser_warn(context["file"], line_number,
+                sprintf("redefined docs of %s '%s'", kind, anchor_display_name(name)))
   }
   context["seen", kind, name] = 1
   if (state["d"]) {
@@ -1977,34 +1981,6 @@ FNR == 1 {
 # The documentation is displayed in two stages. render_prepare decides what is displayed and
 # writes the DISPLAY records. render_documentation then lays them out in the output format.
 # render_print_documentation runs both and prints the result.
-
-# Print the warnings recorded while parsing.
-#
-# They depend only on the Makefiles: hidden anchors (VARS, DEPRECATED) are reported too.
-function render_print_warnings(k, location) { #locals
-  for (k = 1; k <= WARNING_COUNT; k++) {
-    location = WARNINGS[k, "file"]
-    if (WARNINGS[k, "line"] != "") {
-      location = location ":" WARNINGS[k, "line"]
-    }
-    render_print_warning(location, WARNINGS[k, "message"])
-  }
-}
-
-# Print a warning on stderr unless WARN is 0, in the GNU format.
-#
-# The format is "program:location: warning: message", or "program: warning: message" when
-# location is "".
-function render_print_warning(location, message) {
-  if (!WARN) {
-    return
-  }
-  if (location != "") {
-    printf("%s:%s: warning: %s\n", PROGRAM, location, message) > STDERR
-  } else {
-    printf("%s: warning: %s\n", PROGRAM, message) > STDERR
-  }
-}
 
 # Fill DISPLAY from ANCHORS (parser's output) and VARS, DEPRECATED, SUB, DSUB (the settings).
 function render_prepare(k, key, n, order, last, sections) { #locals
@@ -2317,16 +2293,15 @@ function render_block(kind, header, separator, len_anchors,
   return block == "" ? "" : separator "\n" header "\n" separator "\n" block
 }
 
-# Print all the output: the warnings on stderr, then the documentation on stdout.
+# Print the documentation on stdout, after a warning on stderr if nothing is displayed.
 function render_print_documentation(document) { #locals
   render_prepare()
-  render_print_warnings()
   document = render_documentation()
   if (DISPLAY_COUNT == 0 && FILES_PROCESSED != "") {
     if (ANCHOR_COUNT > 0) {
-      render_print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
+      print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
     } else {
-      render_print_warning("", "no documented targets/variables in " FILES_PROCESSED)
+      print_warning("", "no documented targets/variables in " FILES_PROCESSED)
     }
   }
   printf("%s", document)

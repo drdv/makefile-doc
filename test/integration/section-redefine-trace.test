@@ -1,6 +1,8 @@
 #: desc: The parser state after each line of Makefile.section-redefine
 #: trace
 test/fixtures/Makefile.section-redefine
+#: stderr
+makefile-doc:test/fixtures/Makefile.section-redefine:11: warning: redefined docs of target 't1'
 #: stdout
 == test/fixtures/Makefile.section-redefine
    1 0 0  0  1 \t | ##@

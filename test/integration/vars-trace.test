@@ -1,6 +1,8 @@
 #: desc: The parser state after each line of Makefile.vars
 #: trace
 test/fixtures/Makefile.vars
+#: stderr
+makefile-doc:test/fixtures/Makefile.vars:33: warning: redefined docs of variable 'VAR6'
 #: stdout
 == test/fixtures/Makefile.vars
    1 0 0  0  0 \t | # ======================================================================================

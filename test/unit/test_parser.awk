@@ -416,12 +416,13 @@ function test_parser_record_anchor(context, obs, state, memory) { #locals
 
   state["d"] = 0
   state["s"] = 0
+  WARN = 1
   parser_record_anchor(obs, state, memory, 9, context)
+  WARN = ""
   check("parser_record_anchor: d_bar = 0: the inline doc and its tag; s = 0: no section",
         last_record(), "i|##%|<none>")
   check("parser_record_anchor: a redefined doc is reported with its file and line",
-        WARNINGS[WARNING_COUNT, "file"] ":" WARNINGS[WARNING_COUNT, "line"] ":" \
-        WARNINGS[WARNING_COUNT, "message"], "f:9:redefined docs of variable 'V'")
+        stderr_text(), "makefile-doc:f:9: warning: redefined docs of variable 'V'\n")
   init_globals()
 }
 

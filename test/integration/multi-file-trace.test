@@ -1,6 +1,9 @@
 #: desc: The parser state after each line of the multi-file fixtures, read together (the state carried over between files)
 #: trace
 test/fixtures/Makefile.multi-file test/fixtures/Makefile.multi-file.2 test/fixtures/Makefile.multi-file.3 test/fixtures/Makefile.multi-file.4 test/fixtures/Makefile.multi-file.5 test/fixtures/Makefile.multi-file.6
+#: stderr
+makefile-doc:test/fixtures/Makefile.multi-file.4:3: warning: the last line ends with a backslash
+makefile-doc:test/fixtures/Makefile.multi-file.5:3: warning: the last line ends with a backslash
 #: stdout
 == test/fixtures/Makefile.multi-file
    1 0 1  0  0 \t | first: ## the first target
