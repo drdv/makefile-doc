@@ -195,7 +195,8 @@ help: ## Show this help
 | `OFFSET`          | `0`, `1`, `2`, (`3`), ...               | spaces between the longest name and docs  |
 | `WARN`            | `0`, (`1`)                              | print warnings on stderr                  |
 | `COLOR`           | `0`, (`1`)                              | `0` turns off all colors                  |
-| `OUTPUT_FORMAT`   | (`ANSI`), `HTML`, `LATEX`               | format of the output                      |
+| `INPUT_FORMAT`    | (`MAKEFILE`), `RECORDS`                 | format of the input                       |
+| `OUTPUT_FORMAT`   | (`ANSI`), `HTML`, `LATEX`, `RECORDS`    | format of the output                      |
 | `PALETTE`         | see [export](#export-to-html-and-latex) | colors of the HTML and LaTeX output       |
 | `SUB`, `DSUB`     | see [Substitutions](#substitutions)     | substitutions in names and docs           |
 | `RECIPEPREFIX`    | one character (tab)                     | the recipe prefix at the start            |
@@ -414,6 +415,39 @@ help: ## Show this help
 ```
 
 `PALETTE` has no effect on the output in the terminal.
+
+## Records
+
+`-v OUTPUT_FORMAT=records` prints the docs as parsed, as text, instead of displaying them, and
+`-v INPUT_FORMAT=records` displays the docs from such text instead of reading Makefiles. Other
+programs can read or change the docs in between:
+
+```sh
+awk -v OUTPUT_FORMAT=records -f makefile-doc.awk Makefile | ... |
+  awk -v INPUT_FORMAT=records -f makefile-doc.awk
+```
+
+The text is made of blocks separated by a blank line, with one `KEY:VALUE` per line (the value is
+the rest of the line after the first colon). The first block is a header, with the keys `format`
+(`makefile-doc 1`) and `files` (the Makefiles). Each documented anchor follows, in file order, as a
+block with the keys:
+
+| Key        | Value                                                          |
+|------------|----------------------------------------------------------------|
+| `kind`     | `target` or `variable`                                         |
+| `name`     | the name                                                       |
+| `grouped`  | `1`, only for grouped targets                                  |
+| `rule`     | `N`, only for the Nth documented rule of a double-colon target |
+| `tag`      | `##`, `##!` or `##%`                                           |
+| `override` | `0` or `1`, only for variables                                 |
+| `doc`      | a line of the doc (one key per line, at least one)             |
+| `section`  | a line of the section above it (one key per line, only if any) |
+
+With `OUTPUT_FORMAT=records`, the options of the display (`HIDE_VARS`, `HIDE_DEPRECATED`, `SUB`,
+`DSUB`, `PADDING`, `OFFSET` and the colors) are ignored, and the warnings are printed as usual.
+With `INPUT_FORMAT=records`, a key that is not known is ignored, and so is a block whose kind is
+not `target` or `variable`. An invalid block is an error: nothing is printed, and the exit status
+is 1.
 
 ## Limitations
 
