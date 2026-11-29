@@ -4,7 +4,7 @@
 
 # as if no option was given with -v
 function clear_options() {
-  OUTPUT_FORMAT = VARS = PADDING = DEPRECATED = OFFSET = COLOR = RECIPEPREFIX = ""
+  INPUT_FORMAT = OUTPUT_FORMAT = VARS = PADDING = DEPRECATED = OFFSET = COLOR = RECIPEPREFIX = ""
   SUB = DSUB = PALETTE = ""
   COLOR_DEFAULT = COLOR_ATTENTION = COLOR_DEPRECATED = COLOR_SECTION = COLOR_BACKTICKS = ""
 }
@@ -14,7 +14,8 @@ function test_process_options_defaults() {
   clear_options()
   check("opt_process: no option, no invalid option", opt_process(), 0)
   check("opt_process: the defaults",
-        OUTPUT_FORMAT " " VARS " " DEPRECATED " " OFFSET " [" PADDING "]", "ANSI 1 1 3 [ ]")
+        INPUT_FORMAT " " OUTPUT_FORMAT " " VARS " " DEPRECATED " " OFFSET " [" PADDING "]",
+        "MAKEFILE ANSI 1 1 3 [ ]")
   check("opt_process: the default recipe prefix is a tab", RECIPEPREFIX, "\t")
   clear_options()
   init_globals()
@@ -23,13 +24,15 @@ function test_process_options_defaults() {
 function test_process_options_errors() {
   init_globals()
   clear_options()
+  INPUT_FORMAT = "json"
   OUTPUT_FORMAT = "pdf"
   VARS = 2
   PADDING = "ab"
   OFFSET = -1
-  check("opt_process: returns the number of invalid options", opt_process(), 4)
+  check("opt_process: returns the number of invalid options", opt_process(), 5)
   check("opt_process: reports every invalid option",
         stderr_text(),
+        "makefile-doc: error: INPUT_FORMAT should be MAKEFILE or RECORDS\n" \
         "makefile-doc: error: OUTPUT_FORMAT should be ANSI, HTML, LATEX or RECORDS\n" \
         "makefile-doc: error: VARS should be 0 or 1\n" \
         "makefile-doc: error: PADDING should have length 1\n" \

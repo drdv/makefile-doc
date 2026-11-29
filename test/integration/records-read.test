@@ -1,0 +1,18 @@
+#: desc: RECORDS input: the records are displayed, a key or a kind that is not known is ignored
+-v INPUT_FORMAT=records -v COLOR=0 test/fixtures/records.read
+#: stdout
+------------------
+Available targets:
+------------------
+----- Main -----
+build        Build the project
+a b&         Two grouped targets
+t~2          The second rule of t
+
+------------------
+Variables:
+------------------
+CC (fixed)   The compiler
+
+             (in two paragraphs)
+------------------

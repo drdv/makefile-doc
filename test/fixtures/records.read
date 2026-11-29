@@ -1,0 +1,32 @@
+format:makefile-doc 1
+files:Makefile.a
+
+kind:target
+name:build
+tag:##
+color:red
+doc:Build the project
+section:----- Main -----
+
+kind:image
+name:logo.png
+
+kind:target
+name:a b
+grouped:1
+tag:##!
+doc:Two grouped targets
+
+kind:target
+name:t
+rule:2
+tag:##%
+doc:The second rule of t
+
+kind:variable
+name:CC
+tag:##
+override:1
+doc:The compiler
+doc:
+doc:(in two paragraphs)

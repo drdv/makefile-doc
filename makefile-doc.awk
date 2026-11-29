@@ -65,12 +65,13 @@
 #   Output formats         everything that depends on OUTPUT_FORMAT
 #   Parsing                the parser that reads the Makefiles, and its helpers
 #   Rendering              what is displayed (DISPLAY), then its layout in the output format
-#   Records                the interface as text (OUTPUT_FORMAT=RECORDS)
+#   Records                the interface as text (OUTPUT_FORMAT and INPUT_FORMAT=RECORDS)
 #   Flow                   BEGIN and END
 # A function is in the section that owns the variables it writes. Options and Output formats
-# write the settings (opt_process, then fmt_init). Parsing writes the interface, which
-# Rendering or Records reads (see init_globals). Rendering uses the section Output formats
-# only through the functions fmt_* and the color codes. Parsing and Records do not use it.
+# write the settings (opt_process, then fmt_init). Parsing, or Records with
+# INPUT_FORMAT=RECORDS, writes the interface, which Rendering or Records reads (see
+# init_globals). Rendering uses the section Output formats only through the functions fmt_*
+# and the color codes. Parsing and Records do not use it.
 
 #### Terminology
 #   * A Makefile rule (without patterns) has the form
@@ -292,6 +293,7 @@ function init_globals() {
   # ---------------------------------------------------------------------------------------
   VERSION = "v2.4" # the source of truth for the version (tools/release.py updates it)
   OUTPUT_FORMATS = "ANSI HTML LATEX RECORDS" # the values of OUTPUT_FORMAT (see fmt_init)
+  INPUT_FORMATS = "MAKEFILE RECORDS" # the values of INPUT_FORMAT
   RECORDS_VERSION = 1 # the version of the RECORDS format (see records_print)
   PROGRAM = "makefile-doc" # the name at the start of the warnings and the errors
 
@@ -388,8 +390,8 @@ function init_globals() {
   split("", PARSER_CONTEXT)
 
   # ---------------------------------------------------------------------------------------
-  # The interface between parsing and rendering. Parsing writes it, and rendering or
-  # records_print reads it.
+  # The interface between parsing and rendering. Parsing (or records_read_anchor) writes it,
+  # and rendering (or records_print) reads it.
   # ---------------------------------------------------------------------------------------
   # every definition of a documented anchor, in file order (a redefinition too):
   # ANCHORS[k, field], k = 1..ANCHOR_COUNT, with the fields
@@ -447,6 +449,12 @@ function set_dsub_param_defaults() {
 #
 # Every invalid option is reported. BEGIN exits when their number is not 0.
 function opt_process() {
+  INPUT_FORMAT = INPUT_FORMAT == "" ? "MAKEFILE" : toupper(INPUT_FORMAT)
+  if (!index(" " INPUT_FORMATS " ", " " INPUT_FORMAT " ")) {
+    opt_error("INPUT_FORMAT should be " or_list(INPUT_FORMATS))
+    INPUT_FORMAT = "MAKEFILE"
+  }
+
   OUTPUT_FORMAT = OUTPUT_FORMAT == "" ? "ANSI" : toupper(OUTPUT_FORMAT)
   if (!index(" " OUTPUT_FORMATS " ", " " OUTPUT_FORMAT " ")) {
     opt_error("OUTPUT_FORMAT should be " or_list(OUTPUT_FORMATS))
@@ -735,6 +743,7 @@ function opt_print_help() {
   opt_print_option("OFFSET", "spaces after the longest name", OFFSET)
   opt_print_option("WARN", "print warnings on stderr (0 or 1)", WARN)
   opt_print_option("COLOR", "use colors (0 or 1)", COLOR)
+  opt_print_option("INPUT_FORMAT", or_list(INPUT_FORMATS), INPUT_FORMAT)
   opt_print_option("OUTPUT_FORMAT", or_list(OUTPUT_FORMATS), OUTPUT_FORMAT)
   # (PALETTE, SUB and DSUB have no default: with "", gawk --lint does not warn about them)
   opt_print_option("PALETTE", "colors of the HTML and LaTeX output", PALETTE "")
@@ -1967,17 +1976,18 @@ function parser_list_files(k) { #locals
 #   - empty the joiner, and reset the state and the memory [note: eq:reset]
 #
 # stdin is named -. POSIX leaves FILENAME unspecified for it, and most awks set it to -.
-FNR == 1 {
+FNR == 1 && INPUT_FORMAT == "MAKEFILE" {
   parser_warn_about_continued_last_line()
   parser_join_init(PARSER_JOINER)
   parser_file_start(PARSER_STATE, PARSER_MEMORY)
   PARSER_CONTEXT["file"] = FILENAME == "" ? "-" : FILENAME
 }
 
-{
+INPUT_FORMAT == "MAKEFILE" {
   if (parser_join($0, FNR, PARSER_JOINER)) {
-    parser_process(PARSER_JOINER["line"], PARSER_JOINER["start"], PARSER_STATE, PARSER_MEMORY,
-                   PARSER_CONTEXT, PARSER_OBS, PARSER_DERIVED)
+    parser_process(PARSER_JOINER["line"], PARSER_JOINER["start"],
+                   PARSER_STATE, PARSER_MEMORY, PARSER_CONTEXT,
+                   PARSER_OBS, PARSER_DERIVED)
   }
 }
 
@@ -2324,6 +2334,12 @@ function render_print_documentation(document) { #locals
 #   section   one key per line of the section, only if there is a section
 # The options of the display (VARS, DEPRECATED, SUB, DSUB, PADDING, OFFSET and the colors) are
 # ignored: the records hold every anchor, as parsed.
+#
+# INPUT_FORMAT=RECORDS reads such blocks instead of Makefiles, and fills the interface with
+# them. Each file starts with a header. RS is "", so that a record of awk is a block. A key or
+# a kind that is not known is ignored, so that a newer version of the format can add them. An
+# invalid block is an error, and makefile-doc stops without output (exit status 1). The
+# warnings about the Makefiles are not repeated: they were printed when the records were.
 
 # Print the interface in the RECORDS format.
 function records_print(k) { #locals
@@ -2373,6 +2389,111 @@ function records_lines(key, text,
   return result
 }
 
+# Report an invalid block of the RECORDS input, with its number in the file, and stop.
+function records_error(message) {
+  printf("%s:%s: error: block %d: %s\n", PROGRAM, FILENAME == "" ? "-" : FILENAME, FNR,
+         message) > STDERR
+  ABORT = 1
+  exit 1
+}
+
+# Split block, a block of the RECORDS input, into its keys.
+#
+# Only doc and section can be repeated: their lines are joined by \n.
+#
+# Fill:
+#   values[key]  the value of key
+function records_split(block,
+                       values, #fill
+                       lines, n, k, colon, key, value) { #locals
+  split("", values)
+  n = split(block, lines, "\n")
+  for (k = 1; k <= n; k++) {
+    if (lines[k] == "") {
+      continue # the final newline, which BusyBox awk keeps in the last block
+    }
+
+    colon = index(lines[k], ":")
+    if (colon == 0) {
+      records_error(sprintf("'%s' should be KEY:VALUE", lines[k]))
+    }
+
+    key = substr(lines[k], 1, colon - 1)
+    value = substr(lines[k], colon + 1)
+    if (!(key in values)) {
+      values[key] = value
+    } else if (key == "doc" || key == "section") {
+      values[key] = values[key] "\n" value
+    } else {
+      records_error(sprintf("%s is given more than once", key))
+    }
+  }
+}
+
+# Read the header of a RECORDS file: check its format, and add its files to FILES_PROCESSED.
+function records_read_header(block,
+                             values) { #locals
+  records_split(block, values)
+
+  if (array_get(values, "format") != "makefile-doc " RECORDS_VERSION) {
+    records_error(sprintf("the header should have format:makefile-doc %d", RECORDS_VERSION))
+  }
+
+  FILES_PROCESSED = (FILES_PROCESSED == "" ? "" : FILES_PROCESSED " ") array_get(values, "files")
+}
+
+# Read a record of the RECORDS input as the next record of ANCHORS.
+#
+# The name gets back the fields of parser_form_target_name from grouped and rule.
+function records_read_anchor(block,
+                             values, kind, name, grouped, rule) { #locals
+  records_split(block, values)
+
+  if (!("kind" in values)) {
+    records_error("kind is missing")
+  }
+  kind = values["kind"]
+  if (kind != "target" && kind != "variable") {
+    return # a kind of a newer version
+  }
+
+  name = array_get(values, "name")
+  grouped = array_get(values, "grouped")
+  rule = array_get(values, "rule")
+  if (name == "") {
+    records_error("name is missing or empty")
+  }
+  if (!index(" ## ##! ##% ", " " array_get(values, "tag") " ")) {
+    records_error("tag should be ##, ##! or ##%")
+  }
+  if (grouped != "" && !is_bool(grouped)) {
+    records_error("grouped should be 0 or 1")
+  }
+  if (rule != "" && rule !~ /^[1-9][0-9]*$/) {
+    records_error("rule should be a positive integer")
+  }
+  if (("override" in values) && !is_bool(values["override"])) {
+    records_error("override should be 0 or 1")
+  }
+
+  if (grouped == "1" || rule != "") {
+    name = name SUBSEP (grouped == "1" ? "&" : "") SUBSEP rule
+  }
+  parser_add_anchor(kind, name,
+                    array_get(values, "doc"), values["tag"],
+                    ("section" in values), array_get(values, "section"),
+                    array_get(values, "override") == "1")
+}
+
+# Read a block of the RECORDS input: the header of a file, or a record.
+INPUT_FORMAT == "RECORDS" {
+  if (FNR == 1) {
+    records_read_header($0)
+  } else {
+    records_read_anchor($0)
+  }
+}
+
 #### Flow
 # BEGIN: the initialization and the options; END: the rendering or the records (or the help).
 
@@ -2386,6 +2507,9 @@ BEGIN {
     }
     fmt_init()
     parser_init(RECIPEPREFIX, PARSER_STATE, PARSER_MEMORY)
+    if (INPUT_FORMAT == "RECORDS") {
+      RS = "" # a record of awk is a block (see Records)
+    }
   }
 }
 
@@ -2405,11 +2529,12 @@ END {
       exit 1
     }
 
-    parser_warn_about_continued_last_line()
-    parser_list_files()
-
-    if (ANCHOR_COUNT == 0) {
-      print_warning("", "no documented targets/variables in " FILES_PROCESSED)
+    if (INPUT_FORMAT == "MAKEFILE") {
+      parser_warn_about_continued_last_line()
+      parser_list_files()
+      if (ANCHOR_COUNT == 0) {
+        print_warning("", "no documented targets/variables in " FILES_PROCESSED)
+      }
     }
 
     if (OUTPUT_FORMAT == "RECORDS") {

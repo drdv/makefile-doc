@@ -1,0 +1,31 @@
+#: desc: RECORDS input on stdin, rendered as HTML
+#: stdin: test/fixtures/records.read
+-v INPUT_FORMAT=records -v OUTPUT_FORMAT=html
+#: stdout
+<style>
+  .makefile-doc-attention { color: #dc322f; }
+  .makefile-doc-section { color: #859900; }
+  .makefile-doc-deprecated { color: #b58900; }
+  .makefile-doc-default { color: #268bd2; }
+  .makefile-doc-backticks { color: #b58900; }
+  .makefile-doc { display: inline-block; }
+</style>
+<div class="makefile-doc">
+<pre>
+------------------
+Available targets:
+------------------
+<span class="makefile-doc-section">----- Main -----</span>
+<span class="makefile-doc-default">build     </span>   Build the project
+<span class="makefile-doc-attention">a b&amp;      </span>   Two grouped targets
+<span class="makefile-doc-deprecated">t~2       </span>   The second rule of t
+
+------------------
+Variables:
+------------------
+<span class="makefile-doc-default">CC (fixed)</span>   The compiler
+
+             (in two paragraphs)
+------------------
+</pre>
+</div>

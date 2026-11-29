@@ -62,6 +62,10 @@ default platform is `host-awk`). `test_case` (in `test/test_integration.py`) is 
 the cases (one per `.test` file) and the platforms. The reference output can be updated by passing
 `--update` to pytest (instead of writing it by hand)[^1].
 
+The cases of `INPUT_FORMAT=RECORDS` read the files `test/fixtures/records.*` instead of Makefiles.
+`test_records_round_trip` checks, for each fixture and platform, that the documentation displayed
+from the `OUTPUT_FORMAT=RECORDS` output of the fixture is the documentation of the fixture.
+
 ## Unit tests
 
 awk has no unit-test framework, and `makefile-doc.awk` is meant to be run, not imported — it

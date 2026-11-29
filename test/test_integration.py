@@ -134,3 +134,20 @@ def test_case(awk: Awk, case: Case, request: pytest.FixtureRequest) -> None:
         pytest.skip(f"updated {case.path.relative_to(ROOT)}")
     # lists of lines: pytest shows a line diff with escapes and trailing blanks visible
     assert actual.splitlines(keepends=True) == case.expected.splitlines(keepends=True)
+
+
+@pytest.mark.parametrize(
+    "makefile", sorted((ROOT / "test/fixtures").glob("Makefile.*")), ids=lambda path: path.name
+)
+def test_records_round_trip(awk: Awk, makefile: Path) -> None:
+    """The docs displayed from the RECORDS output of a Makefile are the docs of the Makefile."""
+    path = makefile.relative_to(ROOT).as_posix()
+    direct = awk("-v", "COLOR=1", "-f", SCRIPT, path)
+    records = awk("-v", "OUTPUT_FORMAT=RECORDS", "-f", SCRIPT, path)
+    displayed = awk(
+        "-v", "COLOR=1", "-v", "INPUT_FORMAT=RECORDS", "-f", SCRIPT, stdin=records.stdout
+    )
+
+    assert records.returncode == 0
+    assert displayed.returncode == direct.returncode
+    assert displayed.stdout.splitlines(keepends=True) == direct.stdout.splitlines(keepends=True)
