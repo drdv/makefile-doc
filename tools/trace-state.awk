@@ -40,9 +40,8 @@
 #
 #   ... ============ -> <KIND> key:[value]... flags
 #
-# where KIND is the kind of the line (k_i). Only the observations of the structure are shown (not
-# those added by parser_observe, e.g., the tag and the text of a doc line); none for a neutral line,
-# and only <recipe> for a recipe line.
+# Only the non-empty observations set by parser_structure are shown (flags are shown only when they
+# are on). Nothing is shown for a neutral or a recipe line.
 
 BEGIN {
   TRACE_PENDING = 0 # a line is waiting to be printed (at the next line, or at the end)
@@ -54,8 +53,7 @@ BEGIN {
   }
 
   # ------------------------------------------------------------------------------------------------
-  # the observations defined in parser_structure
-  # in addition parser_observe defines: "first_char" "inline" "inline_doc" "text" "tag" "prefix"
+  # the observations set by parser_structure
   # ------------------------------------------------------------------------------------------------
   TRACE_STRUCTURE_COUNT = split("line_kind anchor_kind anchor_name comment override " \
                                 "operator value double grouped", TRACE_STRUCTURE_FIELDS, " ")

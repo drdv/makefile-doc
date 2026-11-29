@@ -55,7 +55,7 @@ test:
 		$(TEST_DIR)/test_spec.py \
 		--platform '$(PLATFORM)' --engine $(ENGINE) $(PYTEST_FLAGS)
 
-## Lint the awk code (`gawk --lint`) and the Python code (ruff, mypy)
+## Lint the awk code (`gawk --lint`) and the Python code
 .PHONY: lint
 lint:
 	@$(PYTEST) $(TEST_DIR)/test_lint.py $(PYTEST_FLAGS)
@@ -107,7 +107,7 @@ clean:
 	@rm -rf $(COVER_DIR) $(OUT_DIR)/demo .ruff_cache .mypy_cache .pytest_cache
 	@find $(TEST_DIR) -type d -name __pycache__ -prune -exec rm -rf {} +
 
-## Remove the binaries of the host platforms (built again when needed)
+## Remove the binaries of the host platforms
 .PHONY: clean-bin
 clean-bin:
 	@rm -rf $(TEST_DIR)/bin
