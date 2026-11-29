@@ -27,3 +27,12 @@ should be loaded before the script:
 ```sh
 awk -f tools/trace-state.awk -f makefile-doc.awk Makefile
 ```
+
+## Comparing the parser with GNU Make
+
+`tools/fuzz-spec.py` generates random lines, and prints those on which the observations of the
+parser (`tools/observe.awk`) differ from how GNU Make reads them (`test/make_trace.py`):
+
+```sh
+uv run python tools/fuzz-spec.py -n 10000
+```
