@@ -1,0 +1,215 @@
+--- a/src/read.c
++++ b/src/read.c
+@@ -163,6 +163,38 @@
+ static char *find_char_unquote (char *string, int stop);
+ static char *unescape_char (char *string, int c);
+ 
++/* Trace of how each line is read, in the format of test/parser.spec of makefile-doc.  */
++static char *trace_comment = NULL;  /* the comment of the line, or NULL */
++
++static void
++trace (const char *line_kind, const char *anchor_kind, const char *name, size_t len)
++{
++  printf ("line_kind:   %s\n", line_kind);
++  if (anchor_kind)
++    {
++      printf ("anchor_kind: %s\n", anchor_kind);
++      printf ("anchor_name: [%.*s]\n", (int) len, name);
++    }
++  if (trace_comment)
++    printf ("comment:     [%s]\n", trace_comment);
++  printf ("\n");
++  fflush (stdout);
++}
++
++/* Trace a rule or a target-specific assignment, whose targets are the text of LINE
++   before END.  */
++static void
++trace_targets (const char *line_kind, const char *line, const char *end)
++{
++  if (!end) /* the separator came from an expansion */
++    end = line + strlen (line);
++  while (line < end && ISSPACE (*line))
++    ++line;
++  while (end > line && ISSPACE (end[-1]))
++    --end;
++  trace (line_kind, "target", line, end - line);
++}
++
+ 
+ /* Compare a word, both length and contents.
+    P must point to the word to be tested, and WLEN must be the length.  */
+@@ -662,8 +694,13 @@
+             }
+         }
+       /* If this line is empty, skip it.  */
++      free (trace_comment);
++      trace_comment = NULL;
+       if (line[0] == '\0')
+-        continue;
++        {
++          trace ("neutral", NULL, NULL, 0);
++          continue;
++        }
+ 
+       linelen = strlen (line);
+ 
+@@ -730,6 +767,17 @@
+           struct variable *v;
+           enum variable_origin origin = vmod.override_v ? o_override : o_file;
+ 
++          if (vmod.undefine_v)
++            trace ("other", NULL, NULL, 0);
++          else
++            {
++              struct variable tv;
++              if (parse_variable_definition (p, &tv))
++                trace ("assignment", "variable", tv.name, tv.length);
++              else /* define V */
++                trace ("assignment", "variable", p, end_of_token (p) - p);
++            }
++
+           /* If we're ignoring then we're done now.  */
+           if (ignoring)
+             {
+@@ -764,7 +812,10 @@
+ 
+       /* If this line is completely empty, ignore it.  */
+       if (*p == '\0')
+-        continue;
++        {
++          trace ("neutral", NULL, NULL, 0);
++          continue;
++        }
+ 
+       p2 = end_of_token (p);
+       wlen = p2 - p;
+@@ -785,6 +836,7 @@
+         int i = conditional_line (p, wlen, fstart);
+         if (i != -2)
+           {
++            trace ("neutral", NULL, NULL, 0);
+             if (i == -1)
+               O (fatal, fstart, _("invalid syntax in conditional"));
+ 
+@@ -803,6 +855,8 @@
+         {
+           int exporting = *p == 'u' ? 0 : 1;
+ 
++          trace ("other", NULL, NULL, 0);
++
+           /* Export/unexport ends the previous rule.  */
+           record_waiting_files ();
+ 
+@@ -840,6 +894,8 @@
+           char *vpat;
+           size_t l;
+ 
++          trace ("other", NULL, NULL, 0);
++
+           /* vpath ends the previous rule.  */
+           record_waiting_files ();
+ 
+@@ -873,6 +929,8 @@
+              exist.  "sinclude" is an alias for this from SGI.  */
+           int noerror = (p[0] != 'i');
+ 
++          trace ("other", NULL, NULL, 0);
++
+           /* Include ends the previous rule.  */
+           record_waiting_files ();
+ 
+@@ -927,6 +985,8 @@
+           struct nameseq *files;
+           int noerror = (p[0] == '-');
+ 
++          trace ("other", NULL, NULL, 0);
++
+           /* Load ends the previous rule.  */
+           record_waiting_files ();
+ 
+@@ -1011,6 +1071,7 @@
+         size_t plen = 0;
+         char *colonp;
+         const char *end, *beg; /* Helpers for whitespace stripping. */
++        const char *targets_end = NULL; /* the end of the targets in line */
+ 
+         /* Record the previous rule.  */
+ 
+@@ -1020,8 +1081,11 @@
+         /* Search the line for an unquoted ; that is not after an
+            unquoted #.  */
+         cmdleft = find_map_unquote (line, MAP_SEMI|MAP_COMMENT|MAP_VARIABLE);
++        free (trace_comment);
++        trace_comment = NULL;
+         if (cmdleft != 0 && *cmdleft == '#')
+           {
++            trace_comment = xstrdup (cmdleft);
+             /* We found a comment before a semicolon.  */
+             *cmdleft = '\0';
+             cmdleft = 0;
+@@ -1047,6 +1111,7 @@
+               O (fatal, fstart, _("missing rule before recipe"));
+             /* This line contained something but turned out to be nothing
+                but whitespace (a comment?).  */
++            trace ("neutral", NULL, NULL, 0);
+             continue;
+ 
+           case w_colon:
+@@ -1055,6 +1120,7 @@
+           case w_ampdcolon:
+             /* We accept and ignore rules without targets for
+                compatibility with SunOS 4 make.  */
++            trace ("other", NULL, NULL, 0);
+             no_targets = 1;
+             continue;
+ 
+@@ -1117,6 +1183,8 @@
+                 if (colonp > p2 && colonp[-1] == '&')
+                   --colonp;
+ 
++                /* the separator is the last word read */
++                targets_end = lb_next - wlen;
+                 break;
+               }
+ 
+@@ -1179,6 +1247,7 @@
+           {
+             /* We accept and ignore rules without targets for
+                compatibility with SunOS 4 make.  */
++            trace ("other", NULL, NULL, 0);
+             no_targets = 1;
+             continue;
+           }
+@@ -1217,6 +1286,7 @@
+                                         semip, strlen (semip)+1);
+                 p2 = variable_buffer + l;
+               }
++            trace_targets ("assignment", line, targets_end);
+             record_target_var (filenames, p2,
+                                vmod.override_v ? o_override : o_file,
+                                &vmod, fstart);
+@@ -1224,6 +1294,8 @@
+             continue;
+           }
+ 
++        trace_targets ("rule", line, targets_end);
++
+         /* This is a normal target, _not_ a target-specific variable.
+            Unquote any = in the dependency list.  */
+         find_char_unquote (lb_next, '=');
+@@ -1371,8 +1443,12 @@
+   comment = find_map_unquote (line, MAP_COMMENT|MAP_VARIABLE);
+ 
+   if (comment != 0)
+-    /* Cut off the line at the #.  */
+-    *comment = '\0';
++    {
++      free (trace_comment);
++      trace_comment = xstrdup (comment);
++      /* Cut off the line at the #.  */
++      *comment = '\0';
++    }
+ }
+ 
+ /* Execute a 'undefine' directive.

@@ -1,6 +1,10 @@
 # The lexical layer of the parser (misc/docs/parser-model.tex): example lines, with what the
-# model predicts for each. Every prediction is checked against GNU Make 4.4 (what its
-# database, `make -p`, gets from the line).
+# model predicts for each.
+#
+# test/test_spec.py checks line_kind, anchor_kind, anchor_name and comment against GNU Make
+# 4.4.1, patched to print how it reads each line (see test/containers/make.Containerfile).
+# GNU Make has no special rules: for a special rule, it reads a rule whose targets are the
+# special targets, so only line_kind (as rule) and comment are checked.
 #
 # Format: blocks of `key: value` lines, separated by blank lines; a line that starts with #
 # is a comment. A value in brackets keeps its spaces (the first [ and the last ] of the line
@@ -8,13 +12,13 @@
 # of an example that contains one says so). Keys:
 #   id           a short name for the example
 #   line         the logical line
-#   line_kind    the kind of the line (see the model): assignment, rule, special rule,
-#                neutral, other
+#   line_kind    the kind of the line: assignment, rule, special rule, neutral, other
 #   anchor_kind  the kind of the anchor (what the line documents): target or variable
-#                (assignment and rule only)
-#   anchor_name  the name of the anchor, as written in the line
+#   anchor_name  the name of the anchor, as written in the line, e.g., $(subst :,_,a), unexpanded
 #   comment      the comment, from its # to the end of the line (absent: no comment)
+#   make         rejects: GNU Make stops with an error on the line (absent: it reads it)
 #   note         why the example matters
+# anchor_kind and anchor_name are present only for assignment and rule.
 
 id:          hash-in-reference
 line:        [V := $(shell echo x#y) # c]
@@ -352,6 +356,7 @@ note:        a directive (no operator)
 id:          two-words-before-operator
 line:        [a b = 1]
 line_kind:   other
+make:        rejects
 note:        not an assignment (GNU Make rejects the line: missing separator)
 
 id:          two-words-before-operator-then-colon
