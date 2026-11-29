@@ -29,7 +29,7 @@ PYTEST_FLAGS :=
 # The awk that runs `help`
 AWK := awk
 
-## {ansi, html, latex}
+## {ansi, html, latex, records}
 OUTPUT_FORMAT :=
 PALETTE :=
 
