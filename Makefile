@@ -148,3 +148,37 @@ $(DEMO_SVGS): %.svg: %.pdf
 
 $(DEMO_PNGS): %.png: %.pdf
 	@magick -density $(DEMO_DPI) $< -quality 90 $@
+
+# --------------------------------------------------------------------------
+## Compare the speed of makefile-doc.awk with its version at BENCH_REF
+# --------------------------------------------------------------------------
+## Copies of the fixtures in the input of `bench` and `bench-awks`
+BENCH_COPIES := 20
+
+## Fixtures left out of that input (`BENCH_SKIP=` keeps them all)
+BENCH_SKIP := Makefile.long-lines
+
+BENCH_DIR = $(OUT_DIR)/bench
+BENCH_FIXTURES = $(filter-out $(addprefix $(TEST_DIR)/fixtures/,$(BENCH_SKIP)), \
+                              $(wildcard $(TEST_DIR)/fixtures/Makefile.*))
+
+.PHONY: bench-input
+bench-input:
+	@rm -rf $(BENCH_DIR) && mkdir -p $(BENCH_DIR)
+	@for i in $$(seq $(BENCH_COPIES)); do cat $(BENCH_FIXTURES); done > $(BENCH_DIR)/input.mk
+
+.PHONY: bench
+bench: BENCH_AWK = $(AWK) -v COLOR=0 -v WARN=0
+bench: BENCH_REFS = $(shell git tag --list 'v*' --sort=version:refname | tail -n 10)
+bench: bench-input
+	@$(foreach r,$(BENCH_REFS),git show $r:$(MAKEFILE_DOC) > $(BENCH_DIR)/$r.awk &&) true
+	@hyperfine --warmup 2 $(foreach r,$(BENCH_REFS),\
+		-n $r '$(BENCH_AWK) -f $(BENCH_DIR)/$r.awk $(BENCH_DIR)/input.mk') \
+		-n 'working tree' '$(BENCH_AWK) -f $(MAKEFILE_DOC) $(BENCH_DIR)/input.mk'
+
+.PHONY: bench-awks
+bench-awks: BENCH_AWKS := awk gawk mawk mawk2024 mawk2020 goawk bawk nawk wak
+bench-awks: bench-input
+	@PATH=$(CURDIR)/$(TEST_DIR)/bin:$$PATH \
+		hyperfine --warmup 2 $(foreach a,$(BENCH_AWKS),\
+		-n $a '$a -v COLOR=0 -v WARN=0 -f $(MAKEFILE_DOC) $(BENCH_DIR)/input.mk')
