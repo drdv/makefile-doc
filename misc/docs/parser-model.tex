@@ -261,7 +261,8 @@ question 3 comes before question 4, so both lines above are assignments.
       conditional: \kind{neutral} \\
     & & \code{define}: \kind{assignment} \\
     & & directive, \code{endef}: \kind{other} \\
-  5 & Is it a rule? & question 6 \\
+  5 & Is it a rule? & target-specific assignment: \kind{assignment} \\
+    & & otherwise: question 6 \\
   6 & Are its targets special? & \kind{special rule}, else \kind{rule} \\
   \bottomrule
 \end{tabular}
@@ -336,7 +337,8 @@ They decide questions 3 and 5 of table~\ref{tab:questions}:
         the qualifiers \code{export}, \code{override}, \code{private} (that word is the name
         of the variable);
   \item \textbf{rule} (question 5): otherwise, there is a separating colon (the text before
-        it is the name of the target).
+        it is the name of the target). With an \code{=} after it, the line is a
+        target-specific assignment.
 \end{itemize}
 The value of an assignment is the text between the operator and the comment. The examples
 are in \code{test/parser.spec}.

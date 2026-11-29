@@ -1334,7 +1334,15 @@ function parser_structure(line,
     return
   }
 
-  # question 5: a rule, and question 6: its targets are special
+  # question 5: a rule, and question 6: its targets are special. A target-specific assignment is
+  # a rule line too, of the kind assignment whatever its targets.
+  if (scan["line_kind"] == "target-specific") {
+    for (key in scan) {
+      obs[key] = scan[key]
+    }
+    obs["line_kind"] = "assignment"
+    return
+  }
   if (scan["line_kind"] == "rule") {
     if (parser_all_special(scan["anchor_name"])) {
       obs["line_kind"] = "special rule"
@@ -1382,15 +1390,17 @@ function parser_define_name(line,
 #
 # The searches give a definitive answer to question 3. Searching for an assignment, however, also
 # involves detecting a colon (e.g., :=, ::=), so the search gives in addition a guess for the
-# answer to question 5. This guess can fail only if the line starts with a keyword (question 4).
-# For example:
+# answer to question 5: a rule, or a target-specific assignment. This guess can fail only if the
+# line starts with a keyword (question 4). For example:
 #
 #   vpath %.c src:include
+#   define t: V := 1
 #
-# is a directive, not a rule. So the guess is used only if question 4 says no [note: tab:questions].
+# are a directive and the define of t. So the guess is used only if question 4 says no
+# [note: tab:questions].
 #
 # The searches run on the masked line, and the fields are cut from line. scan has the fields of
-# obs that they find, and scan["line_kind"] is assignment, rule or "".
+# obs that they find, and scan["line_kind"] is assignment, rule, target-specific or "".
 function parser_scan(line,
                      scan, #fill
                      masked, first, op_end, rest, k, colon) { #locals
@@ -1494,7 +1504,7 @@ function parser_scan_rule(line, masked, colon,
   if (c == "#") {
     scan["comment"] = substr(line, hit)
   } else if (c == "=") { # a target-specific assignment: after its operator, ; hides #
-    scan["line_kind"] = "assignment"
+    scan["line_kind"] = "target-specific"
     scan["comment"] = parser_comment_after(line, masked, hit, 1)
   }
 }
