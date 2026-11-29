@@ -1,6 +1,8 @@
 #: desc: The parser state after each line of Makefile.vars-disabled-redefined
 #: trace
 test/fixtures/Makefile.vars-disabled-redefined
+#: stderr
+makefile-doc:test/fixtures/Makefile.vars-disabled-redefined:7: warning: redefined docs of variable 'V'
 #: stdout
 == test/fixtures/Makefile.vars-disabled-redefined
    1 0 0  0  1 \t | ##@ Section 1

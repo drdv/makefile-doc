@@ -2,6 +2,8 @@
 #: trace
 #: stdin: test/fixtures/Makefile.docs-precedence
 
+#: stderr
+makefile-doc:-:8: warning: redefined docs of target 't3'
 #: stdout
 == -
    1 0 0  1  0 \t | ## Top doc (takes precedence over inline docs)

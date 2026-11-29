@@ -1,6 +1,8 @@
 #: desc: The parser state after each line of Makefile.docs-precedence
 #: trace
 test/fixtures/Makefile.docs-precedence
+#: stderr
+makefile-doc:test/fixtures/Makefile.docs-precedence:8: warning: redefined docs of target 't3'
 #: stdout
 == test/fixtures/Makefile.docs-precedence
    1 0 0  1  0 \t | ## Top doc (takes precedence over inline docs)
