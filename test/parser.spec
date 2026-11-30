@@ -309,6 +309,14 @@ anchor_kind: target
 anchor_name: [t]
 note:        the first colon separates the target, :::= is the operator
 
+id:          four-colons
+line:        [V ::::= 1]
+line_kind:   assignment
+anchor_kind: target
+anchor_name: [V]
+make:        rejects
+note:        no operator has four colons: GNU Make reads the rule V:: with the assignment := 1
+
 id:          qualifiers
 line:        [export override V := 1]
 line_kind:   assignment

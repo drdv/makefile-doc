@@ -1447,13 +1447,15 @@ function parser_scan(line,
 }
 
 # Return the position of the = of the operator at position p of masked, or 0 if there is none.
+#
+# An operator has at most three colons (:::=), as in GNU Make: `V ::::= 1` has no operator.
 function parser_operator_end(masked, p,
                              q) { #locals
   if (substr(masked, p, 1) == "=") {
     return p
   }
-  q = p # the end of a run of colons
-  while (substr(masked, q + 1, 1) == ":") {
+  q = p # the end of the colons of the operator
+  while (substr(masked, q + 1, 1) == ":" && q - p < 2) {
     q++
   }
   return substr(masked, q + 1, 1) == "=" ? q + 1 : 0
