@@ -48,4 +48,8 @@ def test_spec(block: dict[str, str]) -> None:
         assert view is None, "GNU Make reads the line"
     else:
         assert view is not None, "GNU Make rejects the line"
-        assert {key: view[key] for key in keys if key in view} == expected
+        actual = {key: view[key] for key in keys if key in view}
+        if block.get("make") == "differs":
+            assert actual != expected, "GNU Make reads the line as predicted"
+        else:
+            assert actual == expected

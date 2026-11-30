@@ -17,6 +17,8 @@
 #   anchor_name  the name of the anchor, as written in the line, e.g., $(subst :,_,a), unexpanded
 #   comment      the comment, from its # to the end of the line (absent: no comment)
 #   make         rejects: GNU Make stops with an error on the line (absent: it reads it)
+#                differs: GNU Make reads the line differently, a limit of the model
+#                (see its section Limits); test/test_spec.py checks that it differs
 #   note         why the example matters
 # anchor_kind and anchor_name are present only for assignment and rule.
 
