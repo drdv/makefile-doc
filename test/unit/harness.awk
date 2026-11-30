@@ -11,7 +11,7 @@
 #
 # Test files are run by test/test_unit.py (pytest), one awk process per file:
 #
-#   awk -v UNIT_TEST=1 -v STDERR=<tmpfile> \
+#   awk -v LIBRARY=1 -v STDERR=<tmpfile> \
 #       -f test/unit/harness.awk -f makefile-doc.awk -f test/unit/test_x.awk /dev/null
 #
 # makefile-doc.awk calls init_globals() in its BEGIN block (before the tests run). Tests that

@@ -15,7 +15,7 @@ def unit_args(path: Path, stderr: Path) -> list[str]:
     """The awk arguments that run the unit test file `path` (its code writes to `stderr`)."""
     return [
         "-v",
-        "UNIT_TEST=1",
+        "LIBRARY=1",
         "-v",
         # awk processes escapes in -v values: no backslashes (Windows paths)
         f"STDERR={stderr.as_posix()}",

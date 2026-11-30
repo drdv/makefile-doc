@@ -2524,10 +2524,10 @@ INPUT_FORMAT == "RECORDS" {
 #### Flow
 # BEGIN: the initialization and the options; END: the rendering or the records (or the help).
 
-# Initialize the global variables and process the options.
+# Initialize the global variables and, unless LIBRARY is 1 (see README.md), process the options.
 BEGIN {
   init_globals()
-  if (!UNIT_TEST) {
+  if (!LIBRARY) {
     if (opt_process() > 0) {
       ABORT = 1
       exit 1
@@ -2548,7 +2548,7 @@ END {
     exit ABORT
   }
 
-  if (!UNIT_TEST) {
+  if (!LIBRARY) {
     # Without a Makefile, awk reads stdin. If stdin is empty, e.g., < /dev/null or Ctrl-D in
     # a terminal, print the help.
     if (ARGC == 1 && NR == 0) {

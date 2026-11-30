@@ -44,7 +44,7 @@ def generate_line(max_parts: int) -> str:
 def parser_views(lines: list[str]) -> list[dict[str, str]]:
     """How the parser reads each line (one awk run)."""
     proc = subprocess.run(
-        ["awk", "-v", "UNIT_TEST=1", "-f", "makefile-doc.awk", "-f", "tools/observe.awk"],
+        ["awk", "-v", "LIBRARY=1", "-f", "makefile-doc.awk", "-f", "tools/observe.awk"],
         cwd=ROOT,
         input="".join(line + "\n" for line in lines),
         capture_output=True,

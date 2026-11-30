@@ -84,7 +84,7 @@ This relies on two properties of awk:
 A unit test file runs as follows (`test/test_unit.py`):
 
 ```
-awk -v UNIT_TEST=1 -v STDERR=<file> \
+awk -v LIBRARY=1 -v STDERR=<file> \
     -f test/unit/harness.awk -f makefile-doc.awk -f test/unit/test_helpers.awk /dev/null
 ```
 
@@ -92,7 +92,7 @@ which results in the following program:
 
 ```
 # --- -v assignments: done before anything else runs ---
-UNIT_TEST = 1
+LIBRARY = 1
 STDERR    = "/path/to/file"
 
 # ===== 1. test/unit/harness.awk =====
@@ -110,7 +110,7 @@ BEGIN {                                # BEGIN #1 (initialize harness state)
 ...                                    # library functions, incl. init_globals()
 BEGIN {                                # BEGIN #2
   init_globals()                       # initialize global state
-  if (!UNIT_TEST) {
+  if (!LIBRARY) {
     if (opt_process() > 0) {           # skipped
       ABORT = 1
       exit 1
@@ -121,7 +121,7 @@ BEGIN {                                # BEGIN #2
 ...                                    # rules that parse a Makefile (never run)
 END {
   ...
-  if (!UNIT_TEST) {
+  if (!LIBRARY) {
     ...
     render_print_documentation()       # skipped
   }
@@ -139,7 +139,7 @@ BEGIN {                                # BEGIN #3
 # --- input: /dev/null ---
 ```
 
-`UNIT_TEST` is what turns `makefile-doc.awk` into a library: its `BEGIN` block only initializes the
+`LIBRARY` is what turns `makefile-doc.awk` into a library: its `BEGIN` block only initializes the
 global state (needed for the unit tests), without processing options, and the content of its `END`
 block is skipped.
 

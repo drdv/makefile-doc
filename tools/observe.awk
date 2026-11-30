@@ -2,10 +2,10 @@
 # the keys that make-trace prints (line_kind, anchor_kind, anchor_name, comment), with the
 # values in brackets.
 #
-# It is loaded after the script, with UNIT_TEST=1 so that the script neither checks the
+# It is loaded after the script, with LIBRARY=1 so that the script neither checks the
 # options nor parses or renders anything:
 #
-#   awk -v UNIT_TEST=1 -f makefile-doc.awk -f tools/observe.awk lines.txt
+#   awk -v LIBRARY=1 -f makefile-doc.awk -f tools/observe.awk lines.txt
 #
 # Each input line is a logical line (no continuation).
 
