@@ -55,8 +55,14 @@ def parser_views(lines: list[str]) -> list[dict[str, str]]:
 
 
 def agree(view: dict[str, str], make: dict[str, str]) -> bool:
-    """Whether the views agree, as in test/test_spec.py, on the comment only for an anchor."""
+    r"""Whether the views agree, as in test/test_spec.py, on the comment only for an anchor.
+
+    make-trace prints a name after GNU Make removes the backslash of \# (with the comments),
+    while the parser keeps the name as written: \# in the name of the parser is compared as #.
+    """
     view, make = dict(view), dict(make)
+    if "anchor_name" in view:
+        view["anchor_name"] = view["anchor_name"].replace("\\#", "#")
     if view["line_kind"] == "special rule":
         view["line_kind"] = "rule"
         make.pop("anchor_kind", None)
