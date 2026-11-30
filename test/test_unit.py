@@ -3,10 +3,11 @@
 from pathlib import Path
 
 import pytest
-from platforms import ROOT, SCRIPT, Awk
 from pydantic import BaseModel, ConfigDict
 from tap.line import Plan, Result
 from tap.parser import Parser
+
+from tools.platforms import ROOT, SCRIPT, Awk
 
 UNIT_FILES = sorted((ROOT / "test/unit").glob("test_*.awk"))
 

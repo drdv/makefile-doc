@@ -72,7 +72,7 @@ jobs:
         uses: astral-sh/setup-uv@v10.3.3
 
       - id: list
-        run: echo "platforms=$(uv run python test/platforms.py list --ci --json)" >> "$GITHUB_OUTPUT"
+        run: echo "platforms=$(uv run python -m tools.platforms list --ci --json)" >> "$GITHUB_OUTPUT"
 
   # the tests run on the runner; awk runs on it too (host platforms) or in a container
   tests:

@@ -6,8 +6,9 @@ from pathlib import Path
 from typing import Self
 
 import pytest
-from platforms import ROOT, SCRIPT, VERSION, Awk
 from pydantic import BaseModel, ConfigDict, model_validator
+
+from tools.platforms import ROOT, SCRIPT, VERSION, Awk
 
 # the keys of the `#:` lines (see test/README.md)
 META_KEYS = {"desc", "issue", "bug", "env", "stdin", "trace", "timeout"}

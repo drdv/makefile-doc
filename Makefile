@@ -70,7 +70,7 @@ check: lint test
 ## List the platforms in test/containers.toml
 .PHONY: platforms
 platforms:
-	@$(UV_RUN) python $(TEST_DIR)/platforms.py list
+	@$(UV_RUN) python -m tools.platforms list
 
 ##@
 ##@------ Development ------

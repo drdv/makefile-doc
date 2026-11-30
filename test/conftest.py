@@ -3,8 +3,9 @@
 from collections.abc import Iterator
 from typing import no_type_check
 
-import platforms
 import pytest
+
+from tools import platforms
 
 DEFAULT_PLATFORM = "host-awk"  # without --platform: the awk of this machine
 

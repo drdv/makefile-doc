@@ -12,10 +12,9 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "test"))
+from tools.make_trace import MAKE_TRACE, make_view, parse_blocks
 
-from make_trace import MAKE_TRACE, make_view, parse_blocks  # noqa: E402
+ROOT = Path(__file__).resolve().parent.parent
 
 # the parts of a line. There is no != (it would run its value as a shell command).
 PARTS = [

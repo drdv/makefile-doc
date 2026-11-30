@@ -5,8 +5,9 @@ spec. `make -C test/containers make-trace` builds it; without it, the tests are 
 """
 
 import pytest
-from make_trace import MAKE_TRACE, make_view, parse_blocks
-from platforms import ROOT
+
+from tools.make_trace import MAKE_TRACE, make_view, parse_blocks
+from tools.platforms import ROOT
 
 SPEC = ROOT / "test/parser.spec"
 

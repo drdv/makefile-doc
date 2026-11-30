@@ -13,9 +13,10 @@ from pathlib import Path
 from typing import NamedTuple, Self
 
 import pytest
-from platforms import ROOT, SCRIPT, Awk
 from test_integration import CASES
 from test_unit import UNIT_FILES, unit_args
+
+from tools.platforms import ROOT, SCRIPT, Awk
 
 IGNORE = [
     re.compile(p)

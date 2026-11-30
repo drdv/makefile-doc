@@ -216,7 +216,7 @@ wheels = [
 [[package]]
 name = "makefile-doc-dev"
 version = "0"
-source = { virtual = "." }
+source = { editable = "." }
 dependencies = [
     { name = "pydantic" },
 ]

@@ -8,7 +8,7 @@ import re
 import subprocess
 from pathlib import Path
 
-MAKE_TRACE = Path(__file__).resolve().parent / "bin/make-trace"
+MAKE_TRACE = Path(__file__).resolve().parent.parent / "test/bin/make-trace"
 
 # errors about lines that should follow the line, which itself is valid, so make_view does not
 # count them as a rejection:

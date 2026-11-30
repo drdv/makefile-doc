@@ -309,7 +309,7 @@ one set with `--engine` (`ENGINE=` with make), e.g., `--engine docker`. Building
 
 On every platform, awk runs with only `LC_ALL=C`, the `#: env:` variables of a case, and `PATH`
 (fixed in containers, inherited on the host machine). The tests select platforms with `--platform`
-(a name or a pattern, e.g., `host-*`). The code is in `test/platforms.py`: `Platform.run` prepares a
+(a name or a pattern, e.g., `host-*`). The code is in `tools/platforms.py`: `Platform.run` prepares a
 platform and yields an `Awk`, which the `awk` pytest fixture gives to the tests.
 
 # Architecture
