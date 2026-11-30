@@ -325,32 +325,38 @@ config:
   flowchart:
     curve: basis
     subGraphTitleMargin:
-      top: 5
+      top: 20
       bottom: 20
 ---
 flowchart TD
-    options["Options (-v)"] --> begin["<b>BEGIN</b><br/>opt_process(), fmt_init()"]
-    makefiles["Makefiles (or stdin)"] --> parsing["<b>Parsing</b><br/>parser_* (see the parser note)"]
-    begin -- "constants" --> parsing
+    options["Options (-v)"] --> begin["BEGIN"]
     begin --> settings[("Options and settings")]
 
-    settings -. "RECIPEPREFIX" .-> parsing
-    parsing --> interface[("Interface variables")]
+    subgraph input ["Input (INPUT_FORMAT)"]
+        makefiles["Makefiles (stdin)"]
+        records_in["Records (stdin)"]
+    end
 
-    subgraph end_ ["<b>END</b>: render_print_documentation()"]
-        content["<b>Content</b><br/>render_prepare()"] --> display[("DISPLAY")]
-        display --> layout["<b>Layout</b><br/>render_documentation()"]
-        layout --> formats["<b>Output formats</b><br/>fmt_*()"]
+    makefiles --> parsing["Parsing"]
+    parsing --> interface[("Interface variables")]
+    records_in --> interface
+    begin -- "constants" --> parsing
+    settings -. "RECIPEPREFIX" .-> parsing
+
+    subgraph end_ ["END"]
+        content["Content"] --> display[("DISPLAY")]
+        display --> layout["Layout"]
+        layout --> formats["Output formats"]
     end
 
     interface --> content
+    interface -- "RECORDS" --> records_out["Records"]
     settings -- "HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB" --> content
     settings -- "PADDING, OFFSET" --> layout
     settings -- "colors, OUTPUT_FORMAT" --> formats
     formats -- "ANSI" --> ansi["Terminal text"]
     formats -- "HTML" --> html["HTML fragment"]
     formats -- "LATEX" --> latex["LaTeX document"]
-    interface --> stderr["Warnings (stderr)"]
 ```
 
 Parsing reads no option except `RECIPEPREFIX`, the recipe prefix at the start. A Makefile is
