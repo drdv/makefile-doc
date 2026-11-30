@@ -182,9 +182,9 @@ take the pending doc.
                 \code{\$(OBJS): \%.o: \%.c} \\
   \kind{special rule} & a rule of a special target: \code{.PHONY: t}, \code{.DEFAULT:},
                         \ldots \\
-  \kind{assignment} & \code{V := 1} (any operator, after \code{export}, \code{override},
-                      \code{private}), \code{t: V := 1}, \code{define V} (also after
-                      the qualifiers) \\
+  \kind{assignment} & \code{V := 1} (any operator, after \code{export}, \code{unexport},
+                      \code{override}, \code{private}), \code{t: V := 1}, \code{define V}
+                      (also after the qualifiers) \\
   \kind{other} & a directive (\code{include}, \code{vpath}, \code{export V},
                  \code{unexport}, \ldots), \code{\$(info \ldots)}, anything
                  else \\
@@ -333,8 +333,8 @@ They decide questions 3 and 5 of table~\ref{tab:questions}:
 \begin{itemize}
   \item \textbf{assignment} (question 3): the operator comes before the separating colon, or
         there is no separating colon, and the text before the operator is one word after
-        the qualifiers \code{export}, \code{override}, \code{private} (that word is the name
-        of the variable);
+        the qualifiers \code{export}, \code{unexport}, \code{override}, \code{private} (that
+        word is the name of the variable);
   \item \textbf{rule} (question 5): otherwise, there is a separating colon (the text before
         it is the name of the target). With an \code{=} after it, the line is a
         target-specific assignment.

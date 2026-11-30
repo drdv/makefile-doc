@@ -187,8 +187,8 @@ function test_parser_variable_names() {
   check("override: not a qualifier when it is the name", observed("override := 1", "override"), 0)
   check("override: none", observed("V := 1", "override"), 0)
   check("override: on a define", observed("override define V", "override"), 1)
-  check("variable name: unexport is a directive, not a qualifier",
-        observed("override unexport V := 1", "line_kind"), "other")
+  check("variable name: unexport is a qualifier too",
+        observed("override unexport V := 1", "anchor_name"), "V")
 }
 
 # the inline doc of a line (parser_observe), or "<none>"

@@ -1535,10 +1535,11 @@ function parser_comment_after(line, masked, p, is_target_specific,
   return (k && substr(rest, k, 1) == "#") ? substr(line, p + k) : ""
 }
 
-# Return the position after the qualifiers export, override and private at the start of text.
+# Return the position after the qualifiers at the start of text.
 #
-# text is the left side of an assignment or a define line. The position is after the blanks
-# that follow the qualifiers, or 1 if there are none.
+# The qualifiers are export, unexport, override and private, in any order and any number, as in
+# GNU Make (parse_var_assignment). text is the left side of an assignment or a define line. The
+# position is after the blanks that follow the qualifiers, or 1 if there are none.
 #
 # Fill:
 #   qualifiers["override"]: 1 if override is among them, 0 otherwise
@@ -1547,7 +1548,7 @@ function parser_qualifiers(text,
                            len) { #locals
   split("", qualifiers)
   sub(/[ \t]+$/, "", text) # a last word followed only by blanks is not a qualifier
-  match(text, /^[ \t]*((export|override|private)[ \t]+)*/)
+  match(text, /^[ \t]*((export|unexport|override|private)[ \t]+)*/)
   len = RLENGTH
   qualifiers["override"] = (" " substr(text, 1, len)) ~ /[ \t]override[ \t]/
   return len + 1

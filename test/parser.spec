@@ -330,6 +330,13 @@ line_kind:   assignment
 anchor_kind: variable
 anchor_name: [V]
 
+id:          qualifier-unexport
+line:        [unexport V := 1]
+line_kind:   assignment
+anchor_kind: variable
+anchor_name: [V]
+note:        unexport is a qualifier too; without an operator, `unexport V` is the directive
+
 id:          export-define
 line:        [export define V]
 line_kind:   assignment
