@@ -54,7 +54,7 @@
  
        linelen = strlen (line);
  
-@@ -730,6 +767,17 @@
+@@ -730,6 +767,22 @@
            struct variable *v;
            enum variable_origin origin = vmod.override_v ? o_override : o_file;
  
@@ -65,14 +65,19 @@
 +              struct variable tv;
 +              if (parse_variable_definition (p, &tv))
 +                trace ("assignment", "variable", tv.name, tv.length);
-+              else /* define V */
-+                trace ("assignment", "variable", p, end_of_token (p) - p);
++              else /* define V: without an operator, the whole text is the name */
++                {
++                  size_t len = strlen (p);
++                  while (len > 0 && ISBLANK (p[len - 1]))
++                    --len;
++                  trace ("assignment", "variable", p, len);
++                }
 +            }
 +
            /* If we're ignoring then we're done now.  */
            if (ignoring)
              {
-@@ -764,7 +812,10 @@
+@@ -764,7 +817,10 @@
  
        /* If this line is completely empty, ignore it.  */
        if (*p == '\0')
@@ -84,7 +89,7 @@
  
        p2 = end_of_token (p);
        wlen = p2 - p;
-@@ -785,6 +836,7 @@
+@@ -785,6 +841,7 @@
          int i = conditional_line (p, wlen, fstart);
          if (i != -2)
            {
@@ -92,7 +97,7 @@
              if (i == -1)
                O (fatal, fstart, _("invalid syntax in conditional"));
  
-@@ -803,6 +855,8 @@
+@@ -803,6 +860,8 @@
          {
            int exporting = *p == 'u' ? 0 : 1;
  
@@ -101,7 +106,7 @@
            /* Export/unexport ends the previous rule.  */
            record_waiting_files ();
  
-@@ -840,6 +894,8 @@
+@@ -840,6 +899,8 @@
            char *vpat;
            size_t l;
  
@@ -110,7 +115,7 @@
            /* vpath ends the previous rule.  */
            record_waiting_files ();
  
-@@ -873,6 +929,8 @@
+@@ -873,6 +934,8 @@
               exist.  "sinclude" is an alias for this from SGI.  */
            int noerror = (p[0] != 'i');
  
@@ -119,7 +124,7 @@
            /* Include ends the previous rule.  */
            record_waiting_files ();
  
-@@ -927,6 +985,8 @@
+@@ -927,6 +990,8 @@
            struct nameseq *files;
            int noerror = (p[0] == '-');
  
@@ -128,7 +133,7 @@
            /* Load ends the previous rule.  */
            record_waiting_files ();
  
-@@ -1011,6 +1071,7 @@
+@@ -1011,6 +1076,7 @@
          size_t plen = 0;
          char *colonp;
          const char *end, *beg; /* Helpers for whitespace stripping. */
@@ -136,7 +141,7 @@
  
          /* Record the previous rule.  */
  
-@@ -1020,8 +1081,11 @@
+@@ -1020,8 +1086,11 @@
          /* Search the line for an unquoted ; that is not after an
             unquoted #.  */
          cmdleft = find_map_unquote (line, MAP_SEMI|MAP_COMMENT|MAP_VARIABLE);
@@ -148,7 +153,7 @@
              /* We found a comment before a semicolon.  */
              *cmdleft = '\0';
              cmdleft = 0;
-@@ -1047,6 +1111,7 @@
+@@ -1047,6 +1116,7 @@
                O (fatal, fstart, _("missing rule before recipe"));
              /* This line contained something but turned out to be nothing
                 but whitespace (a comment?).  */
@@ -156,7 +161,7 @@
              continue;
  
            case w_colon:
-@@ -1055,6 +1120,7 @@
+@@ -1055,6 +1125,7 @@
            case w_ampdcolon:
              /* We accept and ignore rules without targets for
                 compatibility with SunOS 4 make.  */
@@ -164,7 +169,7 @@
              no_targets = 1;
              continue;
  
-@@ -1117,6 +1183,8 @@
+@@ -1117,6 +1188,8 @@
                  if (colonp > p2 && colonp[-1] == '&')
                    --colonp;
  
@@ -173,7 +178,7 @@
                  break;
                }
  
-@@ -1179,6 +1247,7 @@
+@@ -1179,6 +1252,7 @@
            {
              /* We accept and ignore rules without targets for
                 compatibility with SunOS 4 make.  */
@@ -181,7 +186,7 @@
              no_targets = 1;
              continue;
            }
-@@ -1217,6 +1286,7 @@
+@@ -1217,6 +1291,7 @@
                                          semip, strlen (semip)+1);
                  p2 = variable_buffer + l;
                }
@@ -189,7 +194,7 @@
              record_target_var (filenames, p2,
                                 vmod.override_v ? o_override : o_file,
                                 &vmod, fstart);
-@@ -1224,6 +1294,8 @@
+@@ -1224,6 +1299,8 @@
              continue;
            }
  
@@ -198,7 +203,7 @@
          /* This is a normal target, _not_ a target-specific variable.
             Unquote any = in the dependency list.  */
          find_char_unquote (lb_next, '=');
-@@ -1371,8 +1443,12 @@
+@@ -1371,8 +1448,12 @@
    comment = find_map_unquote (line, MAP_COMMENT|MAP_VARIABLE);
  
    if (comment != 0)
