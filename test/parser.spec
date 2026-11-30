@@ -329,6 +329,22 @@ anchor_kind: variable
 anchor_name: [V]
 note:        define after export: a define, not the export directive
 
+id:          define-inline-doc
+line:        [define V ## doc]
+line_kind:   assignment
+anchor_kind: variable
+anchor_name: [V]
+comment:     [## doc]
+note:        the comment of a define line is an inline doc, as for an assignment
+
+id:          define-operator-inline-doc
+line:        [define V :=  ## doc]
+line_kind:   assignment
+anchor_kind: variable
+anchor_name: [V]
+comment:     [## doc]
+note:        the blanks before the comment are not part of the name or of the value
+
 id:          export-override-define
 line:        [export override define V :=]
 line_kind:   assignment

@@ -146,8 +146,8 @@ The remaining details:
 - The edge cases of the syntax (a doc continued with a backslash, a `##` after an inline recipe,
   an empty recipe line) follow GNU Make; see
   [misc/docs/parser-model.tex](misc/docs/parser-model.tex).
-- A multi-line variable (`define NAME` ... `endef`) is documented above its `define` line, not
-  inline.
+- A multi-line variable (`define NAME` ... `endef`) is documented above its `define` line, or
+  inline on it. Unlike on an assignment, an inline doc there does not add blanks to the value.
 - A variable set with `override` is displayed with `(fixed)` after its name: `make VAR=value`
   cannot change it.
 

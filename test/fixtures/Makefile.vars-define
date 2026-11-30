@@ -23,7 +23,7 @@ define COMMENTED # a comment
 x
 endef
 
-define INLINE ## an inline doc is not used
+define INLINE ## an inline doc
 x
 endef
 

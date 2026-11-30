@@ -324,9 +324,10 @@ positions.
   \item \textbf{after the separating colon}, the first of \code{=}, \code{;} and \code{\#}:
         \code{=} makes the line a target-specific assignment, \code{;} starts an inline
         recipe (the rest of the line is not read), \code{\#} starts the comment;
-  \item \textbf{comment}: in an assignment, from the first \code{\#} after the operator; in
-        a target-specific assignment, only if a \code{\#} comes before any \code{;} (after
-        a \code{;}, the rest is the value).
+  \item \textbf{comment}: in a \code{define} line, from the first \code{\#}; in an
+        assignment, from the first \code{\#} after the operator; in a target-specific
+        assignment, only if a \code{\#} comes before any \code{;} (after a \code{;}, the rest
+        is the value).
 \end{itemize}
 They decide questions 3 and 5 of table~\ref{tab:questions}:
 \begin{itemize}

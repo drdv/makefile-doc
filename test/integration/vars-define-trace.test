@@ -33,7 +33,8 @@ test/fixtures/Makefile.vars-define
   23 0 0  0  0 \t | x
   24 0 0  0  0 \t | endef
   25 0 0  0  0 \t |
-  26 0 0  0  0 \t | define INLINE ## an inline doc is not used
+  26 0 0  0  0 \t | define INLINE ## an inline doc
+  26 ============ => variable:[INLINE]
   27 0 0  0  0 \t | x
   28 0 0  0  0 \t | endef
   29 0 0  0  0 \t |

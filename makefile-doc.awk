@@ -1288,7 +1288,7 @@ function parser_get_doc_tag(string) {
 # See the examples in test/parser.spec.
 function parser_structure(line,
                           obs, #update
-                          scan, key, first_word, define_name, qualifiers) { #locals
+                          scan, key, first_word, define_name, parts) { #locals
   # question 1: a blank line
   if (line ~ /^[ \t]*$/) {
     obs["line_kind"] = "neutral"
@@ -1321,12 +1321,13 @@ function parser_structure(line,
     obs["line_kind"] = "neutral"
     return
   }
-  define_name = parser_define_name(line, qualifiers)
+  define_name = parser_define_name(line, parts)
   if (define_name != "") {
     obs["line_kind"] = "assignment"
     obs["anchor_kind"] = "variable"
     obs["anchor_name"] = define_name
-    obs["override"] = qualifiers["override"]
+    obs["override"] = parts["override"]
+    obs["comment"] = parts["comment"]
     return
   }
   if (first_word ~ /^(include|-include|sinclude|vpath|export|unexport|undefine)$/) {
@@ -1372,17 +1373,27 @@ function parser_all_special(names,
 
 # Return the name of the variable of a define line, e.g., V in `override define V :=`, or "".
 #
-# qualifiers["override"] is 1 if override comes before define.
+# Fill:
+#   parts["override"]: 1 if override comes before define, 0 otherwise
+#   parts["comment"]:  the comment, from its # to the end of the line ("" if none)
 function parser_define_name(line,
-                            qualifiers, #fill
-                            rest) { #locals
-  rest = substr(line, parser_qualifiers(line, qualifiers))
+                            parts, #fill
+                            rest, masked, k) { #locals
+  rest = substr(line, parser_qualifiers(line, parts))
+  parts["comment"] = ""
   if (rest !~ /^define[ \t]+[^ \t]/) {
     return ""
   }
   sub(/^define[ \t]+/, "", rest)
+  masked = parser_mask(rest)
+  k = index(masked, "#")
+  if (k) {
+    parts["comment"] = substr(rest, k)
+    rest = substr(rest, 1, k - 1)
+  }
   sub(/[ \t].*$/, "", rest)
   sub(/(:::=|::=|:=|\+=|\?=|!=|=)$/, "", rest) # an operator without a blank before it
+
   return rest
 }
 
