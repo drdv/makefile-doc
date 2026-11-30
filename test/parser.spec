@@ -479,3 +479,60 @@ line:        [endif : ]
 line_kind:   neutral
 make:        rejects
 note:        endif is a keyword: a conditional, which GNU Make rejects outside a conditional
+
+# ---------------------------------------------------------------------------------------
+# Limits: lines that GNU Make reads differently, which the model does not follow because
+# real Makefiles don't contain them. The note says how GNU Make reads the line.
+# ---------------------------------------------------------------------------------------
+
+id:          limit-define-name
+line:        [define t: V := 1]
+line_kind:   assignment
+anchor_kind: variable
+anchor_name: [t:]
+make:        differs
+note:        GNU Make: without a single word before an operator, the name is the whole text
+
+id:          limit-escaped-colon-in-variable-name
+line:        [x\:= 1]
+line_kind:   assignment
+anchor_kind: variable
+anchor_name: [x\:]
+make:        differs
+note:        GNU Make: \: is not an escape in a variable definition, so the variable is x\
+
+id:          limit-escaped-colon-before-operator
+line:        [x\: = a : b]
+line_kind:   assignment
+anchor_kind: variable
+anchor_name: [x\:]
+make:        differs
+note:        GNU Make: the : of \: ends the variable name, so a rule with the target x\: = a
+
+id:          limit-escaped-hash-in-target-specific
+line:        [t: a\#b = 1]
+line_kind:   assignment
+anchor_kind: target
+anchor_name: [t]
+make:        differs
+note:        GNU Make: the # of \# ends the variable name, so a rule with prerequisites a#b, = and 1
+
+id:          limit-target-specific-two-words
+line:        [t: a b = c]
+line_kind:   assignment
+anchor_kind: target
+anchor_name: [t]
+make:        differs
+note:        GNU Make: two words before the operator, so a rule with the prerequisites a, b, = and c
+
+id:          limit-unclosed-reference
+line:        [x $(a lib(a.o) : b]
+line_kind:   other
+make:        differs
+note:        GNU Make: the reference ends at the first ), so a rule with the target x
+
+id:          limit-dollar-escape
+line:        [t $\# : b]
+line_kind:   other
+make:        differs
+note:        GNU Make: \# is read before $, so $# is a reference, and a rule with the target t $#
