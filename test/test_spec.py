@@ -27,4 +27,5 @@ def test_spec(block: dict[str, str]) -> None:
     else:
         assert make.get("make") != "rejects", f"GNU Make rejects the line: {make['error']}"
         differs = block.get("make") == "differs"
-        assert agree(block, make) != differs, report(block["line"], block, make)
+        line = block["line"]
+        assert agree(line, block, make) != differs, report(line, block, make)

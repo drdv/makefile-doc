@@ -8,24 +8,47 @@ differ):
     echo 'x $(a lib(a.o) : b' | uv run python tools/compare.py
 """
 
+import re
 import sys
 
 from tools.views import KEYS, make_views, parser_views
 
 
-def normalized(
-    parser: dict[str, str], make: dict[str, str]
-) -> tuple[dict[str, str], dict[str, str]]:
-    r"""The views reduced to what is compared, as in test/test_spec.py.
+def same_name(line: str, name: str, make_name: str, kind: str) -> bool:
+    r"""Whether name, as the parser writes it, is make_name, as GNU Make reads it.
 
-    The key comment is compared only if one of the views has an anchor. make-trace prints a name
-    after GNU Make removes the backslash of \# (with the comments), while the parser keeps the
-    name as written: \# in the name of the parser is compared as #.
+    The parser keeps a name as written in the line. GNU Make reads its escapes: a run of
+    backslashes just before a # (or a ;, in the name of a target) is halved, and an odd run
+    makes the # or ; part of the name (an even run leaves it to start the comment or the
+    recipe). For example:
+        issue\#123:          the target issue#123
+        \\\# &:              the target \#
+        \; ::                the target ;
+        define V\;           the variable V\; (a variable keeps \;)
+        define \\## doc      the variable \ (the # after the run starts the comment)
+    So name is read in the same way before the comparison. Other backslashes stay as they are.
+    """
+    special = "#;" if kind == "target" else "#"
+    read = re.sub(rf"(\\+)([{special}])", lambda m: "\\" * (len(m[1]) // 2) + m[2], name)
+    end = line.find(name) + len(name)
+    if line[end : end + 1] == "#":  # a run at the end of the name, before the comment
+        read = re.sub(r"(\\+)$", lambda m: "\\" * (len(m[1]) // 2), read)
+    return read == make_name
+
+
+def normalized(
+    line: str, parser: dict[str, str], make: dict[str, str]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """The views of line reduced to what is compared, as in test/test_spec.py.
+
+    The key comment is compared only if one of the views has an anchor, and the names are
+    compared with same_name.
     """
     parser = {key: parser[key] for key in KEYS if key in parser}
     make = {key: make[key] for key in KEYS if key in make}
-    if "anchor_name" in parser:
-        parser["anchor_name"] = parser["anchor_name"].replace("\\#", "#")
+    if "anchor_name" in parser and "anchor_name" in make:
+        if same_name(line, parser["anchor_name"], make["anchor_name"], parser["anchor_kind"]):
+            parser["anchor_name"] = make["anchor_name"]
     if parser.get("line_kind") == "special rule":
         parser["line_kind"] = "rule"
         make.pop("anchor_kind", None)
@@ -36,9 +59,9 @@ def normalized(
     return parser, make
 
 
-def agree(parser: dict[str, str], make: dict[str, str]) -> bool:
-    """Whether the views agree on what is compared (see normalized)."""
-    parser, make = normalized(parser, make)
+def agree(line: str, parser: dict[str, str], make: dict[str, str]) -> bool:
+    """Whether the views of line agree on what is compared (see normalized)."""
+    parser, make = normalized(line, parser, make)
     return parser == make
 
 
@@ -49,8 +72,10 @@ def report(line: str, parser: dict[str, str], make: dict[str, str]) -> str:
     which the views differ, and a tab is shown as \\t.
     """
     rejected = make.get("make") == "rejects"
-    parser_cmp, make_cmp = normalized(parser, make)
-    text = f"line         [{line}]\nmasked       [{parser.get('masked', '')}]\n\n"
+    parser_cmp, make_cmp = normalized(line, parser, make)
+    rows = [f"line         [{line}]", f"masked       [{parser.get('masked', '')}]"]
+    ruler = "-" * max(len(row.replace("\t", "\\t")) for row in rows)
+    text = "\n".join([ruler, *rows, ruler]) + "\n\n"
     text += f"{'':12} {'parser':24} make\n"
     for key in KEYS:
         values = [f"[{view[key]}]" if key in view else "-" for view in (parser, make)]

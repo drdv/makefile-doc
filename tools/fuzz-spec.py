@@ -159,6 +159,11 @@ class LineGenerator:
                     pieces[k] = piece[:i] + "\\" + piece[i:]
 
 
+def without_name(view: dict[str, str]) -> dict[str, str]:
+    """view without its key anchor_name."""
+    return {key: value for key, value in view.items() if key != "anchor_name"}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-n", type=int, default=1000, help="number of lines (default: 1000)")
@@ -175,9 +180,11 @@ def main() -> None:
     ):
         if make_view.get("make") == "rejects":
             counts["rejected by make"] += 1
-        elif agree(parser_view, make_view):
+        elif agree(line, parser_view, make_view):
             counts["agree"] += 1
-        elif "$" in parser_view.get("anchor_name", ""):  # make expands it, the parser does not
+        elif "$" in parser_view.get("anchor_name", "") and agree(
+            line, without_name(parser_view), without_name(make_view)
+        ):  # only the name differs: make expands its reference, the parser does not
             counts["reference in the name"] += 1
         else:
             counts["differ"] += 1
