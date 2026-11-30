@@ -30,8 +30,16 @@ awk -f tools/trace-state.awk -f makefile-doc.awk Makefile
 
 ## Comparing the parser with GNU Make
 
-`tools/fuzz-spec.py` generates random lines, and prints those on which the observations of the
-parser (`tools/observe.awk`) differ from how GNU Make reads them (`tools/make_trace.py`):
+`tools/views.py` gives how the parser (`tools/observe.awk`) and GNU Make (`test/bin/make-trace`)
+read lines. `tools/compare.py` prints, for each line of stdin, the line, the masked line that the
+parser searches, and both views side by side, with `*` on the rows where they differ:
+
+```sh
+echo 'x $(a lib(a.o) : b' | uv run python tools/compare.py
+```
+
+`tools/fuzz-spec.py` generates random lines, and prints those on which the views differ in the same
+way:
 
 ```sh
 uv run python tools/fuzz-spec.py -n 10000

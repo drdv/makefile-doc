@@ -1,6 +1,6 @@
 # Print the observations of each input line, in the format of test/parser.spec: a block of
 # the keys that make-trace prints (line_kind, anchor_kind, anchor_name, comment), with the
-# values in brackets.
+# values in brackets, and the masked line that the searches run on (masked).
 #
 # It is loaded after the script, with LIBRARY=1 so that the script neither checks the
 # options nor parses or renders anything:
@@ -19,5 +19,6 @@
   if (OBS["comment"] != "") {
     printf("comment:     [%s]\n", OBS["comment"])
   }
+  printf("masked:      [%s]\n", parser_mask($0))
   printf("\n")
 }
