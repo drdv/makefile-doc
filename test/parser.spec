@@ -419,3 +419,30 @@ line_kind:   rule
 anchor_kind: target
 anchor_name: [.PHONY t]
 note:        an ordinary target among them: the rule is documented
+
+id:          endef-colon
+line:        [endef: ]
+line_kind:   rule
+anchor_kind: target
+anchor_name: [endef]
+note:        the first word is endef:, not a keyword: a rule with the target endef
+
+id:          endef-blank-colon
+line:        [endef : ]
+line_kind:   rule
+anchor_kind: target
+anchor_name: [endef]
+note:        outside a define, endef is not a keyword for GNU Make: a rule with the target endef
+
+id:          endif-colon
+line:        [endif: ]
+line_kind:   rule
+anchor_kind: target
+anchor_name: [endif]
+note:        the first word is endif:, not a keyword: a rule with the target endif
+
+id:          endif-blank-colon
+line:        [endif : ]
+line_kind:   neutral
+make:        rejects
+note:        endif is a keyword: a conditional, which GNU Make rejects outside a conditional

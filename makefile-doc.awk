@@ -1329,7 +1329,7 @@ function parser_structure(line,
     obs["override"] = qualifiers["override"]
     return
   }
-  if (first_word ~ /^(include|-include|sinclude|vpath|export|unexport|undefine|endef)$/) {
+  if (first_word ~ /^(include|-include|sinclude|vpath|export|unexport|undefine)$/) {
     obs["line_kind"] = "other"
     return
   }
