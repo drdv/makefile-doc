@@ -333,6 +333,7 @@ the values after the first are aligned under it (after `I`), also when they foll
 - A parameter can be given only once.
 - A `NAME` that starts with `<...>` would be read as parameters: put parameters before it, empty
   ones if needed, e.g., `<><t>:label:`.
+- Blanks before the parameters are ignored, e.g., `-v SUB='a:x; <L:0>b:y'`.
 
 See `test/integration/sub-*.test` for more examples.
 

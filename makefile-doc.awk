@@ -568,6 +568,9 @@ function opt_split_into_items(spec,
 
 # Cut item, <p1:v1,...>NAME:REST, at the first colon after the optional parameters.
 #
+# Blanks before the item are ignored, so that the parameters can follow a blank (e.g., after
+# "; "). Blanks at its end are not: they are part of REST (e.g., of a DSUB value).
+#
 # Return 0 if there is no such colon, 1 otherwise.
 #
 # Fill:
@@ -579,6 +582,7 @@ function opt_split_item_into_parts(item,
                                    colon) { #locals
   split("", parts)
   parts["params"] = ""
+  sub(/^[ \t]+/, "", item) # not strip_blanks: the blanks at the end are part of REST
   if (match(item, /^<[^>]*>/)) {
     parts["params"] = substr(item, 2, RLENGTH - 2)
     item = substr(item, RLENGTH + 1)
