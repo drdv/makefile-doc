@@ -163,6 +163,18 @@ function test_or_list() {
   check("or_list: three words", or_list("ANSI HTML LATEX"), "ANSI, HTML or LATEX")
 }
 
+function test_is_one_of(list) { #locals
+  list = "ANSI HTML  LATEX\tRECORDS" # repeated blanks and a tab
+  check("is_one_of: a word of the list", is_one_of("HTML", list), 1)
+  check("is_one_of: a word after a tab", is_one_of("RECORDS", list), 1)
+  check("is_one_of: a word not in the list", is_one_of("missing", list), 0)
+  check("is_one_of: two words of the list, separated by a space", is_one_of("ANSI HTML", list), 0)
+  check("is_one_of: two words of the list, separated by a tab",
+        is_one_of("LATEX\tRECORDS", list), 0)
+  check("is_one_of: the empty word (the list has a double space)", is_one_of("", list), 0)
+  check("is_one_of: a comparison of strings, not numbers", is_one_of("1.0", "0 1"), 0)
+}
+
 BEGIN {
   test_or_list()
   test_max_min()
@@ -176,5 +188,6 @@ BEGIN {
   test_strip_trailing_blanks()
   test_is_bool_is_hex_color()
   test_has_odd_terminal_backslashes()
+  test_is_one_of()
   done()
 }

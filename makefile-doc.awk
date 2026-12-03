@@ -244,6 +244,20 @@ function or_list(words,
   return text
 }
 
+# Return 1 if word is one of the blank-separated words of list, 0 otherwise.
+#
+# The comparison is between strings.
+function is_one_of(word, list,
+                   parts, n, k) { #locals
+  n = split(list, parts, " ")
+  for (k = 1; k <= n; k++) {
+    if ((word "") == (parts[k] "")) {
+      return 1
+    }
+  }
+  return 0
+}
+
 function is_bool(value) {
   return value ~ /^[01]$/
 }
@@ -450,13 +464,13 @@ function set_dsub_param_defaults() {
 # Every invalid option is reported. BEGIN exits when their number is not 0.
 function opt_process() {
   INPUT_FORMAT = INPUT_FORMAT == "" ? "MAKEFILE" : toupper(INPUT_FORMAT)
-  if (!index(" " INPUT_FORMATS " ", " " INPUT_FORMAT " ")) {
+  if (!is_one_of(INPUT_FORMAT, INPUT_FORMATS)) {
     opt_error("INPUT_FORMAT should be " or_list(INPUT_FORMATS))
     INPUT_FORMAT = "MAKEFILE"
   }
 
   OUTPUT_FORMAT = OUTPUT_FORMAT == "" ? "ANSI" : toupper(OUTPUT_FORMAT)
-  if (!index(" " OUTPUT_FORMATS " ", " " OUTPUT_FORMAT " ")) {
+  if (!is_one_of(OUTPUT_FORMAT, OUTPUT_FORMATS)) {
     opt_error("OUTPUT_FORMAT should be " or_list(OUTPUT_FORMATS))
     OUTPUT_FORMAT = "ANSI"
   }
@@ -2490,7 +2504,7 @@ function records_read_anchor(block,
   if (name == "") {
     records_error("name is missing or empty")
   }
-  if (!index(" ## ##! ##% ", " " array_get(values, "tag") " ")) {
+  if (!is_one_of(array_get(values, "tag"), "## ##! ##%")) {
     records_error("tag should be ##, ##! or ##%")
   }
   if (grouped != "" && !is_bool(grouped)) {
