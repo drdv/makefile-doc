@@ -25,7 +25,7 @@ function test_process_options_errors() {
   init_globals()
   clear_options()
   INPUT_FORMAT = "json"
-  OUTPUT_FORMAT = "pdf"
+  OUTPUT_FORMAT = "html latex" # two valid words (#205)
   HIDE_VARS = 2
   PADDING = "ab"
   OFFSET = -1
