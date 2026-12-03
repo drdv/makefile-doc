@@ -154,6 +154,10 @@ function test_opt_split_item_into_parts(parts, r) { #locals
   check("opt_split_item_into_parts: no colon", r, 0)
   r = opt_split_item_into_parts("<L:0>t", parts)
   check("opt_split_item_into_parts: a colon in the params only", r, 0)
+  r = opt_split_item_into_parts(" \t<L:0>t:v  ", parts)
+  check("opt_split_item_into_parts: blanks before the params are ignored",
+        parts["params"] " " parts["name"], "L:0 t")
+  check("opt_split_item_into_parts: blanks at the end are part of the rest", parts["rest"], "v  ")
 }
 
 function test_opt_add_sub() {
@@ -271,6 +275,24 @@ function test_process_substitutions_name_with_angle_brackets() {
         OPTION_ERRORS, 0)
 }
 
+function test_process_substitutions_blanks_before_params() {
+  init_globals()
+  opt_process_sub("a:x; <L:0>b:p q")
+  check("opt_process_sub: params after a blank",
+        SUB_PARAM["b", "L"] " " SUB_VALUES["b"], "0 p q")
+
+  init_globals()
+  opt_process_dsub("doc:DOC; <A:1>X:[a]  ;Y:b")
+  check("opt_process_dsub: params after a blank, and the blanks at the end of the value kept",
+        DSUB_PARAM["X", "A"] " [" DSUB_VALUES["X"] "]", "1 [[a]  ]")
+  check("opt_process_dsub: params after a blank are not errors", OPTION_ERRORS, 0)
+
+  init_globals()
+  opt_process_dsub(" <b>:B")
+  check("opt_process_dsub: a NAME that starts with <...> needs params before it, after blanks too",
+        stderr_text(), "makefile-doc: error: DSUB: ' <b>:B' has an empty NAME\n")
+}
+
 function test_process_substitutions_repeated() {
   init_globals()
   opt_process_sub("t:a;u:b;t:c;t:a")
@@ -344,6 +366,7 @@ BEGIN {
   test_process_substitutions_spaces_in_name()
   test_process_substitutions_dsub()
   test_process_substitutions_name_with_angle_brackets()
+  test_process_substitutions_blanks_before_params()
   test_process_substitutions_repeated()
   test_opt_add_dsub()
   test_process_substitutions_dsub_params()
