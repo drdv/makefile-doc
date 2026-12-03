@@ -402,10 +402,10 @@ engines handle any Unicode text that the monospace font has (Latin Modern Mono b
 The ANSI colors are mapped to the
 [Solarized](https://github.com/altercation/solarized?tab=readme-ov-file#the-values) palette of the
 16 ANSI colors by default, and `PALETTE` changes this mapping. Its format is `KEY:HEX_COLOR[,...]`,
-where `KEY` is an ANSI color parameter, `FG` or `BG`, and the hex color is written without `#`. `FG`
-and `BG` set the foreground and the background; without them, the uncolored text and the background
-follow the page in the HTML output, and are black on white in the LaTeX output. Colors that are not
-listed keep their default. For example, to use the
+where `KEY` is an ANSI color parameter, `FG` or `BG`, and the hex color is written without `#`
+(blanks around them are ignored). `FG` and `BG` set the foreground and the background; without them,
+the uncolored text and the background follow the page in the HTML output, and are black on white in
+the LaTeX output. Colors that are not listed keep their default. For example, to use the
 [Dracula](https://github.com/dracula/dracula-theme?tab=readme-ov-file#color-palette) theme:
 
 ```Makefile
