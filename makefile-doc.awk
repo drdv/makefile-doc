@@ -830,8 +830,9 @@ function opt_ansi_param(option, ansi_param) {
 # Parse PALETTE, a list KEY:HEX_COLOR[,...], into PALETTE_OVERRIDES.
 #
 # It gives the hex colors of the ANSI color codes in the HTML and LaTeX output, and of FG and
-# BG (fmt_set_hex_colors applies them). Invalid entries are reported.
-function opt_parse_palette(entries, n, k, entry, parts, key, hex_color) { #locals
+# BG (fmt_set_hex_colors applies them). The blanks around KEY and HEX_COLOR are ignored.
+# Invalid entries are reported.
+function opt_parse_palette(entries, n, k, entry, parts, n_parts, key, hex_color) { #locals
   split("", PALETTE_OVERRIDES)
   n = split(PALETTE, entries, ",")
   for (k = 1; k <= n; k++) {
@@ -839,9 +840,9 @@ function opt_parse_palette(entries, n, k, entry, parts, key, hex_color) { #local
     if (entry ~ /^[ \t]*$/) {
       continue # an empty entry, e.g., after a trailing comma
     }
-    split(entry, parts, ":")
-    key = parts[1]
-    hex_color = array_get(parts, 2) # "" if there is no colon
+    n_parts = split(entry, parts, ":")
+    key = strip_blanks(parts[1])
+    hex_color = n_parts == 2 ? strip_blanks(parts[2]) : "" # no colon, or a 2nd colon: invalid
     if (!opt_is_palette_key(key)) {
       opt_error(sprintf("PALETTE: '%s' should start with FG, BG or one of %s",
                         entry, "30-37, 40-47, 90-97, 100-107"))

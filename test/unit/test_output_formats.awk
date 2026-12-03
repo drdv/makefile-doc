@@ -151,6 +151,19 @@ function test_palette() {
   check_true("palette: unsupported parameters are not added", !(5 in HEX_COLORS))
   check("palette: an invalid entry keeps the default", HEX_COLORS[34], "268bd2")
 
+  init_globals()
+  setup_colors("HTML", " 31 : 00ff00 ,\t32:aabbcc")
+  check("palette: blanks around the key and the color are ignored",
+        HEX_COLORS[31] " " HEX_COLORS[32], "00ff00 aabbcc")
+  check("palette: blanks around the key and the color are not errors", OPTION_ERRORS, 0)
+
+  setup_colors("HTML", "34:ff0000:extra")
+  check("palette: a second colon is an error",
+        stderr_text(),
+        "makefile-doc: error: PALETTE: '34:ff0000:extra' should end with a color of 6 hex " \
+        "digits (without #)\n")
+  check("palette: an entry with a second colon keeps the default", HEX_COLORS[34], "268bd2")
+
   setup_colors("", "")
 }
 
