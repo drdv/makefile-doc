@@ -1,0 +1,5 @@
+#: desc: RECORDS input with an invalid grouped: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-grouped
+#: stderr
+makefile-doc:test/fixtures/records.error-grouped: error: block 2: grouped should be 0 or 1
+#: exit: 1

@@ -1,0 +1,5 @@
+#: desc: RECORDS input with a block without kind: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-kind
+#: stderr
+makefile-doc:test/fixtures/records.error-kind: error: block 2: kind is missing
+#: exit: 1

@@ -1,0 +1,5 @@
+#: desc: RECORDS input with an invalid override: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-override
+#: stderr
+makefile-doc:test/fixtures/records.error-override: error: block 2: override should be 0 or 1
+#: exit: 1
