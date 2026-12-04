@@ -1,0 +1,5 @@
+#: desc: RECORDS input with a blank name: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-name-blank
+#: stderr
+makefile-doc:test/fixtures/records.error-name-blank: error: block 2: name is missing or empty
+#: exit: 1

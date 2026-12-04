@@ -1,0 +1,5 @@
+#: desc: RECORDS input whose header has no files: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-files
+#: stderr
+makefile-doc:test/fixtures/records.error-files: error: block 1: files is missing or empty
+#: exit: 1

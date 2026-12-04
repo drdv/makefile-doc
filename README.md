@@ -453,7 +453,8 @@ With `OUTPUT_FORMAT=records`, the options of the display (`HIDE_VARS`, `HIDE_DEP
 `DSUB`, `PADDING`, `OFFSET` and the colors) are ignored, and the warnings are printed as usual.
 With `INPUT_FORMAT=records`, a key that is not known is ignored, and so is a block whose kind is not
 `target` or `variable`. `grouped` or `rule` on a variable, and `override` on a target, are errors.
-An invalid block is an error: nothing is printed, and the exit status is 1.
+`files` and `doc` are required (`doc` can be empty), and the blanks around a `name` are ignored. An
+invalid block is an error: nothing is printed, and the exit status is 1.
 
 The records have LF line endings: CRLF line endings are an error. Remove the CRs first, e.g., with
 `tr -d '\r'`:
@@ -462,6 +463,13 @@ The records have LF line endings: CRLF line endings are an error. Remove the CRs
 tr -d '\r' < records.txt | awk -v INPUT_FORMAT=records -f makefile-doc.awk
 awk -v INPUT_FORMAT=records -f makefile-doc.awk <(tr -d '\r' < a.txt) <(tr -d '\r' < b.txt) # bash
 ```
+
+A program that changes the records between the two runs should keep in mind:
+
+- **The order of the blocks matters.** An anchor whose docs are redefined has several blocks: it is
+  displayed at the place of its first block, with the docs of its last one.
+- **A section is in the block of the anchor below it.** Deleting or moving that block deletes or
+  moves the section, and a section is added with `section` keys in the block it goes above.
 
 ## Limitations
 

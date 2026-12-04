@@ -1,0 +1,5 @@
+#: desc: RECORDS input with a block without doc: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-doc
+#: stderr
+makefile-doc:test/fixtures/records.error-doc: error: block 2: doc is missing
+#: exit: 1
