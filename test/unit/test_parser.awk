@@ -255,6 +255,15 @@ function test_parser_grouped() {
   check("grouped: & inside a name", observed("a&b: c", "grouped"), 0)
 }
 
+# not in test/parser.spec: a GNU Make built without dynamic loading rejects every load line
+function test_parser_load() {
+  check("load: a directive", observed("load ext.so", "line_kind"), "other")
+  check("load: the : of a path does not make a rule",
+        observed("-load C:/ext/ext.dll", "line_kind"), "other")
+  check("load: with a setup function", observed("load ./ext.so(setup) ## x", "line_kind"),
+        "other")
+}
+
 function test_parser_get_doc_tag() {
   check("parser_get_doc_tag: ##", parser_get_doc_tag("##   doc"), "##")
   check("parser_get_doc_tag: ##!", parser_get_doc_tag("##!   doc"), "##!")
@@ -673,6 +682,7 @@ BEGIN {
   test_parser_inline_docs()
   test_parser_double_colon()
   test_parser_grouped()
+  test_parser_load()
   test_parser_get_doc_tag()
 
   # (state, obs) -> state, memory and record: the equations of the note
