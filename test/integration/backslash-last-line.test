@@ -1,10 +1,9 @@
-#: desc: A last line that ends with a backslash gives a warning (it cannot be joined)
+#: desc: A last line that ends with a backslash is parsed without it, as in GNU Make
 -v COLOR=0 test/fixtures/Makefile.backslash-last-line
-#: stderr
-makefile-doc:test/fixtures/Makefile.backslash-last-line:4: warning: the last line ends with a backslash
 #: stdout
 ------------------
 Available targets:
 ------------------
 t1   A target
+t2   The last line of the file ends with a backslash: it is parsed without it
 ------------------
