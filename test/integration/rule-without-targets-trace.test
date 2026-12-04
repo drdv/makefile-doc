@@ -1,0 +1,13 @@
+#: desc: The parser state after each line of Makefile.rule-without-targets
+#: trace
+test/fixtures/Makefile.rule-without-targets
+#: stdout
+== test/fixtures/Makefile.rule-without-targets
+   1 0 0  1  0 \t | ## A doc above a rule without targets, kept as above .PHONY
+   2 0 1  1  0 \t | : dep
+   3 0 1  0  0 \t | t:
+   3 ============ => target:[t]
+   4 0 1  0  0 \t |
+   5 0 1  0  0 \t | : dep
+   6 0 1  0  0 \t | \t## A recipe line of the rule without targets, not a doc
+   7 0 0  0  0 \t | V := 1

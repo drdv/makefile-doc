@@ -50,7 +50,8 @@ model, and its comments refer to the labels printed in gray in this note, e.g.,
     recipe line (which it detects from the state of the model and the first character of the
     line).}). The model reads the resulting logical lines $L_1, L_2, \dots$
 \item \textbf{Files in order.} The files are read whole, one after another (for \code{make help}, in
-  the order of \code{\$(MAKEFILE\_LIST)}). A line continued at the end of a file ends there, without its backslash (as in GNU Make).
+  the order of \code{\$(MAKEFILE\_LIST)}). A line continued at the end of a file ends there, without
+  its backslash (as in GNU Make).
 \end{itemize}
 
 \section{Notation \notelabel{sec:notation}}
@@ -181,7 +182,8 @@ take the pending doc.
   \kind{rule} & \code{t: dep}, \code{t::}, \code{t1 t2 \&: dep}, \code{\%.o: \%.c},
                 \code{\$(OBJS): \%.o: \%.c} \\
   \kind{special rule} & a rule of a special target: \code{.PHONY: t}, \code{.DEFAULT:},
-                        \ldots \\
+                        \ldots, or a rule without targets, \code{: dep}, which GNU Make
+                        ignores with its recipe lines \\
   \kind{assignment} & \code{V := 1} (any operator, after \code{export}, \code{unexport},
                       \code{override}, \code{private}), \code{t: V := 1}, \code{define V}
                       (also after the qualifiers) \\

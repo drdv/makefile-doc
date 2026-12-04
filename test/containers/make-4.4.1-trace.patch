@@ -165,7 +165,7 @@
            case w_ampdcolon:
              /* We accept and ignore rules without targets for
                 compatibility with SunOS 4 make.  */
-+            trace ("other", NULL, NULL, 0);
++            trace ("rule", NULL, NULL, 0);
              no_targets = 1;
              continue;
  
@@ -182,7 +182,7 @@
            {
              /* We accept and ignore rules without targets for
                 compatibility with SunOS 4 make.  */
-+            trace ("other", NULL, NULL, 0);
++            trace ("rule", NULL, NULL, 0);
              no_targets = 1;
              continue;
            }

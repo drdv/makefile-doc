@@ -1,0 +1,7 @@
+## A doc above a rule without targets, kept as above .PHONY
+: dep
+t:
+
+: dep
+	## A recipe line of the rule without targets, not a doc
+V := 1

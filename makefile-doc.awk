@@ -1370,7 +1370,10 @@ function parser_structure(line,
     return
   }
   if (scan["line_kind"] == "rule") {
-    if (parser_all_special(scan["anchor_name"])) {
+    # A rule without targets (: dep) is a special rule too. GNU Make ignores it and its recipe
+    # lines: as a special rule, it opens a rule, so that they are recipe lines, and documents
+    # nothing.
+    if (scan["anchor_name"] == "" || parser_all_special(scan["anchor_name"])) {
       obs["line_kind"] = "special rule"
     } else {
       for (key in scan) {
@@ -1520,11 +1523,13 @@ function parser_scan_rule(line, masked, colon,
     colon_end++
   }
   # grouped (&:) only when & touches the colon, as in GNU Make: a b & : c has the target &
-  grouped = substr(masked, colon - 1, 1) == "&"
+  grouped = colon > 1 && substr(masked, colon - 1, 1) == "&"
   name = substr(line, 1, colon - 1 - grouped)
   sub(/^[ \t]+/, "", name)
   sub(/[ \t]+$/, "", name)
-  if (name == "") {
+  if (name == "") { # a rule without targets, e.g., `: dep` (see question 6 of parser_structure)
+    scan["line_kind"] = "rule"
+    scan["anchor_name"] = ""
     return
   }
   scan["line_kind"] = "rule"
