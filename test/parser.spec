@@ -453,6 +453,16 @@ line:        [.PHONY .SILENT: t]
 line_kind:   special rule
 note:        all the targets are special: the line documents nothing
 
+id:          rule-without-targets
+line:        [: dep]
+line_kind:   special rule
+note:        GNU Make ignores the rule and its recipe lines: a rule that documents nothing
+
+id:          grouped-rule-without-targets
+line:        [&: dep]
+line_kind:   special rule
+note:        GNU Make ignores the rule and its recipe lines: a rule that documents nothing
+
 id:          special-and-ordinary-target
 line:        [.PHONY t: dep]
 line_kind:   rule

@@ -1,0 +1,8 @@
+#: desc: A rule without targets (: dep) opens a rule, as GNU Make ignores its recipe lines
+-v COLOR=0 test/fixtures/Makefile.rule-without-targets
+#: stdout
+------------------
+Available targets:
+------------------
+t   A doc above a rule without targets, kept as above .PHONY
+------------------
