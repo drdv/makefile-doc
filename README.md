@@ -451,9 +451,9 @@ block with the keys:
 
 With `OUTPUT_FORMAT=records`, the options of the display (`HIDE_VARS`, `HIDE_DEPRECATED`, `SUB`,
 `DSUB`, `PADDING`, `OFFSET` and the colors) are ignored, and the warnings are printed as usual.
-With `INPUT_FORMAT=records`, a key that is not known is ignored, and so is a block whose kind is
-not `target` or `variable`. An invalid block is an error: nothing is printed, and the exit status
-is 1.
+With `INPUT_FORMAT=records`, a key that is not known is ignored, and so is a block whose kind is not
+`target` or `variable`. `grouped` or `rule` on a variable, and `override` on a target, are errors.
+An invalid block is an error: nothing is printed, and the exit status is 1.
 
 The records have LF line endings: CRLF line endings are an error. Remove the CRs first, e.g., with
 `tr -d '\r'`:

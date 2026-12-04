@@ -2392,6 +2392,7 @@ function render_print_documentation(document) { #locals
 #   - A line that ends with a CR is an error: with CRLF line endings, the blank lines are not
 #     empty, so the blocks would not be separated.
 #   - A key that is not known is ignored, and so is a block whose kind is not target or variable.
+#   - Grouped or rule on a variable, and override on a target, are errors.
 #   - An invalid block is an error: makefile-doc stops without output (exit status 1).
 #   - The warnings about the Makefiles are not repeated: they were printed with the records.
 
@@ -2512,6 +2513,15 @@ function records_read_anchor(block,
   kind = values["kind"]
   if (kind != "target" && kind != "variable") {
     return # a kind of a newer version
+  }
+  if (kind == "variable" && ("grouped" in values)) {
+    records_error("grouped is only for targets")
+  }
+  if (kind == "variable" && ("rule" in values)) {
+    records_error("rule is only for targets")
+  }
+  if (kind == "target" && ("override" in values)) {
+    records_error("override is only for variables")
   }
 
   name = array_get(values, "name")
