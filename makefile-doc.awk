@@ -1349,7 +1349,7 @@ function parser_structure(line,
     obs["comment"] = parts["comment"]
     return
   }
-  if (first_word ~ /^(include|-include|sinclude|vpath|export|unexport|undefine)$/) {
+  if (first_word ~ /^(include|-include|sinclude|load|-load|vpath|export|unexport|undefine)$/) {
     obs["line_kind"] = "other"
     return
   }
