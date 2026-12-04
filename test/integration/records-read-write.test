@@ -7,5 +7,4 @@ files:Makefile.b Makefile.c
 kind:variable
 name:LD
 tag:##
-override:0
 doc:The linker

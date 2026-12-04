@@ -2374,7 +2374,7 @@ function render_print_documentation(document) { #locals
 #   grouped   1, only for grouped targets
 #   rule      N, only for the Nth documented rule of a double-colon target
 #   tag       ##, ##! or ##%
-#   override  0 or 1, only for variables
+#   override  1, only for variables set with override (0 if the key is missing)
 #   doc       one key per line of the doc, at least one
 #   section   one key per line of the section, only if there is a section
 # The options of the display (HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB, PADDING, OFFSET and the
@@ -2407,8 +2407,8 @@ function records_anchor(k,
   if (fields[3] != "") { block = block "rule:" fields[3] "\n" }
 
   block = block "tag:" ANCHORS[k, "tag"] "\n"
-  if (ANCHORS[k, "kind"] == "variable") {
-    block = block "override:" ANCHORS[k, "override"] "\n"
+  if (ANCHORS[k, "override"]) {
+    block = block "override:1\n"
   }
 
   block = block records_lines("doc", ANCHORS[k, "doc"])
