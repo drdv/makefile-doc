@@ -487,6 +487,24 @@ line_kind:   neutral
 make:        rejects
 note:        endif is a keyword: a conditional, which GNU Make rejects outside a conditional
 
+id:          endif-comment
+line:        [endif# c]
+line_kind:   neutral
+make:        rejects
+note:        comments go before keywords: endif, which GNU Make rejects outside a conditional
+
+id:          else-comment
+line:        [else# c]
+line_kind:   neutral
+make:        rejects
+note:        comments go before keywords: else, which GNU Make rejects outside a conditional
+
+id:          ifeq-without-blank
+line:        [ifeq(a,b)]
+line_kind:   other
+make:        rejects
+note:        not a keyword: ifeq must be followed by whitespace
+
 # ---------------------------------------------------------------------------------------
 # Limits: lines that GNU Make reads differently, which the model does not follow because
 # real Makefiles don't contain them. The note says how GNU Make reads the line.

@@ -1,0 +1,24 @@
+#: desc: The parser state after each line of Makefile.keyword-comment
+#: trace
+test/fixtures/Makefile.keyword-comment
+#: stdout
+== test/fixtures/Makefile.keyword-comment
+   1 0 0  1  0 \t | ## Docs above an empty conditional whose endif has a comment
+   2 0 0  1  0 \t | ifdef X
+   3 0 0  1  0 \t | endif# no blank before the comment
+   4 0 0  0  0 \t | V1 := 1
+   4 ============ => variable:[V1]
+   5 0 0  0  0 \t |
+   6 0 0  1  0 \t | ## Docs above a conditional whose else has a comment
+   7 0 0  1  0 \t | ifdef X
+   8 0 0  1  0 \t | else# no blank before the comment
+   9 0 1  0  0 \t | t1:
+   9 ============ => target:[t1]
+  10 0 1  0  0 \t | endif
+  11 0 1  0  0 \t |
+  12 0 1  0  0 \t | t2:
+  13 0 1  0  0 \t | \ttrue
+  14 0 1  0  0 \t | ifdef X
+  15 0 1  0  0 \t | endif# the rule t2 is still open
+  16 0 1  0  0 \t | \t## A recipe line of t2, not a doc
+  17 0 0  0  0 \t | V2 := 1

@@ -1,0 +1,17 @@
+## Docs above an empty conditional whose endif has a comment
+ifdef X
+endif# no blank before the comment
+V1 := 1
+
+## Docs above a conditional whose else has a comment
+ifdef X
+else# no blank before the comment
+t1:
+endif
+
+t2:
+	true
+ifdef X
+endif# the rule t2 is still open
+	## A recipe line of t2, not a doc
+V2 := 1

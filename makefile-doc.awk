@@ -1335,7 +1335,11 @@ function parser_structure(line,
   # question 4: a keyword (define also after the qualifiers, e.g., `export define V`)
   first_word = line
   sub(/^[ \t]+/, "", first_word)
-  sub(/[ \t(].*$/, "", first_word)
+
+  # The first word ends at a blank or at a #, as in GNU Make, which removes comments before it
+  # looks for keywords: endif#x is the keyword endif. It does not end at a (: GNU Make requires a
+  # blank after a keyword, so ifeq(a,b) is not a conditional (GNU Make rejects the line).
+  sub(/[ \t#].*$/, "", first_word)
   if (first_word ~ /^(ifeq|ifneq|ifdef|ifndef|else|endif)$/) {
     obs["line_kind"] = "neutral"
     return

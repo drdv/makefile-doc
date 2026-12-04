@@ -1,0 +1,13 @@
+#: desc: A keyword followed by a comment without a blank (endif#c) is a keyword, as in GNU Make
+-v COLOR=0 test/fixtures/Makefile.keyword-comment
+#: stdout
+------------------
+Available targets:
+------------------
+t1   Docs above a conditional whose else has a comment
+
+------------------
+Variables:
+------------------
+V1   Docs above an empty conditional whose endif has a comment
+------------------
