@@ -1,4 +1,5 @@
 #: desc: RECORDS input with CRLF line endings: an error, and no output
+#: skip-windows: gawk reads in text mode there, which turns CRLF into LF
 -v INPUT_FORMAT=records test/fixtures/records.error-crlf
 #: stderr
 makefile-doc:test/fixtures/records.error-crlf: error: block 1: CRLF line endings are not supported (remove the CRs, e.g., with tr -d '\r')

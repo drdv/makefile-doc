@@ -456,8 +456,8 @@ With `INPUT_FORMAT=records`, a key that is not known is ignored, and so is a blo
 `files` and `doc` are required (`doc` can be empty), and the blanks around a `name` are ignored. An
 invalid block is an error: nothing is printed, and the exit status is 1.
 
-The records have LF line endings: CRLF line endings are an error. Remove the CRs first, e.g., with
-`tr -d '\r'`:
+The records have LF line endings: CRLF line endings are an error, unless awk turns them into LF
+when it reads, as gawk does on Windows. Remove the CRs first, e.g., with `tr -d '\r'`:
 
 ```sh
 tr -d '\r' < records.txt | awk -v INPUT_FORMAT=records -f makefile-doc.awk
