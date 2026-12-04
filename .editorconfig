@@ -36,3 +36,7 @@ trim_trailing_whitespace = false
 # CRLF line endings are the point of this fixture
 [test/fixtures/Makefile.crlf]
 end_of_line = crlf
+
+# CRLF line endings are the point of this fixture
+[test/fixtures/records.error-crlf]
+end_of_line = crlf
