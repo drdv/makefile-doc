@@ -386,6 +386,11 @@ line:        [export V]
 line_kind:   other
 note:        a directive (no operator)
 
+id:          load-with-colon
+line:        [-load C:/ext/ext.dll]
+line_kind:   other
+note:        a directive: the : of the path does not make a rule
+
 id:          two-words-before-operator
 line:        [a b = 1]
 line_kind:   other
