@@ -2,6 +2,7 @@
 
 import shlex
 import subprocess
+import sys
 from pathlib import Path
 from typing import Self
 
@@ -11,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from tools.platforms import ROOT, SCRIPT, VERSION, Awk
 
 # the keys of the `#:` lines (see test/README.md)
-META_KEYS = {"desc", "issue", "bug", "env", "stdin", "trace", "timeout"}
+META_KEYS = {"desc", "issue", "bug", "env", "stdin", "trace", "timeout", "skip-windows"}
 
 # loaded before the script by the cases with `#: trace`
 TRACER = "tools/trace-state.awk"
@@ -36,6 +37,8 @@ class Case(BaseModel):
             raise ValueError(f"{self.path.name}: needs a non-empty `#: desc:` line")
         if "timeout" in self.meta and not self.meta["timeout"][0].isdigit():
             raise ValueError(f"{self.path.name}: `#: timeout:` should be a number of seconds")
+        if "skip-windows" in self.meta and not self.meta["skip-windows"][0]:
+            raise ValueError(f"{self.path.name}: `#: skip-windows:` needs a reason")
         return self
 
     @classmethod
@@ -120,6 +123,8 @@ def params() -> list[pytest.ParameterSet]:
 
 @pytest.mark.parametrize("case", params())
 def test_case(awk: Awk, case: Case, request: pytest.FixtureRequest) -> None:
+    if sys.platform == "win32" and "skip-windows" in case.meta:
+        pytest.skip(case.meta["skip-windows"][0])
     if awk.ansi_args and not all(arg.isascii() for arg in case.args):
         pytest.skip("awk gets its arguments in the ANSI code page, not in UTF-8")
     program = ("-f", TRACER, "-f", SCRIPT) if case.trace else ("-f", SCRIPT)
