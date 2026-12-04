@@ -455,6 +455,14 @@ With `INPUT_FORMAT=records`, a key that is not known is ignored, and so is a blo
 not `target` or `variable`. An invalid block is an error: nothing is printed, and the exit status
 is 1.
 
+The records have LF line endings: CRLF line endings are an error. Remove the CRs first, e.g., with
+`tr -d '\r'`:
+
+```sh
+tr -d '\r' < records.txt | awk -v INPUT_FORMAT=records -f makefile-doc.awk
+awk -v INPUT_FORMAT=records -f makefile-doc.awk <(tr -d '\r' < a.txt) <(tr -d '\r' < b.txt) # bash
+```
+
 ## Limitations
 
 makefile-doc reads the Makefiles line by line, following the syntax of GNU Make (see

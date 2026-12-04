@@ -2363,12 +2363,17 @@ function render_print_documentation(document) { #locals
 }
 
 #### Records
-# OUTPUT_FORMAT=RECORDS prints the interface (see init_globals) as blocks separated by a blank
-# line, with one KEY:VALUE per line: the value is the rest of the line after the first colon.
+# OUTPUT_FORMAT=RECORDS prints the interface (see init_globals) as text, and INPUT_FORMAT=RECORDS
+# reads that text instead of Makefiles.
+#
+# Format: blocks separated by a blank line, with one KEY:VALUE per line (the value is the rest of
+# the line after the first colon).
+#
 # The first block is the header:
-#   format:makefile-doc RECORDS_VERSION
-#   files:FILES_PROCESSED
-# Each record of ANCHORS follows, in order, as a block with the keys:
+#   format    makefile-doc RECORDS_VERSION
+#   files     FILES_PROCESSED
+#
+# Each record of ANCHORS follows, in order, as a block:
 #   kind      target or variable
 #   name      the name, without the fields of parser_form_target_name
 #   grouped   1, only for grouped targets
@@ -2377,15 +2382,18 @@ function render_print_documentation(document) { #locals
 #   override  1, only for variables set with override (0 if the key is missing)
 #   doc       one key per line of the doc, at least one
 #   section   one key per line of the section, only if there is a section
-# The options of the display (HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB, PADDING, OFFSET and the
-# colors) are ignored: the records hold every anchor, as parsed.
 #
-# INPUT_FORMAT=RECORDS reads such blocks instead of Makefiles, and fills the interface with them.
-# Each file starts with a header. RS is "" (the paragraph mode of POSIX awk): a record of awk is
-# then a block of lines, and blank lines separate the records. A key that is not known is ignored,
-# and so is a block whose kind is not target or variable. An invalid block is an error, and
-# makefile-doc stops without output (exit status 1). The warnings about the Makefiles are not
-# repeated: they were printed when the records were.
+# Writing: the options of the display (HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB, PADDING, OFFSET and
+# the colors) are ignored, so the records hold every anchor, as parsed.
+#
+# Reading:
+#   - Each file starts with a header.
+#   - RS is "" (the paragraph mode of POSIX awk), so a record of awk is a block.
+#   - A line that ends with a CR is an error: with CRLF line endings, the blank lines are not
+#     empty, so the blocks would not be separated.
+#   - A key that is not known is ignored, and so is a block whose kind is not target or variable.
+#   - An invalid block is an error: makefile-doc stops without output (exit status 1).
+#   - The warnings about the Makefiles are not repeated: they were printed with the records.
 
 # Print the interface in the RECORDS format.
 function records_print(k) { #locals
@@ -2455,6 +2463,9 @@ function records_split(block,
   split("", values)
   n = split(block, lines, "\n")
   for (k = 1; k <= n; k++) {
+    if (lines[k] ~ /\r$/) {
+      records_error("CRLF line endings are not supported (remove the CRs, e.g., with tr -d '\\r')")
+    }
     if (lines[k] == "") {
       continue # the final newline, which BusyBox awk keeps in the last block
     }

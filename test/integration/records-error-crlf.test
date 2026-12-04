@@ -1,0 +1,5 @@
+#: desc: RECORDS input with CRLF line endings: an error, and no output
+-v INPUT_FORMAT=records test/fixtures/records.error-crlf
+#: stderr
+makefile-doc:test/fixtures/records.error-crlf: error: block 1: CRLF line endings are not supported (remove the CRs, e.g., with tr -d '\r')
+#: exit: 1
