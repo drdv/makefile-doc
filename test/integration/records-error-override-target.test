@@ -1,0 +1,5 @@
+#: desc: RECORDS input with a target with override: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-override-target
+#: stderr
+makefile-doc:test/fixtures/records.error-override-target: error: block 2: override is only for variables
+#: exit: 1

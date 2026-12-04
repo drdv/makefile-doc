@@ -1,0 +1,5 @@
+#: desc: RECORDS input with a variable with rule: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-rule-variable
+#: stderr
+makefile-doc:test/fixtures/records.error-rule-variable: error: block 2: rule is only for targets
+#: exit: 1

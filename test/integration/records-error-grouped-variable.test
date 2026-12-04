@@ -1,0 +1,5 @@
+#: desc: RECORDS input with a variable with grouped: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-grouped-variable
+#: stderr
+makefile-doc:test/fixtures/records.error-grouped-variable: error: block 2: grouped is only for targets
+#: exit: 1
