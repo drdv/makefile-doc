@@ -1,0 +1,5 @@
+#: desc: RECORDS input with an invalid rule: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-rule
+#: stderr
+makefile-doc:test/fixtures/records.error-rule: error: block 2: rule should be a positive integer
+#: exit: 1

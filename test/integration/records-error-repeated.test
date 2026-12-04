@@ -1,0 +1,5 @@
+#: desc: RECORDS input with a key given twice: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-repeated
+#: stderr
+makefile-doc:test/fixtures/records.error-repeated: error: block 2: tag is given more than once
+#: exit: 1
