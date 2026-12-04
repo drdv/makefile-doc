@@ -155,7 +155,7 @@ The remaining details:
 
 - A section is one or more lines that start with `##@`; an empty `##@` line displays a blank line,
   e.g., to separate the section from the anchors around it. Every line of a multi-line section needs
-  the tag; blank lines between them are ignored.
+  the tag. Section lines with no documented anchor between them form one section.
 - The kind of a section is the kind (target or variable) of the first documented anchor after
   it. It depends only on the Makefile: hiding anchors (variables with `HIDE_VARS=1`, deprecated
   anchors with `HIDE_DEPRECATED=1`) does not change it.
