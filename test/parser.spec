@@ -423,6 +423,13 @@ anchor_kind: target
 anchor_name: [g1 g2]
 note:        the name does not include the &
 
+id:          grouped-targets-blank-before-colon
+line:        [a b & : c]
+line_kind:   rule
+anchor_kind: target
+anchor_name: [a b &]
+note:        not grouped: & must touch the colon, so & is a third target
+
 id:          order-only-prerequisites
 line:        [t: | oo]
 line_kind:   rule
