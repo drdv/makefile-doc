@@ -1,0 +1,6 @@
+format:makefile-doc 1
+
+kind:target
+name:t
+tag:##
+doc:A target

@@ -2393,6 +2393,7 @@ function render_print_documentation(document) { #locals
 #     empty, so the blocks would not be separated.
 #   - A key that is not known is ignored, and so is a block whose kind is not target or variable.
 #   - Grouped or rule on a variable, and override on a target, are errors.
+#   - Files and doc are required (doc can be empty), and the blanks around a name are ignored.
 #   - An invalid block is an error: makefile-doc stops without output (exit status 1).
 #   - The warnings about the Makefiles are not repeated: they were printed with the records.
 
@@ -2496,6 +2497,9 @@ function records_read_header(block,
   if (array_get(values, "format") != "makefile-doc " RECORDS_VERSION) {
     records_error(sprintf("the header should have format:makefile-doc %d", RECORDS_VERSION))
   }
+  if (strip_blanks(array_get(values, "files")) == "") {
+    records_error("files is missing or empty")
+  }
 
   FILES_PROCESSED = (FILES_PROCESSED == "" ? "" : FILES_PROCESSED " ") array_get(values, "files")
 }
@@ -2524,7 +2528,7 @@ function records_read_anchor(block,
     records_error("override is only for variables")
   }
 
-  name = array_get(values, "name")
+  name = strip_blanks(array_get(values, "name"))
   grouped = array_get(values, "grouped")
   rule = array_get(values, "rule")
   if (name == "") {
@@ -2532,6 +2536,9 @@ function records_read_anchor(block,
   }
   if (!is_one_of(array_get(values, "tag"), "## ##! ##%")) {
     records_error("tag should be ##, ##! or ##%")
+  }
+  if (!("doc" in values)) {
+    records_error("doc is missing")
   }
   if (grouped != "" && !is_bool(grouped)) {
     records_error("grouped should be 0 or 1")

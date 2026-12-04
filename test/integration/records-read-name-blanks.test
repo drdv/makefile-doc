@@ -1,0 +1,13 @@
+#: desc: RECORDS input: the blanks around a name are ignored, and an empty doc is valid
+-v INPUT_FORMAT=records -v COLOR=0 test/fixtures/records.read-name-blanks
+#: stdout
+------------------
+Available targets:
+------------------
+t   A target
+
+------------------
+Variables:
+------------------
+V
+------------------
