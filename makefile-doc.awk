@@ -1508,13 +1508,14 @@ function parser_scan_assignment(line, masked, p, op_end,
 # Fill scan for a rule whose separating colon (:, :: or &:) starts at position colon of masked.
 function parser_scan_rule(line, masked, colon,
                           scan, #update
-                          colon_end, name, after, rest, hit, c) { #locals
+                          colon_end, grouped, name, after, rest, hit, c) { #locals
   colon_end = colon
   while (substr(masked, colon_end + 1, 1) == ":") {
     colon_end++
   }
-  name = substr(line, 1, colon - 1)
-  sub(/[ \t]*&$/, "", name)
+  # grouped (&:) only when & touches the colon, as in GNU Make: a b & : c has the target &
+  grouped = substr(masked, colon - 1, 1) == "&"
+  name = substr(line, 1, colon - 1 - grouped)
   sub(/^[ \t]+/, "", name)
   sub(/[ \t]+$/, "", name)
   if (name == "") {
@@ -1524,7 +1525,7 @@ function parser_scan_rule(line, masked, colon,
   scan["anchor_kind"] = "target"
   scan["anchor_name"] = name
   scan["double"] = colon_end > colon
-  scan["grouped"] = substr(line, 1, colon - 1) ~ /&[ \t]*$/
+  scan["grouped"] = grouped
   after = colon_end + 1
   rest = substr(masked, after) # not inline in match(): misc/onetrue_awk_bug_20261123.awk
   hit = match(rest, /[#;=]/)

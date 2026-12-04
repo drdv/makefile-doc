@@ -246,6 +246,15 @@ function test_parser_double_colon() {
         observed("t: ; @echo \"a::b\"", "double"), 0)
 }
 
+function test_parser_grouped() {
+  check("grouped: &:", observed("a b &: c", "grouped"), 1)
+  check("grouped: & glued to the last target", observed("a b&: c", "grouped"), 1)
+  check("grouped: &::", observed("a b &:: c", "grouped"), 1)
+  check("grouped: a blank between & and : is not grouped", observed("a b & : c", "grouped"), 0)
+  check("grouped: the & of a b & : is a target", observed("a b & : c", "anchor_name"), "a b &")
+  check("grouped: & inside a name", observed("a&b: c", "grouped"), 0)
+}
+
 function test_parser_get_doc_tag() {
   check("parser_get_doc_tag: ##", parser_get_doc_tag("##   doc"), "##")
   check("parser_get_doc_tag: ##!", parser_get_doc_tag("##!   doc"), "##!")
@@ -663,6 +672,7 @@ BEGIN {
   test_parser_variable_names()
   test_parser_inline_docs()
   test_parser_double_colon()
+  test_parser_grouped()
   test_parser_get_doc_tag()
 
   # (state, obs) -> state, memory and record: the equations of the note
