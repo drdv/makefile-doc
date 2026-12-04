@@ -121,6 +121,9 @@ function trace_obj_field(line, key, value) {
 
 {
   if (TRACE_PENDING) {
+    if (FNR == 1) {
+      parser_file_end() # a line continued at the end of the previous file
+    }
     trace_print()
   }
 
@@ -137,6 +140,7 @@ function trace_obj_field(line, key, value) {
 
 END {
   if (TRACE_PENDING) {
+    parser_file_end() # a line continued at the end of the last file
     trace_print()
   }
   exit

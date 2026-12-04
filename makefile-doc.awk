@@ -1279,22 +1279,24 @@ function parser_add_anchor(kind, name, doc, tag, has_section, section, override)
   }
 }
 
-# Warn if the last line of the file ends with a backslash.
+# Parse the line pending in the joiner when the file ends with a backslash, i.e., the last
+# line is continued but there is no next line to join.
 #
-# Such a line cannot be joined, so it is not parsed. awk has no hook at the end of a file, so
-# this is called at the next file and in END. A continued recipe line is not reported, because
-# its rule ends with the file anyway.
-function parser_warn_about_continued_last_line(is_recipe) { #locals
+# As GNU Make does, the logical line ends at the end of the file, and it is parsed without its
+# last backslash: with the last line foo: \, the file has the rule foo.
+#
+# awk has no hook at the end of a file, so this is called at the first line of the next file
+# (before the reset) and in END. It does nothing when no line is pending, so calling it twice
+# is harmless (tools/trace-state.awk calls it before the script does).
+function parser_file_end() {
   if (!PARSER_JOINER["joining"]) {
     return
   }
 
-  # the test of parser_kind [note: eq:k], on the pending line
-  is_recipe = PARSER_STATE["r"] && substr(PARSER_JOINER["pending"], 1, 1) == PARSER_STATE["p"]
-  if (!is_recipe) {
-    parser_warn(PARSER_CONTEXT["file"], PARSER_JOINER["start"],
-                "the last line ends with a backslash")
-  }
+  PARSER_JOINER["joining"] = 0
+  parser_process(PARSER_JOINER["pending"], PARSER_JOINER["start"],
+                 PARSER_STATE, PARSER_MEMORY, PARSER_CONTEXT,
+                 PARSER_OBS, PARSER_DERIVED)
 }
 
 # Return the tag of a doc line (##, ##! or ##%), or "" if it does not start with one.
@@ -2020,12 +2022,12 @@ function parser_list_files(k) { #locals
 
 # Step 1, at the first line of each file.
 #
-#   - warn about a line continued at the end of the previous file
+#   - parse a line continued at the end of the previous file
 #   - empty the joiner, and reset the state and the memory [note: eq:reset]
 #
 # stdin is named -. POSIX leaves FILENAME unspecified for it, and most awks set it to -.
 FNR == 1 && INPUT_FORMAT == "MAKEFILE" {
-  parser_warn_about_continued_last_line()
+  parser_file_end()
   parser_join_init(PARSER_JOINER)
   parser_file_start(PARSER_STATE, PARSER_MEMORY)
   PARSER_CONTEXT["file"] = FILENAME == "" ? "-" : FILENAME
@@ -2609,7 +2611,7 @@ END {
     }
 
     if (INPUT_FORMAT == "MAKEFILE") {
-      parser_warn_about_continued_last_line()
+      parser_file_end()
       parser_list_files()
     }
     if (ANCHOR_COUNT == 0) { # FILES_PROCESSED is "" only for records without a header

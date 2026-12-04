@@ -50,7 +50,7 @@ model, and its comments refer to the labels printed in gray in this note, e.g.,
     recipe line (which it detects from the state of the model and the first character of the
     line).}). The model reads the resulting logical lines $L_1, L_2, \dots$
 \item \textbf{Files in order.} The files are read whole, one after another (for \code{make help}, in
-  the order of \code{\$(MAKEFILE\_LIST)}). A line continued at the end of a file is dropped.
+  the order of \code{\$(MAKEFILE\_LIST)}). A line continued at the end of a file ends there, without its backslash (as in GNU Make).
 \end{itemize}
 
 \section{Notation \notelabel{sec:notation}}
@@ -532,7 +532,7 @@ lines.
 
 Outside the model: the name of a target as displayed (blanks collapsed, \code{\&} after
 grouped targets, \code{\textasciitilde}$N$ after the $N$-th documented rule of a
-double-colon target), and the warnings (a redefined doc, a continued last line).
+double-colon target), and the warnings (a redefined doc).
 
 \section{Checks \notelabel{sec:checks}}
 
