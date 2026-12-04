@@ -2589,9 +2589,10 @@ END {
     if (INPUT_FORMAT == "MAKEFILE") {
       parser_warn_about_continued_last_line()
       parser_list_files()
-      if (ANCHOR_COUNT == 0) {
-        print_warning("", "no documented targets/variables in " FILES_PROCESSED)
-      }
+    }
+    if (ANCHOR_COUNT == 0) { # FILES_PROCESSED is "" only for records without a header
+      print_warning("", "no documented targets/variables in " \
+                        (FILES_PROCESSED != "" ? FILES_PROCESSED : "the records"))
     }
 
     if (OUTPUT_FORMAT == "RECORDS") {
