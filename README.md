@@ -445,7 +445,7 @@ block with the keys:
 | `grouped`  | `1`, only for grouped targets                                  |
 | `rule`     | `N`, only for the Nth documented rule of a double-colon target |
 | `tag`      | `##`, `##!` or `##%`                                           |
-| `override` | `0` or `1`, only for variables                                 |
+| `override` | `1`, only for variables set with `override` (`0` if missing)   |
 | `doc`      | a line of the doc (one key per line, at least one)             |
 | `section`  | a line of the section above it (one key per line, only if any) |
 

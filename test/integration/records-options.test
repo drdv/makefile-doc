@@ -40,13 +40,11 @@ doc:Install prefix (cannot be changed)
 kind:variable
 name:BUILD
 tag:##
-override:0
 doc:Build type
 
 kind:variable
 name:override
 tag:##
-override:0
 doc:A variable named override
 
 kind:variable
