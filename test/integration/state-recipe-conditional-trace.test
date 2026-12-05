@@ -1,0 +1,55 @@
+#: desc: The parser state after each line of Makefile.state-recipe-conditional
+#: trace: state
+test/fixtures/Makefile.state-recipe-conditional
+#: stdout
+== test/fixtures/Makefile.state-recipe-conditional
+   1 0 0  0  0 \t | # Conditionals between the recipe lines of a rule (GNU Make keeps the rule open across their
+   2 0 0  0  0 \t | # lines). Each block is a documented rule whose recipe has a conditional in it; a tab-indented
+   3 0 0  0  0 \t | # ## line in it is a recipe line, not a doc. In the last block, the false branch has an
+   4 0 0  0  0 \t | # assignment: GNU Make skips it (DEBUG is not defined), so the rule stays open, but
+   5 0 0  0  0 \t | # makefile-doc reads both branches, and the assignment ends the rule (see
+   6 0 0  0  0 \t | # test/make_fixtures.differences).
+   7 0 0  0  0 \t |
+   8 0 0  1  0 \t | ## Doc of rule-1
+   9 0 1  0  0 \t | rule-1:
+   9 ============ => target:[rule-1]
+  10 0 1  0  0 \t | \t@echo before
+  11 0 1  0  0 \t | ifdef DEBUG
+  12 0 1  0  0 \t | \t@echo debug
+  13 0 1  0  0 \t | else
+  14 0 1  0  0 \t | \t@echo release
+  15 0 1  0  0 \t | endif
+  16 0 1  0  0 \t | \t@echo after
+  17 0 1  0  0 \t |
+  18 0 1  1  0 \t | ## Doc of rule-2
+  19 0 1  0  0 \t | rule-2:
+  19 ============ => target:[rule-2]
+  20 0 1  0  0 \t | \t@echo before
+  21 0 1  0  0 \t | ifdef DEBUG
+  22 0 1  0  0 \t | \t## a recipe line in the true branch, not a doc
+  23 0 1  0  0 \t | else
+  24 0 1  0  0 \t | \t## a recipe line in the false branch, not a doc
+  25 0 1  0  0 \t | endif
+  26 0 1  0  0 \t | next-2:
+  27 0 1  0  0 \t |
+  28 0 1  1  0 \t | ## Doc of rule-3
+  29 0 1  0  0 \t | rule-3:
+  29 ============ => target:[rule-3]
+  30 0 1  0  0 \t | \t@echo before
+  31 0 1  0  0 \t | ifdef A
+  32 0 1  0  0 \t | ifdef B
+  33 0 1  0  0 \t | \t@echo a and b
+  34 0 1  0  0 \t | endif
+  35 0 1  0  0 \t | endif
+  36 0 1  0  0 \t | \t@echo after
+  37 0 1  0  0 \t |
+  38 0 1  1  0 \t | ## Doc of rule-4
+  39 0 1  0  0 \t | rule-4:
+  39 ============ => target:[rule-4]
+  40 0 1  0  0 \t | \t@echo before
+  41 0 1  0  0 \t | ifdef DEBUG
+  42 0 0  0  0 \t | CFLAGS := -g
+  43 0 0  0  0 \t | endif
+  44 0 0  1  0 \t | \t## a recipe line of rule-4 for GNU Make (DEBUG undefined), a doc for makefile-doc
+  45 0 1  0  0 \t | next-4:
+  45 ============ => target:[next-4]
