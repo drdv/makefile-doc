@@ -1,0 +1,12 @@
+#: desc: Conditionals between recipe lines keep the rule open: a tab-indented doc in them is a recipe line, as in GNU Make
+-v COLOR=0 test/fixtures/Makefile.state-recipe-conditional
+#: stdout
+------------------
+Available targets:
+------------------
+rule-1   Doc of rule-1
+rule-2   Doc of rule-2
+rule-3   Doc of rule-3
+rule-4   Doc of rule-4
+next-4   a recipe line of rule-4 for GNU Make (DEBUG undefined), a doc for makefile-doc
+------------------

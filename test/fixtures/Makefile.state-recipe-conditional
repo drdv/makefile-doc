@@ -1,0 +1,45 @@
+# Conditionals between the recipe lines of a rule (GNU Make keeps the rule open across their
+# lines). Each block is a documented rule whose recipe has a conditional in it; a tab-indented
+# ## line in it is a recipe line, not a doc. In the last block, the false branch has an
+# assignment: GNU Make skips it (DEBUG is not defined), so the rule stays open, but
+# makefile-doc reads both branches, and the assignment ends the rule (see
+# test/make_fixtures.differences).
+
+## Doc of rule-1
+rule-1:
+	@echo before
+ifdef DEBUG
+	@echo debug
+else
+	@echo release
+endif
+	@echo after
+
+## Doc of rule-2
+rule-2:
+	@echo before
+ifdef DEBUG
+	## a recipe line in the true branch, not a doc
+else
+	## a recipe line in the false branch, not a doc
+endif
+next-2:
+
+## Doc of rule-3
+rule-3:
+	@echo before
+ifdef A
+ifdef B
+	@echo a and b
+endif
+endif
+	@echo after
+
+## Doc of rule-4
+rule-4:
+	@echo before
+ifdef DEBUG
+CFLAGS := -g
+endif
+	## a recipe line of rule-4 for GNU Make (DEBUG undefined), a doc for makefile-doc
+next-4:

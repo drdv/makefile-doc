@@ -23,6 +23,10 @@ fixture: Makefile.recipeprefix-custom
 lines:   3-13
 reason:  its tests set RECIPEPREFIX: with a tab, GNU Make stops at line 3 (missing separator)
 
+fixture: Makefile.state-recipe-conditional
+lines:   43-45
+reason:  CFLAGS (line 42) is in a false branch: GNU Make skips it, so the rule before stays open
+
 fixture: Makefile.sub
 lines:   2
 reason:  $(TARGET) expands to nothing: GNU Make reads a rule without targets
