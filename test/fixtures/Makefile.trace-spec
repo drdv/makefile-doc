@@ -1,0 +1,27 @@
+## A doc, then a section and a banner
+##@ Section
+### Banner ###
+
+SRCS := a.c \
+        b.c # two physical lines
+
+.PHONY: build # a special rule
+build: ## an inline doc
+	cc -o $@ $^
+# a comment does not close the rule
+	@echo done
+
+: dep
+	## a recipe line of a rule without targets
+
+ifdef DEBUG # a conditional
+CFLAGS := -g
+endif
+
+t: ; echo # after the ; this is the recipe
+
+.RECIPEPREFIX = >
+u:
+> echo u
+-include missing.mk
+last: \
