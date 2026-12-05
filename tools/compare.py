@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Compare how the parser and GNU Make read lines.
 
-For each line of stdin (a logical line), print the line, the masked line that the parser
-searches, and the views of the parser and of GNU Make side by side (* marks a row where they
-differ):
+Without MAKEFILE, each line of stdin is read alone, as a Makefile of one line (as in
+test/test_make_spec.py), and printed with its masked line and the views of the parser and of
+GNU Make side by side (* marks a row where they differ).
 
-    echo 'x $(a lib(a.o) : b' | uv run python tools/compare.py
+With MAKEFILE, each Makefile is read whole (as in test/test_make_fixtures.py), and only its lines
+that differ are printed, with the state before them (rule_open, prefix); the lines that GNU Make
+does not read as Makefile lines (define body, ignored) are not compared.
+
+The exit status is 1 if a line differs, 0 otherwise. test/bin/make-trace is needed (`make -C
+test/containers make-trace` builds it).
 """
 
+import argparse
 import re
 import sys
 from pathlib import Path
@@ -146,11 +152,44 @@ def file_report(differences: list[Difference], error: str | None = None) -> str:
     return text + (f"\nmake: {error}\n" if error else "")
 
 
-def main() -> None:
-    lines = sys.stdin.read().splitlines()
-    views = zip(lines, parser_views(lines), make_views(lines), strict=True)
-    print("\n".join(report(line, parser, make) for line, parser, make in views), end="")
+EXAMPLES = """examples:
+  echo 'x $(a lib(a.o) : b' | uv run python tools/compare.py
+  uv run python tools/compare.py test/fixtures/Makefile.vars
+  uv run python tools/compare.py test/fixtures/Makefile.*
+"""
+
+
+def main() -> int:
+    cli = argparse.ArgumentParser(
+        description=__doc__,
+        epilog=EXAMPLES,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    cli.add_argument(
+        "makefiles",
+        nargs="*",
+        metavar="MAKEFILE",
+        type=Path,
+        help="a Makefile to read whole (without it, the lines of stdin are read one by one)",
+    )
+    args = cli.parse_args()
+
+    if not args.makefiles:
+        lines = sys.stdin.read().splitlines()
+        views = list(zip(lines, parser_views(lines), make_views(lines), strict=True))
+        print("\n".join(report(line, parser, make) for line, parser, make in views), end="")
+        return int(not all(agree(line, parser, make) for line, parser, make in views))
+
+    status = 0
+    for makefile in args.makefiles:
+        differences, error = file_differences(makefile)
+        if differences:
+            status = 1
+            print(f"== {makefile}\n{file_report(differences, error)}")
+        else:
+            print(f"{makefile}: no difference")
+    return status
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
