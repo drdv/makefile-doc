@@ -1,0 +1,5 @@
+﻿## The doc of the first line, after a UTF-8 BOM (GNU Make skips the BOM)
+first:
+
+## A BOM in the middle of a line is kept: [﻿]
+a-longer-target-name:

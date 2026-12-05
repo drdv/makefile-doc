@@ -1,0 +1,11 @@
+#: desc: The UTF-8 BOM is removed at the first line of each file
+-v COLOR=0 test/fixtures/Makefile.bom-anchor test/fixtures/Makefile.bom
+#: stdout
+--------------------
+Available targets:
+--------------------
+help                   The first line, after a UTF-8 BOM, is a rule with an inline doc
+build                  Build the project
+first                  The doc of the first line, after a UTF-8 BOM (GNU Make skips the BOM)
+a-longer-target-name   A BOM in the middle of a line is kept: [﻿]
+--------------------

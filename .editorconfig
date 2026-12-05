@@ -33,6 +33,10 @@ max_line_length = unset
 [test/fixtures/*]
 trim_trailing_whitespace = false
 
+# a UTF-8 BOM at the start is the point of these fixtures
+[test/fixtures/Makefile.bom*]
+charset = utf-8-bom
+
 # CRLF line endings are the point of this fixture
 [test/fixtures/Makefile.crlf]
 end_of_line = crlf

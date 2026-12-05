@@ -1,0 +1,4 @@
+﻿help: ## The first line, after a UTF-8 BOM, is a rule with an inline doc
+
+## Build the project
+build:

@@ -1,0 +1,9 @@
+#: desc: A UTF-8 BOM at the start of the first line is removed, as GNU Make does: the doc of that line is kept
+-v COLOR=0 test/fixtures/Makefile.bom
+#: stdout
+--------------------
+Available targets:
+--------------------
+first                  The doc of the first line, after a UTF-8 BOM (GNU Make skips the BOM)
+a-longer-target-name   A BOM in the middle of a line is kept: [﻿]
+--------------------

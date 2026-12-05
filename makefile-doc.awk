@@ -2032,11 +2032,13 @@ function parser_list_files(k) { #locals
 
 # Step 1, at the first line of each file.
 #
+#   - remove a UTF-8 byte order mark (BOM) at the start of the line, as GNU Make does
 #   - parse a line continued at the end of the previous file
 #   - empty the joiner, and reset the state and the memory [note: eq:reset]
 #
 # stdin is named -. POSIX leaves FILENAME unspecified for it, and most awks set it to -.
 FNR == 1 && INPUT_FORMAT == "MAKEFILE" {
+  sub(/^\357\273\277/, "") # remove the BOM from the first physical line
   parser_file_end()
   parser_join_init(PARSER_JOINER)
   parser_file_start(PARSER_STATE, PARSER_MEMORY)
