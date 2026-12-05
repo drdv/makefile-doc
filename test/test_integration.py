@@ -14,8 +14,8 @@ from tools.platforms import ROOT, SCRIPT, VERSION, Awk
 # the keys of the `#:` lines (see test/README.md)
 META_KEYS = {"desc", "issue", "bug", "env", "stdin", "trace", "timeout", "skip-windows"}
 
-# loaded before the script by the cases with `#: trace`
-TRACER = "tools/trace-state.awk"
+# loaded before the script by the cases with `#: trace` (or `#: trace: NAME`)
+TRACERS = {"": "tools/trace-state.awk", "spec": "tools/trace-spec.awk"}
 
 
 class Case(BaseModel):
@@ -39,6 +39,8 @@ class Case(BaseModel):
             raise ValueError(f"{self.path.name}: `#: timeout:` should be a number of seconds")
         if "skip-windows" in self.meta and not self.meta["skip-windows"][0]:
             raise ValueError(f"{self.path.name}: `#: skip-windows:` needs a reason")
+        if "trace" in self.meta and self.meta["trace"][0] not in TRACERS:
+            raise ValueError(f"{self.path.name}: `#: trace:` should be empty or spec")
         return self
 
     @classmethod
@@ -74,9 +76,9 @@ class Case(BaseModel):
         return dict(item.split("=", 1) for item in self.meta.get("env", []))
 
     @property
-    def trace(self) -> bool:
-        """Whether the output is the trace of the parser (`#: trace`) instead of the help."""
-        return "trace" in self.meta
+    def tracer(self) -> str | None:
+        """The tool loaded before the script (`#: trace`), whose output replaces the help."""
+        return TRACERS[self.meta["trace"][0]] if "trace" in self.meta else None
 
     @property
     def timeout(self) -> int:
@@ -127,7 +129,7 @@ def test_case(awk: Awk, case: Case, request: pytest.FixtureRequest) -> None:
         pytest.skip(case.meta["skip-windows"][0])
     if awk.ansi_args and not all(arg.isascii() for arg in case.args):
         pytest.skip("awk gets its arguments in the ANSI code page, not in UTF-8")
-    program = ("-f", TRACER, "-f", SCRIPT) if case.trace else ("-f", SCRIPT)
+    program = ("-f", case.tracer, "-f", SCRIPT) if case.tracer else ("-f", SCRIPT)
     try:
         proc = awk(*program, *case.args, env=case.env, stdin=case.stdin, timeout=case.timeout)
     except subprocess.TimeoutExpired:

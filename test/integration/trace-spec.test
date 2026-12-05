@@ -1,0 +1,158 @@
+#: desc: How the parser reads each line, in the format of make-trace (tools/trace-spec.awk)
+#: trace: spec
+test/fixtures/Makefile.trace-spec
+#: stdout
+line:        1
+line_kind:   neutral
+comment:     [## A doc, then a section and a banner]
+rule_open:   0
+prefix:      \t
+
+line:        2
+line_kind:   neutral
+comment:     [##@ Section]
+rule_open:   0
+prefix:      \t
+
+line:        3
+line_kind:   neutral
+comment:     [### Banner ###]
+rule_open:   0
+prefix:      \t
+
+line:        4
+line_kind:   neutral
+rule_open:   0
+prefix:      \t
+
+line:        5
+line_kind:   assignment
+anchor_kind: variable
+anchor_name: [SRCS]
+comment:     [# two physical lines]
+rule_open:   0
+prefix:      \t
+
+line:        7
+line_kind:   neutral
+rule_open:   0
+prefix:      \t
+
+line:        8
+line_kind:   rule
+anchor_kind: target
+anchor_name: [.PHONY]
+comment:     [# a special rule]
+rule_open:   0
+prefix:      \t
+
+line:        9
+line_kind:   rule
+anchor_kind: target
+anchor_name: [build]
+comment:     [## an inline doc]
+rule_open:   1
+prefix:      \t
+
+line:        10
+line_kind:   recipe
+rule_open:   1
+prefix:      \t
+
+line:        11
+line_kind:   neutral
+comment:     [# a comment does not close the rule]
+rule_open:   1
+prefix:      \t
+
+line:        12
+line_kind:   recipe
+rule_open:   1
+prefix:      \t
+
+line:        13
+line_kind:   neutral
+rule_open:   1
+prefix:      \t
+
+line:        14
+line_kind:   rule
+rule_open:   1
+prefix:      \t
+
+line:        15
+line_kind:   recipe
+rule_open:   1
+prefix:      \t
+
+line:        16
+line_kind:   neutral
+rule_open:   1
+prefix:      \t
+
+line:        17
+line_kind:   neutral
+comment:     [# a conditional]
+rule_open:   1
+prefix:      \t
+
+line:        18
+line_kind:   assignment
+anchor_kind: variable
+anchor_name: [CFLAGS]
+rule_open:   1
+prefix:      \t
+
+line:        19
+line_kind:   neutral
+rule_open:   0
+prefix:      \t
+
+line:        20
+line_kind:   neutral
+rule_open:   0
+prefix:      \t
+
+line:        21
+line_kind:   rule
+anchor_kind: target
+anchor_name: [t]
+rule_open:   0
+prefix:      \t
+
+line:        22
+line_kind:   neutral
+rule_open:   1
+prefix:      \t
+
+line:        23
+line_kind:   assignment
+anchor_kind: variable
+anchor_name: [.RECIPEPREFIX]
+rule_open:   1
+prefix:      \t
+
+line:        24
+line_kind:   rule
+anchor_kind: target
+anchor_name: [u]
+rule_open:   0
+prefix:      >
+
+line:        25
+line_kind:   recipe
+rule_open:   1
+prefix:      >
+
+line:        26
+line_kind:   other
+rule_open:   1
+prefix:      >
+
+line:        27
+line_kind:   rule
+anchor_kind: target
+anchor_name: [last]
+rule_open:   0
+prefix:      >
+
