@@ -29,3 +29,6 @@ make-trace: | $(BIN_DIR)
 
 $(BIN_DIR):
 	mkdir -p $@
+
+clean-make-trace:  ## Delete make-trace binary
+	@rm -f $(BIN_DIR)/make-trace
