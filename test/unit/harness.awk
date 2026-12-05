@@ -46,7 +46,7 @@ function harness_result(name, passed) {
 # check that got == want
 function check(name, got, want) {
   harness_result(name, got == want)
-  if (!(got == want)) {
+  if (!((got "") == (want ""))) {
     printf("#   got:  \"%s\"\n", harness_escape(got))
     printf("#   want: \"%s\"\n", harness_escape(want))
   }
