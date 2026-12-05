@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.targets-ignore
-#: trace
+#: trace: state
 test/fixtures/Makefile.targets-ignore
 #: stdout
 == test/fixtures/Makefile.targets-ignore

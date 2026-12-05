@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of the multi-file fixtures, read together (the state carried over between files)
-#: trace
+#: trace: state
 test/fixtures/Makefile.multi-file test/fixtures/Makefile.multi-file.2 test/fixtures/Makefile.multi-file.3 test/fixtures/Makefile.multi-file.4 test/fixtures/Makefile.multi-file.5 test/fixtures/Makefile.multi-file.6
 #: stdout
 == test/fixtures/Makefile.multi-file

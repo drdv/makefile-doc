@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.docs-precedence
-#: trace
+#: trace: state
 test/fixtures/Makefile.docs-precedence
 #: stderr
 makefile-doc:test/fixtures/Makefile.docs-precedence:8: warning: redefined docs of target 't3'

@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.backslash-anchor
-#: trace
+#: trace: state
 test/fixtures/Makefile.backslash-anchor
 #: stdout
 == test/fixtures/Makefile.backslash-anchor

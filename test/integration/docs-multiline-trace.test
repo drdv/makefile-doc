@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.docs-multiline
-#: trace
+#: trace: state
 test/fixtures/Makefile.docs-multiline
 #: stdout
 == test/fixtures/Makefile.docs-multiline

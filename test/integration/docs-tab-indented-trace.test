@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.docs-tab-indented
-#: trace
+#: trace: state
 test/fixtures/Makefile.docs-tab-indented
 #: stdout
 == test/fixtures/Makefile.docs-tab-indented

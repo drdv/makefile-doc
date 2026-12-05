@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.crlf
-#: trace
+#: trace: state
 test/fixtures/Makefile.crlf
 #: stdout
 == test/fixtures/Makefile.crlf

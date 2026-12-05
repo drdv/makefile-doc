@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.docs-inline-position
-#: trace
+#: trace: state
 test/fixtures/Makefile.docs-inline-position
 #: stdout
 == test/fixtures/Makefile.docs-inline-position

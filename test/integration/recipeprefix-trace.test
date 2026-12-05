@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.recipeprefix
-#: trace
+#: trace: state
 -v 'RECIPEPREFIX=>' test/fixtures/Makefile.recipeprefix
 #: stdout
 == test/fixtures/Makefile.recipeprefix

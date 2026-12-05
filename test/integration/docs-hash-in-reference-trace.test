@@ -1,6 +1,6 @@
 #: desc: The parser state after each line of Makefile.docs-hash-in-reference
 #: issue: 183
-#: trace
+#: trace: state
 test/fixtures/Makefile.docs-hash-in-reference
 #: stdout
 == test/fixtures/Makefile.docs-hash-in-reference

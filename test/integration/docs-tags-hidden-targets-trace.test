@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.docs-tags-hidden-targets
-#: trace
+#: trace: state
 test/fixtures/Makefile.docs-tags-hidden-targets
 #: stdout
 == test/fixtures/Makefile.docs-tags-hidden-targets

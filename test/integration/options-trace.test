@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.options
-#: trace
+#: trace: state
 test/fixtures/Makefile.options
 #: stdout
 == test/fixtures/Makefile.options

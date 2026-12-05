@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.dsub-order
-#: trace
+#: trace: state
 test/fixtures/Makefile.dsub-order
 #: stdout
 == test/fixtures/Makefile.dsub-order

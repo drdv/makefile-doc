@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of a Makefile read on stdin (the file is named -)
-#: trace
+#: trace: state
 #: stdin: test/fixtures/Makefile.docs-precedence
 
 #: stderr

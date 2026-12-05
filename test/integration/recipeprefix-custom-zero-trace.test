@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.recipeprefix-custom, with 0 as the recipe prefix
-#: trace
+#: trace: state
 -v RECIPEPREFIX=0 test/fixtures/Makefile.recipeprefix-custom
 #: stdout
 == test/fixtures/Makefile.recipeprefix-custom

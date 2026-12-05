@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.vars-define
-#: trace
+#: trace: state
 test/fixtures/Makefile.vars-define
 #: stdout
 == test/fixtures/Makefile.vars-define

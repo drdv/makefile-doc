@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.docs-none
-#: trace
+#: trace: state
 test/fixtures/Makefile.docs-none
 #: stdout
 == test/fixtures/Makefile.docs-none

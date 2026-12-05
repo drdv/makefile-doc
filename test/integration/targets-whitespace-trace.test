@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.targets-whitespace
-#: trace
+#: trace: state
 test/fixtures/Makefile.targets-whitespace
 #: stdout
 == test/fixtures/Makefile.targets-whitespace

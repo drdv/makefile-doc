@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.backslash-comments
-#: trace
+#: trace: state
 test/fixtures/Makefile.backslash-comments
 #: stdout
 == test/fixtures/Makefile.backslash-comments

@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.section-kinds
-#: trace
+#: trace: state
 test/fixtures/Makefile.section-kinds
 #: stdout
 == test/fixtures/Makefile.section-kinds
