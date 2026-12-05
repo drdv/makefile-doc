@@ -10,8 +10,17 @@ differ):
 
 import re
 import sys
+from pathlib import Path
 
-from tools.views import KEYS, make_views, parser_views
+from tools.views import (
+    KEYS,
+    SKIPPED_KINDS,
+    STATE_KEYS,
+    make_file_views,
+    make_views,
+    parser_file_views,
+    parser_views,
+)
 
 
 def same_name(line: str, name: str, make_name: str, kind: str) -> bool:
@@ -37,15 +46,15 @@ def same_name(line: str, name: str, make_name: str, kind: str) -> bool:
 
 
 def normalized(
-    line: str, parser: dict[str, str], make: dict[str, str]
+    line: str, parser: dict[str, str], make: dict[str, str], keys: tuple[str, ...] = KEYS
 ) -> tuple[dict[str, str], dict[str, str]]:
-    """The views of line reduced to what is compared, as in test/test_spec.py.
+    """The views of line reduced to what is compared (keys), as in test/test_spec.py.
 
     The key comment is compared only if one of the views has an anchor, and the names are
     compared with same_name.
     """
-    parser = {key: parser[key] for key in KEYS if key in parser}
-    make = {key: make[key] for key in KEYS if key in make}
+    parser = {key: parser[key] for key in keys if key in parser}
+    make = {key: make[key] for key in keys if key in make}
     if "anchor_name" in parser and "anchor_name" in make:
         if same_name(line, parser["anchor_name"], make["anchor_name"], parser["anchor_kind"]):
             parser["anchor_name"] = make["anchor_name"]
@@ -59,25 +68,36 @@ def normalized(
     return parser, make
 
 
-def agree(line: str, parser: dict[str, str], make: dict[str, str]) -> bool:
+def agree(
+    line: str,
+    parser: dict[str, str],
+    make: dict[str, str],
+    keys: tuple[str, ...] = KEYS,
+) -> bool:
     """Whether the views of line agree on what is compared (see normalized)."""
-    parser, make = normalized(line, parser, make)
+    parser, make = normalized(line, parser, make, keys)
     return parser == make
 
 
-def report(line: str, parser: dict[str, str], make: dict[str, str]) -> str:
+def report(
+    line: str,
+    parser: dict[str, str],
+    make: dict[str, str],
+    keys: tuple[str, ...] = KEYS,
+    title: str = "line",
+) -> str:
     """The line, its masked line, and the views of the parser and GNU Make side by side.
 
     The values are in brackets, so that blanks are visible, - marks an absent key, * a key on
-    which the views differ, and a tab is shown as \\t.
+    which the views differ, and a tab is shown as \\t. title names the line (e.g., line 12).
     """
     rejected = make.get("make") == "rejects"
-    parser_cmp, make_cmp = normalized(line, parser, make)
-    rows = [f"line         [{line}]", f"masked       [{parser.get('masked', '')}]"]
+    parser_cmp, make_cmp = normalized(line, parser, make, keys)
+    rows = [f"{title:12} [{line}]", f"{'masked':12} [{parser.get('masked', '')}]"]
     ruler = "-" * max(len(row.replace("\t", "\\t")) for row in rows)
     text = "\n".join([ruler, *rows, ruler]) + "\n\n"
     text += f"{'':12} {'parser':24} make\n"
-    for key in KEYS:
+    for key in keys:
         values = [f"[{view[key]}]" if key in view else "-" for view in (parser, make)]
         mark = "*" if not rejected and parser_cmp.get(key) != make_cmp.get(key) else ""
         text += f"{key:12} {values[0]:24} {values[1]:24} {mark}".rstrip() + "\n"
@@ -86,6 +106,44 @@ def report(line: str, parser: dict[str, str], make: dict[str, str]) -> str:
     elif "error" in make:
         text += f"make: {make['error']}\n"
     return text.replace("\t", "\\t")
+
+
+Difference = tuple[int, str, dict[str, str], dict[str, str]]
+
+
+def file_differences(makefile: Path) -> tuple[list[Difference], str | None]:
+    """The lines of makefile that the parser and GNU Make read differently, and the first error
+    of GNU Make (or None).
+
+    The views are paired by line, the number of the first physical line of a logical line, and
+    compared on KEYS and STATE_KEYS. A line that GNU Make labels with a kind of SKIPPED_KINDS is
+    not compared, and a line with no view of GNU Make (e.g., after an error that stops it)
+    differs. Each difference is (number, text of the line, view of the parser, view of GNU Make);
+    the text is the first physical line, used to compare the names (see same_name).
+    """
+    physical = makefile.read_text(errors="surrogateescape").splitlines()
+    parser = {int(view["line"]): view for view in parser_file_views(str(makefile))}
+    make_views_, error = make_file_views(makefile)
+    make = {int(view["line"]): view for view in make_views_}
+    differences = []
+    for number in sorted(parser.keys() | make.keys()):
+        parser_view, make_view = parser.get(number, {}), make.get(number, {})
+        if make_view.get("line_kind") in SKIPPED_KINDS:
+            continue
+        text = physical[number - 1].removesuffix("\r") if number <= len(physical) else ""
+        if not agree(text, parser_view, make_view, KEYS + STATE_KEYS):
+            differences.append((number, text, parser_view, make_view))
+    return differences, error
+
+
+def file_report(differences: list[Difference], error: str | None = None) -> str:
+    """The report of each difference of file_differences, with its line number, and the error of
+    GNU Make, if any."""
+    text = "\n".join(
+        report(line, parser, make, KEYS + STATE_KEYS, f"line {number}")
+        for number, line, parser, make in differences
+    )
+    return text + (f"\nmake: {error}\n" if error else "")
 
 
 def main() -> None:

@@ -22,6 +22,14 @@ MAKE_TRACE = ROOT / "test/bin/make-trace"
 # the keys that both views have
 KEYS = ("line_kind", "anchor_kind", "anchor_name", "comment")
 
+# the keys of the state before a line, compared only in the views of a whole file: for a single
+# line, they are always 0 and a tab, and test/parser.spec does not have them
+STATE_KEYS = ("rule_open", "prefix")
+
+# the kinds of the lines that GNU Make does not read as Makefile lines, which the parser reads
+# as ordinary lines (the lines of a define, and of a false branch of a conditional)
+SKIPPED_KINDS = ("define body", "ignored")
+
 # errors about lines that should follow the line, which itself is valid, so they are not a
 # rejection:
 #   a b &: c       grouped targets must provide a recipe
