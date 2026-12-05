@@ -15,7 +15,7 @@ from tools.platforms import ROOT, SCRIPT, VERSION, Awk
 META_KEYS = {"desc", "issue", "bug", "env", "stdin", "trace", "timeout", "skip-windows"}
 
 # loaded before the script by the cases with `#: trace: NAME`
-TRACERS = {"state": "tools/trace-state.awk", "spec": "tools/trace-spec.awk"}
+TRACERS = {"state": "tools/trace-state.awk", "view": "tools/trace-view.awk"}
 
 
 class Case(BaseModel):
@@ -40,7 +40,7 @@ class Case(BaseModel):
         if "skip-windows" in self.meta and not self.meta["skip-windows"][0]:
             raise ValueError(f"{self.path.name}: `#: skip-windows:` needs a reason")
         if "trace" in self.meta and self.meta["trace"][0] not in TRACERS:
-            raise ValueError(f"{self.path.name}: `#: trace:` should be state or spec")
+            raise ValueError(f"{self.path.name}: `#: trace:` should be state or view")
         return self
 
     @classmethod

@@ -1,7 +1,7 @@
 # The lexical layer of the parser (misc/docs/parser-model.tex): example lines, with what the
 # model predicts for each.
 #
-# test/test_spec.py checks line_kind, anchor_kind, anchor_name and comment against GNU Make
+# test/test_make_spec.py checks line_kind, anchor_kind, anchor_name and comment against GNU Make
 # 4.4.1, patched to print how it reads each line (see test/containers/make.Containerfile).
 # GNU Make has no special rules: for a special rule, it reads a rule whose targets are the
 # special targets, so only line_kind (as rule) and comment are checked.
@@ -18,7 +18,7 @@
 #   comment      the comment, from its # to the end of the line (absent: no comment)
 #   make         rejects: GNU Make stops with an error on the line (absent: it reads it)
 #                differs: GNU Make reads the line differently, a limit of the model
-#                (see its section Limits); test/test_spec.py checks that it differs
+#                (see its section Limits); test/test_make_spec.py checks that it differs
 #   note         why the example matters
 # anchor_kind and anchor_name are present only for assignment and rule.
 

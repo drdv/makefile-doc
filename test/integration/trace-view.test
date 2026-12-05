@@ -1,6 +1,6 @@
-#: desc: How the parser reads each line, in the format of make-trace (tools/trace-spec.awk)
-#: trace: spec
-test/fixtures/Makefile.trace-spec
+#: desc: How the parser reads each line, in the format of make-trace (tools/trace-view.awk)
+#: trace: view
+test/fixtures/Makefile.trace-view
 #: stdout
 line:        1
 line_kind:   neutral

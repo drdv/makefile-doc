@@ -1,5 +1,5 @@
 # The lines of the fixtures that the parser and GNU Make read differently, checked by
-# test/test_trace_lines.py: the lines of a fixture that differ should be exactly the ones listed
+# test/test_make_fixtures.py: the lines of a fixture that differ should be exactly the ones listed
 # here (a difference that is not listed fails, and so does a listed one that no longer differs).
 #
 # Each block is one difference:
@@ -47,6 +47,6 @@ fixture: Makefile.targets-whitespace
 lines:   33-56
 reason:  GNU Make stops on the rule of line 30 (grouped targets must provide a recipe)
 
-fixture: Makefile.trace-spec
+fixture: Makefile.trace-view
 lines:   19-21
 reason:  CFLAGS (line 18) is in a false branch: GNU Make skips it, so the rule before stays open

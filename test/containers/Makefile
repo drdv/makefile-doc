@@ -1,5 +1,5 @@
 # Build test/bin/make-trace: GNU Make, patched to print how it reads each line (see
-# make.Containerfile). test/test_spec.py is skipped without it.
+# make.Containerfile). test/test_make_spec.py and test/test_make_fixtures.py are skipped without it.
 #
 #   make -C test/containers make-trace [ENGINE=docker]
 
@@ -15,7 +15,7 @@ BUILD_DIR := make-trace-build
 help:
 	@awk -v DSUB='$$(BIN_DIR):$(BIN_DIR)' -f ../../makefile-doc.awk $(MAKEFILE_LIST)
 
-## Build $(BIN_DIR)/make-trace (test/test_spec.py uses it)
+## Build $(BIN_DIR)/make-trace (test/test_make_spec.py and test/test_make_fixtures.py use it)
 .PHONY: make-trace
 make-trace: | $(BIN_DIR)
 	rm -rf $(BUILD_DIR)

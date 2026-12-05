@@ -3,7 +3,7 @@
 # be compared with diff:
 #
 #   diff <(test/bin/make-trace -s -qrR -f Makefile SHELL=false) \
-#        <(awk -f tools/trace-spec.awk -f makefile-doc.awk Makefile)
+#        <(awk -f tools/trace-view.awk -f makefile-doc.awk Makefile)
 #
 # For each logical line, a block of `key: value` lines:
 #
@@ -24,7 +24,7 @@
 # is read. GNU Make labels some lines that the parser reads as ordinary lines: define body (the
 # lines of a define) and ignored (the lines of a false branch of a conditional).
 #
-# trace-spec.awk should be loaded before the script, so that its rule sees each physical line
+# trace-view.awk should be loaded before the script, so that its rule sees each physical line
 # before the script parses it (its END runs first, and its exit skips the END of
 # makefile-doc.awk). Give one Makefile: the line numbers start again in each file, with no header.
 

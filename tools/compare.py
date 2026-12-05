@@ -48,7 +48,7 @@ def same_name(line: str, name: str, make_name: str, kind: str) -> bool:
 def normalized(
     line: str, parser: dict[str, str], make: dict[str, str], keys: tuple[str, ...] = KEYS
 ) -> tuple[dict[str, str], dict[str, str]]:
-    """The views of line reduced to what is compared (keys), as in test/test_spec.py.
+    """The views of line reduced to what is compared (keys), as in test/test_make_spec.py.
 
     The key comment is compared only if one of the views has an anchor, and the names are
     compared with same_name.

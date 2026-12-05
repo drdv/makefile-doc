@@ -1,7 +1,7 @@
 """How the parser and GNU Make read lines.
 
 The view of a line is a dict of `key: value` lines, as in test/parser.spec:
-  - the view of the parser, from tools/trace-spec.awk, also has masked, the masked line;
+  - the view of the parser, from tools/trace-view.awk, also has masked, the masked line;
   - the view of GNU Make, from test/bin/make-trace (GNU Make patched to print how it reads a line;
     `make -C test/containers make-trace` builds it), is {"make": "rejects", "error": ...} if GNU
     Make stops with an error on the line or prints no view, and has error for an error about the
@@ -71,7 +71,7 @@ def parser_file_views(makefile: str, text: str = "") -> list[dict[str, str]]:
             "-v",
             "TRACE_MASKED=1",
             "-f",
-            "tools/trace-spec.awk",
+            "tools/trace-view.awk",
             "-f",
             "makefile-doc.awk",
             makefile,
