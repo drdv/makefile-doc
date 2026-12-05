@@ -89,8 +89,8 @@ awk -v LIBRARY=1 -v STDERR=<file> \
     -f test/unit/harness.awk -f makefile-doc.awk -f test/unit/test_helpers.awk /dev/null
 ```
 
-which results in the following program:
-
+<details>
+<summary>which results in the following program:</summary>
 ```
 # --- -v assignments: done before anything else runs ---
 LIBRARY = 1
@@ -116,7 +116,9 @@ BEGIN {                                # BEGIN #2
       ABORT = 1
       exit 1
     }
+    ...
     parser_init(RECIPEPREFIX, PARSER_STATE, PARSER_MEMORY)   # skipped
+    ...
   }
 }
 ...                                    # rules that parse a Makefile (never run)
@@ -139,6 +141,7 @@ BEGIN {                                # BEGIN #3
 
 # --- input: /dev/null ---
 ```
+</details>
 
 `LIBRARY` is what turns `makefile-doc.awk` into a library: its `BEGIN` block only initializes the
 global state (needed for the unit tests), without processing options, and the content of its `END`

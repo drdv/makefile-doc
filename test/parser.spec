@@ -516,8 +516,7 @@ make:        rejects
 note:        not a keyword: ifeq must be followed by whitespace
 
 # ---------------------------------------------------------------------------------------
-# Limits: lines that GNU Make reads differently, which the model does not follow because
-# real Makefiles don't contain them. The note says how GNU Make reads the line.
+# Limits: lines that GNU Make reads differently (real Makefiles simply don't contain them).
 # ---------------------------------------------------------------------------------------
 
 id:          limit-define-name

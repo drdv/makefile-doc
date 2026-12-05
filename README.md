@@ -202,8 +202,7 @@ help: ## Show this help
 | `RECIPEPREFIX`    | one character (tab)                     | the recipe prefix at the start            |
 
 Warnings, e.g., about redefined docs, are printed on stderr in the GNU format
-`makefile-doc:FILE:LINE: warning: MESSAGE`. They depend only on the Makefiles, not on `HIDE_VARS`
-or `HIDE_DEPRECATED`; `WARN=0` turns them off.
+`makefile-doc:FILE:LINE: warning: MESSAGE` (`WARN=0` turns them off).
 
 `COLOR` defaults to `0` when the environment variable `NO_COLOR` is set to a non-empty value (see
 [no-color.org](https://no-color.org)). An invalid value is an error (`makefile-doc: error: MESSAGE`
@@ -491,7 +490,7 @@ makefile-doc reads the Makefiles line by line, following the syntax of GNU Make 
   variable, but makefile-doc displays the documented targets and variables inside it. This is what
   you want in a template of rules expanded with `$(eval $(call ...))`, whose targets exist when
   `make` runs. It is not what you want when the body is plain text that happens to contain a doc and
-  an assignment:
+  e.g., an assignment:
 
   ```make
   define USAGE
@@ -501,7 +500,9 @@ makefile-doc reads the Makefiles line by line, following the syntax of GNU Make 
   ```
 
   Here `JOBS` is displayed as a documented variable, although GNU Make never defines it (it is part
-  of the value of `USAGE`).
+  of the value of `USAGE`). The same holds for a `.RECIPEPREFIX` assignment in the body of a
+  `define`: makefile-doc changes the recipe prefix at that line, while GNU Make changes it only when
+  the body is expanded with `$(eval)`.
 
 Escaped characters in target names are displayed as written: `foo\ bar:` is shown as `foo\ bar`,
 which is how the target is invoked (`make foo\ bar`), and `foo\#bar:` as `foo\#bar`.
