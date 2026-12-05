@@ -211,9 +211,9 @@ An option given as an operand, without `-v` (e.g., `awk -f makefile-doc.awk HIDE
 Makefile`), is an error too: awk would set it only after the options are checked and used. As in
 GNU Make, only the first character of `RECIPEPREFIX` is used.
 
-`-v LIBRARY=1` turns the script into a library of functions, e.g., for the unit tests or
-`tools/observe.awk`: it only initializes its global state, and processes neither the options nor
-its input, and prints nothing. Setting another option with it is undefined behavior: what happens
+`-v LIBRARY=1` turns the script into a library of functions, e.g., for the unit tests: it only
+initializes its global state, and processes neither the options nor its input, and prints
+nothing. Setting another option with it is undefined behavior: what happens
 depends on the code that reads that option.
 
 The assignments to `.RECIPEPREFIX` in the Makefiles are followed, with a few exceptions (see the

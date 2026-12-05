@@ -30,7 +30,7 @@ awk -f tools/trace-state.awk -f makefile-doc.awk Makefile
 
 ## Comparing the parser with GNU Make
 
-`tools/views.py` gives how the parser (`tools/observe.awk`) and GNU Make (`test/bin/make-trace`)
+`tools/views.py` gives how the parser (`tools/trace-spec.awk`) and GNU Make (`test/bin/make-trace`)
 read lines. `tools/compare.py` prints, for each line of stdin, the line, the masked line that the
 parser searches, and both views side by side, with `*` on the rows where they differ:
 

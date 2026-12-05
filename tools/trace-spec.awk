@@ -17,6 +17,8 @@
 #                comment field for it); a recipe line has none
 #   rule_open:   whether a rule is open before the line (r_{i-1})
 #   prefix:      the recipe prefix before the line (p_{i-1}), a tab shown as \t
+#   masked:      [TEXT], the line as the parser searches it (parser_mask), only with
+#                -v TRACE_MASKED=1: make-trace has no such key
 #
 # The state is the one before the line, as in make-trace, where a rule line changes it while it
 # is read. GNU Make labels some lines that the parser reads as ordinary lines: define body (the
@@ -31,6 +33,9 @@ BEGIN {
   SPEC_START = 0   # the number of its first physical line
   SPEC_R = 0       # the state before it
   SPEC_P = ""
+  if (TRACE_MASKED == "") {
+    TRACE_MASKED = 0
+  }
 }
 
 # Print the block of the logical line that the script has just parsed (text is its text).
@@ -69,6 +74,9 @@ function spec_print(text,
   }
   printf("rule_open:   %d\n", SPEC_R)
   printf("prefix:      %s\n", SPEC_P == "\t" ? "\\t" : SPEC_P)
+  if (TRACE_MASKED) {
+    printf("masked:      [%s]\n", parser_mask(text))
+  }
   printf("\n")
   SPEC_PENDING = 0
 }

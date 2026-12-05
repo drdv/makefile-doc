@@ -1,15 +1,19 @@
 """How the parser and GNU Make read lines.
 
 The view of a line is a dict of `key: value` lines, as in test/parser.spec:
-  - the view of the parser, from tools/observe.awk, also has masked, the masked line;
+  - the view of the parser, from tools/trace-spec.awk, also has masked, the masked line;
   - the view of GNU Make, from test/bin/make-trace (GNU Make patched to print how it reads a line;
     `make -C test/containers make-trace` builds it), is {"make": "rejects", "error": ...} if GNU
     Make stops with an error on the line or prints no view, and has error for an error about the
     lines after it.
+
+Both tools read a whole Makefile and print a view per logical line, with its number (line) and
+the state before it (rule_open, prefix): a single line is read as a Makefile of one line.
 """
 
 import re
 import subprocess
+from pathlib import Path
 
 from tools.platforms import ROOT
 
@@ -51,17 +55,60 @@ def parse_blocks(text: str) -> list[dict[str, str]]:
     return blocks
 
 
-def parser_views(lines: list[str]) -> list[dict[str, str]]:
-    """The view of the parser of each line (one awk run for all the lines)."""
+def parser_file_views(makefile: str, text: str = "") -> list[dict[str, str]]:
+    """The view of the parser of each logical line of makefile (- for text, read on stdin)."""
     proc = subprocess.run(
-        ["awk", "-v", "LIBRARY=1", "-f", "makefile-doc.awk", "-f", "tools/observe.awk"],
+        [
+            "awk",
+            "-v",
+            "TRACE_MASKED=1",
+            "-f",
+            "tools/trace-spec.awk",
+            "-f",
+            "makefile-doc.awk",
+            makefile,
+        ],
         cwd=ROOT,
-        input="".join(line + "\n" for line in lines),
+        input=text,
         capture_output=True,
         text=True,
         check=True,
     )
     return parse_blocks(proc.stdout)
+
+
+def make_file_run(makefile: str, text: str = "") -> subprocess.CompletedProcess[str]:
+    """Run make-trace on makefile (- for text, read on stdin): its stdout is the trace."""
+    # The trace goes to descriptor 3, and what the Makefile prints on stdout (e.g., with $(info))
+    # to /dev/null. -s and SHELL=false keep make from echoing and running any command: a recipe
+    # line that starts with + runs even with -q, and != runs its value (a command-line variable
+    # wins over the Makefile, so SHELL stays false).
+    return subprocess.run(
+        [
+            "sh",
+            "-c",
+            'exec "$0" -s -qrR -f "$1" SHELL=false 3>&1 >/dev/null',
+            str(MAKE_TRACE),
+            makefile,
+        ],
+        cwd=ROOT,
+        input=text,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+
+def make_file_views(makefile: Path) -> tuple[list[dict[str, str]], str | None]:
+    """The view of GNU Make of each logical line of makefile, and its first error (or None)."""
+    proc = make_file_run(str(makefile))
+    error = re.search(r"\*\*\* (.*)", proc.stderr)
+    return parse_blocks(proc.stdout), error[1] if error else None
+
+
+def parser_views(lines: list[str]) -> list[dict[str, str]]:
+    """The view of the parser of each line (one awk run per line, as each line is a Makefile)."""
+    return [parser_file_views("-", line + "\n")[0] for line in lines]
 
 
 def make_views(lines: list[str]) -> list[dict[str, str]]:
@@ -71,16 +118,7 @@ def make_views(lines: list[str]) -> list[dict[str, str]]:
 
 def make_view(line: str) -> dict[str, str]:
     """The view of GNU Make of line."""
-    # -s and SHELL=false keep make from echoing and running any command: a recipe line that
-    # starts with + runs even with -q, and != runs its value (a command-line variable wins over
-    # the Makefile, so SHELL stays false)
-    proc = subprocess.run(
-        [str(MAKE_TRACE), "-s", "-qrR", "-f", "-", "SHELL=false"],
-        input=line + "\n",
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    proc = make_file_run("-", line + "\n")
     error = re.search(r":1: \*\*\* (.*)", proc.stderr)
     if error and not any(context in error[1] for context in CONTEXT_ERRORS):
         return {"make": "rejects", "error": error[1]}
