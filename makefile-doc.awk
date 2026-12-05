@@ -1776,26 +1776,31 @@ function parser_observe(line,
 # Return O_i[prefix], the prefix set by an assignment to .RECIPEPREFIX [note: tab:obs].
 #
 # It comes from the operator and the value [note: sec:limits]. It is "" when the prefix does not
-# change, and a tab for an empty value.
+# change (or is not known), and a tab for an empty value.
 #
 # As GNU Make:
-#   =         the first character of the value, as written (GNU Make does not expand it), e.g.,
-#             .RECIPEPREFIX = $a changes the prefix to $
-#   :=, ::=   the first character of the value, when it has no reference ($)
-#   ?=        "": .RECIPEPREFIX is always defined (origin default), so nothing changes
-#   +=        "", when .RECIPEPREFIX has a value: its first character does not change
-#   \#        a value that starts with an escaped # gives #: GNU Make removes the backslash
+#   =              the first character of the value, as written (GNU Make does not expand it), e.g.,
+#                  .RECIPEPREFIX = $a changes the prefix to $
+#   :=, ::=, :::=  the first character of the value, when it does not start with a reference: a
+#                  reference later in the value does not change it; a value that starts with $$ (an
+#                  escaped $, not a reference) gives $
+#   ?=             "": .RECIPEPREFIX is always defined (origin default), so nothing changes
+#   +=             "", when .RECIPEPREFIX has a value: its first character does not change
+#   \#             a value that starts with an escaped # gives #: GNU Make removes the backslash
 #
 # Unlike GNU Make (we return ""):
-#   :=, ::=   with a reference: GNU Make expands it (its value is not known from the line)
-#   !=        GNU Make runs the command (its output is not known from the line)
-#   +=        when .RECIPEPREFIX is empty (the default), GNU Make takes the first character
-#             Handling it would need the state of the parser, but by design, the observations
-#             depend only on the line.
+#   :=, ::=, :::=  with a reference at the start: GNU Make expands it (its value, possibly empty, is
+#                  not known from the line)
+#   !=             GNU Make runs the command (its output is not known from the line)
+#   +=             when .RECIPEPREFIX is empty (the default), GNU Make takes the first character.
+#                  Handling it would need the state of the parser, but by design, the observations
+#                  depend only on the line.
 function parser_new_prefix(operator, value) {
-  if (operator == "+=" || operator == "?=" || operator == "!=" ||
-      (operator ~ /^:+=$/ && index(value, "$") > 0)) {
+  if (operator == "+=" || operator == "?=" || operator == "!=") {
     return ""
+  }
+  if (operator ~ /^:+=$/ && substr(value, 1, 1) == "$") {
+    return substr(value, 2, 1) == "$" ? "$" : ""
   }
   if (index(value, "\\#") == 1) {
     return "#"

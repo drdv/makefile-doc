@@ -229,12 +229,8 @@ Table~\ref{tab:obs} lists them.
                  $\Obs{line\_kind}$ is \kind{doc} or \kind{section} (empty otherwise) \\
   $\Obs{tag}$ & the tag of a doc line, or of the inline doc: \code{\#\#}, \code{\#\#!} or
                 \code{\#\#\%} (empty otherwise) \\
-  $\Obs{prefix}$ & the prefix that $L_i$ assigns to \code{.RECIPEPREFIX}, when the value is
-                   written on the line: the first character of the value (a tab if it is
-                   empty, a \code{\#} if it starts with \code{\textbackslash\#}), with
-                   \code{=}, or with \code{:=}, \code{::=} or \code{:::=} and no reference
-                   in the value; none otherwise (no such assignment, a target-specific one,
-                   \code{+=}, \code{?=}, \code{!=}, \code{define}) \\
+  $\Obs{prefix}$ & the prefix that $L_i$ assigns to \code{.RECIPEPREFIX}, when it is known from
+                   the line (section~\ref{sec:limits}); none otherwise \\
   \bottomrule
 \end{tabular}
 \caption{The observations $\mathcal{O}_i = \obs(L_i)$. \notelabel{tab:obs}}
@@ -557,23 +553,8 @@ Where the model cannot follow GNU Make, because it does not evaluate the Makefil
   \item References are not expanded: a name that contains one is shown as written (e.g.,
         \code{\$(OBJS)}).
   \item The new value of \code{.RECIPEPREFIX} is known only when it is written on the line
-        ($\Obs{prefix}$). The model takes its first character:
-        \begin{itemize}
-          \item with \code{=}, as written, references included (with
-                \code{\textbackslash\#} read as \code{\#}): as GNU Make;
-          \item with \code{:=}, \code{::=} or \code{:::=} and no reference: as GNU Make.
-        \end{itemize}
-        Otherwise the model keeps $p_{i-1}$:
-        \begin{itemize}
-          \item with \code{?=}: as GNU Make, where \code{.RECIPEPREFIX} is always defined;
-          \item with a target-specific assignment: as GNU Make;
-          \item with \code{+=}: GNU Make takes the first character of the value when
-                \code{.RECIPEPREFIX} is empty, its default;
-          \item with \code{:=}, \code{::=} or \code{:::=} and a reference, or \code{!=}:
-                GNU Make takes the first character of the computed value;
-          \item with a \code{define}, or in an included file: GNU Make takes the new
-                value.
-        \end{itemize}
+        ($\Obs{prefix}$). See the comment above \code{parser\_new\_prefix} in
+        \code{makefile-doc.awk} for details.
 \end{itemize}
 
 \end{document}

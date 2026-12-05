@@ -567,7 +567,15 @@ function test_parser_states(state, memory, joiner, context, obs, derived) { #loc
   parser_observe(".RECIPEPREFIX = $(P)", obs)
   check("prefix: = keeps the text of a reference", obs["prefix"], "$")
   parser_observe(".RECIPEPREFIX := $(P)", obs)
-  check("prefix: an expanded reference is not known", obs["prefix"], "")
+  check("prefix: an expanded reference at the start is not known", obs["prefix"], "")
+  parser_observe(".RECIPEPREFIX :::= $P", obs)
+  check("prefix: an expanded one-character reference at the start is not known", obs["prefix"],
+        "")
+  parser_observe(".RECIPEPREFIX := >$(P)", obs)
+  check("prefix: an expanded reference after the first character does not change it",
+        obs["prefix"], ">")
+  parser_observe(".RECIPEPREFIX := $$", obs)
+  check("prefix: an expanded $$ is a $", obs["prefix"], "$")
   parser_observe(".RECIPEPREFIX :=", obs)
   check("prefix: an empty value is a tab", obs["prefix"], "\t")
   parser_observe(".RECIPEPREFIX = \\#", obs)
