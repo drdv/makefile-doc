@@ -29,8 +29,8 @@ trim_trailing_whitespace = false
 insert_final_newline = false
 max_line_length = unset
 
-# whitespace-only lines are the point of this fixture
-[test/fixtures/Makefile.docs-blank-lines]
+# fixtures are test input: trailing blanks can be the point
+[test/fixtures/*]
 trim_trailing_whitespace = false
 
 # CRLF line endings are the point of this fixture
