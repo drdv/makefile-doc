@@ -1,0 +1,52 @@
+# The lines of the fixtures that the parser and GNU Make read differently, checked by
+# test/test_trace_lines.py: the lines of a fixture that differ should be exactly the ones listed
+# here (a difference that is not listed fails, and so does a listed one that no longer differs).
+#
+# Each block is one difference:
+#   fixture: the fixture, test/fixtures/<fixture>
+#   lines:   its lines (the first physical line of each logical line), numbers or ranges a-b
+#            (every line from a to b), separated by blanks
+#   reason:  why they differ
+#
+# The lines that GNU Make does not read as Makefile lines (define body, ignored) are never
+# compared, but the lines after them can differ because of them.
+
+fixture: Makefile.docs-carry-over
+lines:   29-33
+reason:  V2 (line 28) is in a false branch: GNU Make skips it, so the rule before stays open
+
+fixture: Makefile.multi-file.4
+lines:   1-3
+reason:  it continues Makefile.multi-file.3: read alone, GNU Make stops at line 1
+
+fixture: Makefile.recipeprefix-custom
+lines:   3-13
+reason:  its tests set RECIPEPREFIX: with a tab, GNU Make stops at line 3 (missing separator)
+
+fixture: Makefile.sub
+lines:   2
+reason:  $(TARGET) expands to nothing: GNU Make reads a rule without targets
+
+fixture: Makefile.targets-directives
+lines:   4-7 9-13
+reason:  t1 (line 3) and t2 (line 8) are in false branches: GNU Make opens no rule for them
+
+fixture: Makefile.targets-forms
+lines:   3-23
+reason:  GNU Make stops on the rule of line 1 (mixed implicit and static pattern rules)
+
+fixture: Makefile.targets-grouped
+lines:   17-30
+reason:  GNU Make stops on the rule of line 15 (grouped targets must provide a recipe)
+
+fixture: Makefile.targets-regex-limitations
+lines:   11
+reason:  $(SRCS:.c=.o) expands to nothing: GNU Make reads a rule without targets
+
+fixture: Makefile.targets-whitespace
+lines:   33-56
+reason:  GNU Make stops on the rule of line 30 (grouped targets must provide a recipe)
+
+fixture: Makefile.trace-spec
+lines:   19-21
+reason:  CFLAGS (line 18) is in a false branch: GNU Make skips it, so the rule before stays open
