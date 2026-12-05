@@ -52,8 +52,8 @@ test:
 	@$(PYTEST) \
 		$(TEST_DIR)/test_integration.py \
 		$(TEST_DIR)/test_unit.py \
-		$(TEST_DIR)/test_spec.py \
-		$(TEST_DIR)/test_trace_lines.py \
+		$(TEST_DIR)/test_make_spec.py \
+		$(TEST_DIR)/test_make_fixtures.py \
 		--platform '$(PLATFORM)' --engine $(ENGINE) $(PYTEST_FLAGS)
 
 ## Lint the awk code (`gawk --lint`) and the Python code

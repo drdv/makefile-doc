@@ -20,7 +20,7 @@ BLOCKS = parse_blocks(SPEC.read_text())
     reason=f"no {MAKE_TRACE.relative_to(ROOT)}: run make -C test/containers make-trace",
 )
 @pytest.mark.parametrize("block", BLOCKS, ids=[block["id"] for block in BLOCKS])
-def test_spec(block: dict[str, str]) -> None:
+def test_make_spec(block: dict[str, str]) -> None:
     make = make_view(block["line"])
     if block.get("make") == "rejects":
         assert make.get("make") == "rejects", "GNU Make reads the line"

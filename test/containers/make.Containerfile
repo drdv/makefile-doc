@@ -1,6 +1,7 @@
 # GNU Make, patched to print how it reads each line, in the format of test/parser.spec (see
-# test/test_spec.py). test/containers/Makefile builds it, with VERSION and SHA256, and copies
-# the binary to test/bin/make-trace; statically linked, it runs on any Linux.
+# test/test_make_spec.py and test/test_make_fixtures.py). test/containers/Makefile builds it,
+# with VERSION and SHA256, and copies the binary to test/bin/make-trace; statically linked, it
+# runs on any Linux.
 
 FROM alpine:3.22 AS build
 ARG VERSION
