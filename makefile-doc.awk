@@ -568,6 +568,9 @@ function opt_split_into_items(spec,
 
 # Cut item, <p1:v1,...>NAME:REST, at the first colon after the optional parameters.
 #
+# A colon escaped as \: does not cut the item, so that NAME can contain a colon, e.g.,
+# $(SRCS\:.c=.o).
+#
 # Blanks before the item are ignored, so that the parameters can follow a blank (e.g., after
 # "; "). Blanks at its end are not: they are part of REST (e.g., of a DSUB value).
 #
@@ -575,8 +578,8 @@ function opt_split_into_items(spec,
 #
 # Fill:
 #   parts["params"]: p1:v1,... ("" without parameters)
-#   parts["name"]:   NAME, without blanks around it (it can be "")
-#   parts["rest"]:   REST
+#   parts["name"]:   NAME, without blanks around it, each \: replaced with : (it can be "")
+#   parts["rest"]:   REST (a \: in it is kept as written)
 function opt_split_item_into_parts(item,
                                    parts, #fill
                                    colon) { #locals
@@ -587,12 +590,13 @@ function opt_split_item_into_parts(item,
     parts["params"] = substr(item, 2, RLENGTH - 2)
     item = substr(item, RLENGTH + 1)
   }
+  gsub(/\\:/, PLACEHOLDER, item) # an escaped colon does not cut the item
   colon = index(item, ":")
   if (colon == 0) {
     return 0
   }
-  parts["name"] = strip_blanks(substr(item, 1, colon - 1))
-  parts["rest"] = substr(item, colon + 1)
+  parts["name"] = string_replace(PLACEHOLDER, ":", strip_blanks(substr(item, 1, colon - 1)))
+  parts["rest"] = string_replace(PLACEHOLDER, "\\:", substr(item, colon + 1))
   return 1
 }
 

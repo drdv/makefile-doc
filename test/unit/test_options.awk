@@ -158,6 +158,17 @@ function test_opt_split_item_into_parts(parts, r) { #locals
   check("opt_split_item_into_parts: blanks before the params are ignored",
         parts["params"] " " parts["name"], "L:0 t")
   check("opt_split_item_into_parts: blanks at the end are part of the rest", parts["rest"], "v  ")
+  r = opt_split_item_into_parts("$(SRCS\\:.c=.o):x:a\\:b", parts)
+  check("opt_split_item_into_parts: an escaped colon does not cut the item", r, 1)
+  check("opt_split_item_into_parts: an escaped colon is a colon in the name", parts["name"],
+        "$(SRCS:.c=.o)")
+  check("opt_split_item_into_parts: an escaped colon in the rest is kept", parts["rest"],
+        "x:a\\:b")
+  r = opt_split_item_into_parts("t\\:v", parts)
+  check("opt_split_item_into_parts: only an escaped colon", r, 0)
+  r = opt_split_item_into_parts("<P:a\\:b>t:v", parts)
+  check("opt_split_item_into_parts: an escaped colon in the params is kept", parts["params"],
+        "P:a\\:b")
 }
 
 function test_opt_add_sub() {

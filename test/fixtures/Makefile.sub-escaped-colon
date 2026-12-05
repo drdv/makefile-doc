@@ -1,0 +1,4 @@
+SRCS := a.c b.c
+
+## Compile $(SRCS:.c=.o)
+$(SRCS:.c=.o):
