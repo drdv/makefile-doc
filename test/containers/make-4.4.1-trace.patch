@@ -1,15 +1,27 @@
 --- a/src/read.c
 +++ b/src/read.c
-@@ -163,6 +163,38 @@
+@@ -163,6 +163,55 @@
  static char *find_char_unquote (char *string, int stop);
  static char *unescape_char (char *string, int c);
  
-+/* Trace of how each line is read, in the format of test/parser.spec of makefile-doc.  */
++/* Trace of how each line is read, in the format of test/parser.spec of makefile-doc, with
++   the number of the line and the state before it: whether a rule is open (a line that starts
++   with the recipe prefix is then a recipe line) and the recipe prefix.  The state is taken
++   before the line because a rule line changes it while it is read.  Only the lines of the
++   makefile given to make are traced (not those of an included file or of $(eval)).  */
 +static char *trace_comment = NULL;  /* the comment of the line, or NULL */
++static unsigned long trace_line;    /* the number of the first physical line of the line */
++static unsigned long trace_next_line; /* in a define, the number of the next line */
++static int trace_rule_open;         /* whether a rule is open before the line */
++static char trace_prefix;           /* the recipe prefix before the line */
++static int trace_depth = 0;         /* the depth of the calls of eval */
 +
 +static void
 +trace (const char *line_kind, const char *anchor_kind, const char *name, size_t len)
 +{
++  if (trace_depth != 1)
++    return;
++  printf ("line:        %lu\n", trace_line);
 +  printf ("line_kind:   %s\n", line_kind);
 +  if (anchor_kind)
 +    {
@@ -18,6 +30,11 @@
 +    }
 +  if (trace_comment)
 +    printf ("comment:     [%s]\n", trace_comment);
++  printf ("rule_open:   %d\n", trace_rule_open);
++  if (trace_prefix == '\t')
++    printf ("prefix:      \\t\n");
++  else
++    printf ("prefix:      %c\n", trace_prefix);
 +  printf ("\n");
 +  fflush (stdout);
 +}
@@ -39,12 +56,24 @@
  
  /* Compare a word, both length and contents.
     P must point to the word to be tested, and WLEN must be the length.  */
-@@ -662,8 +694,13 @@
+@@ -588,6 +637,8 @@
+   floc *fstart;
+   floc fi;
+ 
++  ++trace_depth;
++
+ #define record_waiting_files()                                                \
+   do                                                                          \
+     {                                                                         \
+@@ -662,8 +713,16 @@
              }
          }
        /* If this line is empty, skip it.  */
 +      free (trace_comment);
 +      trace_comment = NULL;
++      trace_line = ebuf->floc.lineno;
++      trace_rule_open = filenames != 0 || no_targets;
++      trace_prefix = cmd_prefix;
        if (line[0] == '\0')
 -        continue;
 +        {
@@ -54,11 +83,42 @@
  
        linelen = strlen (line);
  
-@@ -730,6 +767,22 @@
+@@ -672,8 +731,11 @@
+       if (line[0] == cmd_prefix)
+         {
+           if (no_targets)
+-            /* Ignore the commands in a rule with no targets.  */
+-            continue;
++            {
++              /* Ignore the commands in a rule with no targets.  */
++              trace ("recipe", NULL, NULL, 0);
++              continue;
++            }
+ 
+           /* If there is no preceding rule line, don't treat this line
+              as a command, even though it begins with a recipe prefix.
+@@ -682,8 +744,12 @@
+           if (filenames != 0)
+             {
+               if (ignoring)
+-                /* Yep, this is a shell command, and we don't care.  */
+-                continue;
++                {
++                  /* Yep, this is a shell command, and we don't care.  */
++                  trace ("ignored", NULL, NULL, 0);
++                  continue;
++                }
++              trace ("recipe", NULL, NULL, 0);
+ 
+               if (commands_idx == 0)
+                 cmds_started = ebuf->floc.lineno;
+@@ -730,6 +796,24 @@
            struct variable *v;
            enum variable_origin origin = vmod.override_v ? o_override : o_file;
  
-+          if (vmod.undefine_v)
++          if (ignoring)
++            trace ("ignored", NULL, NULL, 0);
++          else if (vmod.undefine_v)
 +            trace ("other", NULL, NULL, 0);
 +          else
 +            {
@@ -77,7 +137,19 @@
            /* If we're ignoring then we're done now.  */
            if (ignoring)
              {
-@@ -764,7 +817,10 @@
+@@ -747,7 +831,10 @@
+             continue;
+           }
+           else if (vmod.define_v)
+-            v = do_define (p, origin, ebuf);
++            {
++              trace_next_line = ebuf->floc.lineno + nlines;
++              v = do_define (p, origin, ebuf);
++            }
+           else
+             v = try_variable_definition (fstart, p, origin, 0);
+ 
+@@ -764,7 +851,10 @@
  
        /* If this line is completely empty, ignore it.  */
        if (*p == '\0')
@@ -89,7 +161,15 @@
  
        p2 = end_of_token (p);
        wlen = p2 - p;
-@@ -785,6 +841,7 @@
+@@ -777,6 +867,7 @@
+           if (word1eq ("endef") && STOP_SET (*p2, MAP_COMMENT|MAP_NUL))
+             in_ignored_define = 0;
+ 
++          trace ("ignored", NULL, NULL, 0);
+           continue;
+         }
+ 
+@@ -785,6 +876,7 @@
          int i = conditional_line (p, wlen, fstart);
          if (i != -2)
            {
@@ -97,7 +177,19 @@
              if (i == -1)
                O (fatal, fstart, _("invalid syntax in conditional"));
  
-@@ -803,6 +860,8 @@
+@@ -795,7 +887,10 @@
+ 
+       /* Nothing to see here... move along.  */
+       if (ignoring)
+-        continue;
++        {
++          trace ("ignored", NULL, NULL, 0);
++          continue;
++        }
+ 
+       /* Manage the "export" keyword used outside of variable assignment
+          as well as "unexport".  */
+@@ -803,6 +898,8 @@
          {
            int exporting = *p == 'u' ? 0 : 1;
  
@@ -106,7 +198,7 @@
            /* Export/unexport ends the previous rule.  */
            record_waiting_files ();
  
-@@ -840,6 +899,8 @@
+@@ -840,6 +937,8 @@
            char *vpat;
            size_t l;
  
@@ -115,7 +207,7 @@
            /* vpath ends the previous rule.  */
            record_waiting_files ();
  
-@@ -873,6 +934,8 @@
+@@ -873,6 +972,8 @@
               exist.  "sinclude" is an alias for this from SGI.  */
            int noerror = (p[0] != 'i');
  
@@ -124,7 +216,7 @@
            /* Include ends the previous rule.  */
            record_waiting_files ();
  
-@@ -927,6 +990,8 @@
+@@ -927,6 +1028,8 @@
            struct nameseq *files;
            int noerror = (p[0] == '-');
  
@@ -133,7 +225,7 @@
            /* Load ends the previous rule.  */
            record_waiting_files ();
  
-@@ -1011,6 +1076,7 @@
+@@ -1011,6 +1114,7 @@
          size_t plen = 0;
          char *colonp;
          const char *end, *beg; /* Helpers for whitespace stripping. */
@@ -141,7 +233,7 @@
  
          /* Record the previous rule.  */
  
-@@ -1020,8 +1086,11 @@
+@@ -1020,8 +1124,11 @@
          /* Search the line for an unquoted ; that is not after an
             unquoted #.  */
          cmdleft = find_map_unquote (line, MAP_SEMI|MAP_COMMENT|MAP_VARIABLE);
@@ -153,7 +245,7 @@
              /* We found a comment before a semicolon.  */
              *cmdleft = '\0';
              cmdleft = 0;
-@@ -1047,6 +1116,7 @@
+@@ -1047,6 +1154,7 @@
                O (fatal, fstart, _("missing rule before recipe"));
              /* This line contained something but turned out to be nothing
                 but whitespace (a comment?).  */
@@ -161,7 +253,7 @@
              continue;
  
            case w_colon:
-@@ -1055,6 +1125,7 @@
+@@ -1055,6 +1163,7 @@
            case w_ampdcolon:
              /* We accept and ignore rules without targets for
                 compatibility with SunOS 4 make.  */
@@ -169,7 +261,7 @@
              no_targets = 1;
              continue;
  
-@@ -1117,6 +1188,8 @@
+@@ -1117,6 +1226,8 @@
                  if (colonp > p2 && colonp[-1] == '&')
                    --colonp;
  
@@ -178,7 +270,7 @@
                  break;
                }
  
-@@ -1179,6 +1252,7 @@
+@@ -1179,6 +1290,7 @@
            {
              /* We accept and ignore rules without targets for
                 compatibility with SunOS 4 make.  */
@@ -186,7 +278,7 @@
              no_targets = 1;
              continue;
            }
-@@ -1217,6 +1291,7 @@
+@@ -1217,6 +1329,7 @@
                                          semip, strlen (semip)+1);
                  p2 = variable_buffer + l;
                }
@@ -194,7 +286,7 @@
              record_target_var (filenames, p2,
                                 vmod.override_v ? o_override : o_file,
                                 &vmod, fstart);
-@@ -1224,6 +1299,8 @@
+@@ -1224,6 +1337,8 @@
              continue;
            }
  
@@ -203,7 +295,15 @@
          /* This is a normal target, _not_ a target-specific variable.
             Unquote any = in the dependency list.  */
          find_char_unquote (lb_next, '=');
-@@ -1371,8 +1448,12 @@
+@@ -1356,6 +1471,7 @@
+ 
+   free (collapsed);
+   free (commands);
++  --trace_depth;
+ }
+ 
+ 
+@@ -1371,8 +1487,12 @@
    comment = find_map_unquote (line, MAP_COMMENT|MAP_VARIABLE);
  
    if (comment != 0)
@@ -218,3 +318,17 @@
  }
  
  /* Execute a 'undefine' directive.
+@@ -1450,6 +1570,13 @@
+       if (nlines < 0)
+         O (fatal, &defstart, _("missing 'endef', unterminated 'define'"));
+ 
++      free (trace_comment);
++      trace_comment = NULL;
++      trace_line = trace_next_line;
++      trace_next_line += nlines;
++      trace_rule_open = 0;  /* the define line ended the rule */
++      trace ("define body", NULL, NULL, 0);
++
+       ebuf->floc.lineno += nlines;
+       line = ebuf->buffer;
+ 
