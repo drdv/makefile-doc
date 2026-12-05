@@ -14,8 +14,8 @@ from tools.platforms import ROOT, SCRIPT, VERSION, Awk
 # the keys of the `#:` lines (see test/README.md)
 META_KEYS = {"desc", "issue", "bug", "env", "stdin", "trace", "timeout", "skip-windows"}
 
-# loaded before the script by the cases with `#: trace` (or `#: trace: NAME`)
-TRACERS = {"": "tools/trace-state.awk", "spec": "tools/trace-spec.awk"}
+# loaded before the script by the cases with `#: trace: NAME`
+TRACERS = {"state": "tools/trace-state.awk", "spec": "tools/trace-spec.awk"}
 
 
 class Case(BaseModel):
@@ -40,7 +40,7 @@ class Case(BaseModel):
         if "skip-windows" in self.meta and not self.meta["skip-windows"][0]:
             raise ValueError(f"{self.path.name}: `#: skip-windows:` needs a reason")
         if "trace" in self.meta and self.meta["trace"][0] not in TRACERS:
-            raise ValueError(f"{self.path.name}: `#: trace:` should be empty or spec")
+            raise ValueError(f"{self.path.name}: `#: trace:` should be state or spec")
         return self
 
     @classmethod
@@ -77,7 +77,7 @@ class Case(BaseModel):
 
     @property
     def tracer(self) -> str | None:
-        """The tool loaded before the script (`#: trace`), whose output replaces the help."""
+        """The tool loaded before the script (`#: trace: NAME`), whose output replaces the help."""
         return TRACERS[self.meta["trace"][0]] if "trace" in self.meta else None
 
     @property

@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.backticks
-#: trace
+#: trace: state
 test/fixtures/Makefile.backticks
 #: stdout
 == test/fixtures/Makefile.backticks

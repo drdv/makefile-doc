@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.section-empty
-#: trace
+#: trace: state
 test/fixtures/Makefile.section-empty
 #: stdout
 == test/fixtures/Makefile.section-empty

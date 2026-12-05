@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.targets-not-double-colon
-#: trace
+#: trace: state
 test/fixtures/Makefile.targets-not-double-colon
 #: stdout
 == test/fixtures/Makefile.targets-not-double-colon

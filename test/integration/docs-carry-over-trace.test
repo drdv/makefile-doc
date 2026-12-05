@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.docs-carry-over
-#: trace
+#: trace: state
 test/fixtures/Makefile.docs-carry-over
 #: stdout
 == test/fixtures/Makefile.docs-carry-over

@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.targets-function-colon
-#: trace
+#: trace: state
 test/fixtures/Makefile.targets-function-colon
 #: stdout
 == test/fixtures/Makefile.targets-function-colon

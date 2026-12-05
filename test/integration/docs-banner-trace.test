@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.docs-banner
-#: trace
+#: trace: state
 test/fixtures/Makefile.docs-banner
 #: stdout
 == test/fixtures/Makefile.docs-banner

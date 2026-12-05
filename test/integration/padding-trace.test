@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.padding
-#: trace
+#: trace: state
 test/fixtures/Makefile.padding
 #: stdout
 == test/fixtures/Makefile.padding

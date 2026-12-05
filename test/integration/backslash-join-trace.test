@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of continued lines (joined at their last line)
-#: trace
+#: trace: state
 test/fixtures/Makefile.backslash-join
 #: stdout
 == test/fixtures/Makefile.backslash-join

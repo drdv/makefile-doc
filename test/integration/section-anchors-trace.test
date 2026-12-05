@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.section-anchors
-#: trace
+#: trace: state
 test/fixtures/Makefile.section-anchors
 #: stdout
 == test/fixtures/Makefile.section-anchors

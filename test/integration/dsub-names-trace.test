@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.dsub-names
-#: trace
+#: trace: state
 test/fixtures/Makefile.dsub-names
 #: stdout
 == test/fixtures/Makefile.dsub-names

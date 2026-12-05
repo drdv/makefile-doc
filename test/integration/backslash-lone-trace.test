@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.backslash-lone
-#: trace
+#: trace: state
 test/fixtures/Makefile.backslash-lone
 #: stdout
 == test/fixtures/Makefile.backslash-lone

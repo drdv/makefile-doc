@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.docs-tags
-#: trace
+#: trace: state
 test/fixtures/Makefile.docs-tags
 #: stdout
 == test/fixtures/Makefile.docs-tags

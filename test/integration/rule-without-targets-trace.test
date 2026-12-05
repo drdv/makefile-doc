@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.rule-without-targets
-#: trace
+#: trace: state
 test/fixtures/Makefile.rule-without-targets
 #: stdout
 == test/fixtures/Makefile.rule-without-targets

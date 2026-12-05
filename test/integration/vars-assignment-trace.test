@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.vars-assignment
-#: trace
+#: trace: state
 test/fixtures/Makefile.vars-assignment
 #: stderr
 makefile-doc:test/fixtures/Makefile.vars-assignment:19: warning: redefined docs of variable 'a4'

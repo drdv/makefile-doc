@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.keyword-comment
-#: trace
+#: trace: state
 test/fixtures/Makefile.keyword-comment
 #: stdout
 == test/fixtures/Makefile.keyword-comment

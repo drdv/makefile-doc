@@ -1,5 +1,5 @@
 #: desc: Without the RECIPEPREFIX option, the .RECIPEPREFIX assignment in the Makefile is ignored (recipe lines are recognized by a tab)
-#: trace
+#: trace: state
 test/fixtures/Makefile.recipeprefix
 #: stdout
 == test/fixtures/Makefile.recipeprefix

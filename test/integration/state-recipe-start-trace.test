@@ -1,6 +1,6 @@
 #: desc: The parser state after each line of Makefile.state-recipe-start
 #: issue: 181
-#: trace
+#: trace: state
 test/fixtures/Makefile.state-recipe-start
 #: stdout
 == test/fixtures/Makefile.state-recipe-start

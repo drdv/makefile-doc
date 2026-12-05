@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.formats-escape
-#: trace
+#: trace: state
 test/fixtures/Makefile.formats-escape
 #: stdout
 == test/fixtures/Makefile.formats-escape

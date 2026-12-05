@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.backslash-recipe
-#: trace
+#: trace: state
 test/fixtures/Makefile.backslash-recipe
 #: stdout
 == test/fixtures/Makefile.backslash-recipe

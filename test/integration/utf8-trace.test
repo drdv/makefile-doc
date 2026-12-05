@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.utf8
-#: trace
+#: trace: state
 test/fixtures/Makefile.utf8
 #: stdout
 == test/fixtures/Makefile.utf8

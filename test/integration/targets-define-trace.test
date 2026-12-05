@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.targets-define
-#: trace
+#: trace: state
 test/fixtures/Makefile.targets-define
 #: stdout
 == test/fixtures/Makefile.targets-define

@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.section-redefine-deprecated
-#: trace
+#: trace: state
 test/fixtures/Makefile.section-redefine-deprecated
 #: stderr
 makefile-doc:test/fixtures/Makefile.section-redefine-deprecated:6: warning: redefined docs of target 'build'

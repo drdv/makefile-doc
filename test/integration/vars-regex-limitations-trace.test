@@ -1,5 +1,5 @@
 #: desc: The parser state after each line of Makefile.vars-regex-limitations
-#: trace
+#: trace: state
 test/fixtures/Makefile.vars-regex-limitations
 #: stdout
 == test/fixtures/Makefile.vars-regex-limitations
