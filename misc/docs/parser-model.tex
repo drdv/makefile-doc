@@ -536,9 +536,14 @@ double-colon target), and the warnings (a redefined doc).
 
 \begin{itemize}
   \item \code{test/parser.spec}: the examples of $\obs$ (checked with GNU Make 4.4);
+  \item \code{test/test\_make\_fixtures.py}: the fixtures, read line by line by the parser
+        and by GNU Make 4.4 (kind, anchor, comment, and the state $r$ and $p$ before each
+        line), with their differences in \code{test/make\_fixtures.differences};
   \item \code{test/unit/test\_parser.awk}: the checks of the state, the memory and the
         records;
-  \item \code{tools/trace-state.awk}: prints the state after each line of a Makefile.
+  \item \code{tools/trace-state.awk}: prints the state after each line of a Makefile;
+  \item \code{tools/trace-view.awk}: prints how the parser reads each line of a Makefile, in
+        the format of GNU Make's trace.
 \end{itemize}
 
 \section{Limits \notelabel{sec:limits}}
@@ -556,5 +561,7 @@ Where the model cannot follow GNU Make, because it does not evaluate the Makefil
         ($\Obs{prefix}$). See the comment above \code{parser\_new\_prefix} in
         \code{makefile-doc.awk} for details.
 \end{itemize}
+The differences that these limits cause on the fixtures are listed, with their reasons, in
+\code{test/}\allowbreak\code{make\_fixtures.differences} (section~\ref{sec:checks}).
 
 \end{document}

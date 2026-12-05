@@ -39,14 +39,20 @@ each case is a file `test/integration/<name>.test` with the following format:
 #: exit: 1
 ```
 
-- The `#:` lines at the top are metadata. `desc` is required. `issue` links the case to an issue,
-  `bug` marks a known bug (see [Known bugs](#known-bugs)), `env` sets an environment variable
-  for the run, and `stdin` gives a file whose content is the stdin of awk (otherwise, stdin is
-  empty). `trace` loads `tools/trace-state.awk` before the script: the expected stdout is then
-  the state of the parser after each line of the fixture (see the tool) instead of the help.
-  `timeout` sets the time limit of the run in seconds (30 by default): a case that checks that
-  the script stays fast fails when awk takes longer. `skip-windows: REASON` skips the case on
-  Windows, and pytest shows REASON as the reason.
+- The `#:` lines at the top are metadata:
+  - `desc` (required): what the case checks;
+  - `issue: N`: links the case to an issue;
+  - `bug: N`: marks a known bug (see [Known bugs](#known-bugs));
+  - `env: NAME=value`: sets an environment variable for the run;
+  - `stdin: PATH`: a file whose content is the stdin of awk (otherwise, stdin is empty);
+  - `trace: state`: loads `tools/trace-state.awk` before the script, and the expected stdout is
+    the state of the parser after each line of the fixture (see the tool) instead of the help;
+  - `trace: view`: loads `tools/trace-view.awk` instead, and the expected stdout is how the
+    parser reads each line, in the format of `test/bin/make-trace` (see
+    [The parser against GNU Make](#the-parser-against-gnu-make));
+  - `timeout: N`: the time limit of the run in seconds (30 by default): a case that checks that
+    the script stays fast fails when awk takes longer;
+  - `skip-windows: REASON`: skips the case on Windows, and pytest shows REASON as the reason.
 - The next line holds the awk arguments, in shell syntax.
 - The rest is the expected output: stderr after `#: stderr`, stdout after `#: stdout`, and `#: exit:
   N` when the exit status is not zero.
@@ -244,18 +250,34 @@ the list of global variables that `gawk -d` dumps:
 - `test_unit_file_defines_no_globals`: verifies that a unit test file defines no global variables of
   its own.
 
-## The parser spec against GNU Make
+## The parser against GNU Make
 
-`test/parser.spec` lists example lines with what the parser predicts for each (see the unit tests of
-`test/unit/test_parser.awk`). `test/test_make_spec.py` checks these predictions against GNU Make
-itself: `test/bin/make-trace` is GNU Make 4.4.1, patched (`test/containers/make-4.4.1-trace.patch`)
-to print how it reads each line, in the format of the spec. Building it is a manual step; without
-it, the tests are skipped (they do not run in CI):
+`test/bin/make-trace` is GNU Make 4.4.1, patched (`test/containers/make-4.4.1-trace.patch`) to
+print how it reads each logical line of a Makefile, in the format of `test/parser.spec`: its
+number, its kind, its anchor and comment, and the state before it (whether a rule is open, and the
+recipe prefix). `tools/trace-view.awk` prints how the parser reads each line in the same format,
+and two tests compare them:
+
+- `test/test_make_spec.py`: `test/parser.spec` lists example lines with what the parser predicts
+  for each (see the unit tests of `test/unit/test_parser.awk`), and the test checks these
+  predictions against GNU Make, each line read as a Makefile of one line. A block with `make:
+  differs` or `make: rejects` records a known difference;
+- `test/test_make_fixtures.py`: each fixture is read by both, and the lines on which they differ
+  should be exactly the ones listed, with their reason, in `test/make_fixtures.differences` (a new
+  difference fails, with a report of its lines, and so does a listed one that no longer differs).
+  The lines that GNU Make does not read as Makefile lines (`define body`, `ignored`) are not
+  compared.
+
+Building `make-trace` is a manual step; without it, the tests are skipped (they do not run in
+CI). The trace goes to file descriptor 3 when it is open, so that what the Makefile prints on
+stdout (e.g., with `$(info)`) is not mixed with it:
 
 ```sh
 make -C test/containers make-trace
-uv run pytest test/test_make_spec.py                 # check the whole spec
+uv run pytest test/test_make_spec.py test/test_make_fixtures.py
 echo 'V := a b # c' | test/bin/make-trace -qrR -f -  # how GNU Make reads one line
+diff <(test/bin/make-trace -s -qrR -f Makefile SHELL=false 3>&1 >/dev/null 2>/dev/null) \
+     <(awk -f tools/trace-view.awk -f makefile-doc.awk Makefile)  # all the lines of a Makefile
 ```
 
 ## Platforms
