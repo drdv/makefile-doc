@@ -30,17 +30,23 @@ awk -f tools/trace-state.awk -f makefile-doc.awk Makefile
 
 ## Comparing the parser with GNU Make
 
-`tools/views.py` gives how the parser (`tools/trace-view.awk`) and GNU Make (`test/bin/make-trace`)
-read lines. `tools/compare.py` prints, for each line of stdin, the line, the masked line that the
-parser searches, and both views side by side, with `*` on the rows where they differ:
+[The parser against GNU Make](../test/README.md#the-parser-against-gnu-make) in
+`test/README.md` describes `test/bin/make-trace`, `tools/trace-view.awk` and the tests that compare
+them. Two tools help to study a difference (both use `tools/views.py`):
 
-```sh
-echo 'x $(a lib(a.o) : b' | uv run python tools/compare.py
-```
+- `tools/compare.py` prints how the parser and GNU Make read lines, side by side, with `*` on the
+  rows where they differ. Without an argument, each line of stdin is read alone, with its masked
+  line (what the parser searches); with Makefiles, each is read whole and only the lines that differ
+  are printed:
 
-`tools/fuzz-spec.py` generates random lines, and prints those on which the views differ in the same
-way:
+  ```sh
+  echo 'x $(a lib(a.o) : b' | uv run python tools/compare.py
+  uv run python tools/compare.py Makefile
+  ```
 
-```sh
-uv run python tools/fuzz-spec.py -n 10000
-```
+- `tools/fuzz-spec.py` generates random lines and prints those on which the two differ, followed
+  by a summary (`--seed` makes a run reproducible):
+
+  ```sh
+  uv run python tools/fuzz-spec.py -n 10000 --seed 1
+  ```

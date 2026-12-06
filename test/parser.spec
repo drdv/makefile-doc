@@ -448,6 +448,11 @@ line:        [.SUFFIXES: .c]
 line_kind:   special rule
 note:        special targets are not documented
 
+id:          special-target-wait
+line:        [.WAIT:]
+line_kind:   special rule
+note:        special since GNU Make 4.4 (it orders prerequisites): the line documents nothing
+
 id:          special-targets
 line:        [.PHONY .SILENT: t]
 line_kind:   special rule
