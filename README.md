@@ -495,6 +495,10 @@ makefile-doc reads the Makefiles line by line, following the syntax of GNU Make 
   use [`SUB`](#sub-rename-an-anchor-and-list-its-values) for one anchor, e.g., `-v
   SUB='$$(PREFIX)_FLAGS:MY_FLAGS:'`, or [`DSUB`](#dsub-replace-text-in-docs-and-names) with `A:1`
   for every name at once, e.g., `-v DSUB='<A:1>$$(PREFIX):MY'`.
+- **The rules of a double-colon target are counted per target list, as written.** A rule of `a b::`
+  or `$(T)::` is not counted for `a`, while GNU Make counts it. So a displayed index can be too low,
+  and a target-specific assignment can document the wrong rule. See
+  `test/fixtures/Makefile.targets-double-colon-limitations`.
 - **The body of a `define` is read as ordinary lines.** GNU Make keeps it as the value of the
   variable, but makefile-doc displays the documented targets and variables inside it. This is what
   you want in a template of rules expanded with `$(eval $(call ...))`, whose targets exist when

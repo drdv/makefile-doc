@@ -1,0 +1,29 @@
+# Known limitations of double-colon targets (see the README): makefile-doc counts the rules of a
+# double-colon target per target list, as written, while GNU Make counts them per target.
+
+# GNU Make: the first rule of a and of b
+a b:: ## First rule of a and b
+	@:
+
+# GNU Make: the second rule of a, displayed as a~1 (the first rule of the target list a)
+a:: ## Second rule of a
+	@:
+
+T := c d
+
+# GNU Make: the first rule of c and of d, displayed as $(T)~1 (the reference is not expanded)
+$(T):: ## First rule of c and d
+	@:
+
+# GNU Make: the second rule of c, displayed as c~1
+c:: ## Second rule of c
+	@:
+
+# GNU Make: the first rule of e and of f
+e f::
+	@:
+
+# GNU Make: the assignment documents the last rule of e, e~1; it is displayed as e, because the
+# rule of `e f` is not counted for e
+## Documented by a target-specific assignment
+e: V := 1

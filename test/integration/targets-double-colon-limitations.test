@@ -1,0 +1,12 @@
+#: desc: Known limitations of double-colon targets: the rules are counted per target list (see the README)
+-v COLOR=0 test/fixtures/Makefile.targets-double-colon-limitations
+#: stdout
+------------------
+Available targets:
+------------------
+a b~1    First rule of a and b
+a~1      Second rule of a
+$(T)~1   First rule of c and d
+c~1      Second rule of c
+e        Documented by a target-specific assignment
+------------------
