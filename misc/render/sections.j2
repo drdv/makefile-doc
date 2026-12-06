@@ -1,0 +1,32 @@
+{#- The anchors grouped by section, with ANSI colors: each section with a block of targets and a
+    block of variables, the anchors before the first section first. The docs are aligned, and
+    the text in backticks is colored, without the backticks. -#}
+{% set block_indent, indent, offset = "  ", "    ", "   " %}
+{% set colors = {"default": ansi(34), "attention": ansi(31), "deprecated": ansi(33)} %}
+{% set heading_color, section_color, code_color, reset = ansi(1), ansi(32), ansi(33), ansi(0) %}
+{% set doc_indent = indent ~ " " * width ~ offset %}
+{% for section_id, group in anchors | groupby("section_id") %}
+{% if not loop.first %}
+{{ "" }}
+{% endif %}
+{% set carrier = group | selectattr("section") | first | default(none) %}
+{% for line in (carrier.section if carrier else []) | select %}
+{{ section_color ~ backticks(line, code_color, reset ~ section_color) ~ reset }}
+{% endfor %}
+{% for kind, heading in [("target", "Targets:"), ("variable", "Variables:")] %}
+{% set block = group | selectattr("kind", "equalto", kind) | list %}
+{% if block %}
+{% if kind == "variable" and group | selectattr("kind", "equalto", "target") | first %}
+{{ "" }}
+{% endif %}
+{{ block_indent ~ heading_color ~ heading ~ reset }}
+{% for anchor in block %}
+{{ (indent ~ colors[anchor.tag] ~ pad(anchor.name, width) ~ reset ~ offset
+    ~ backticks(anchor.doc[0], code_color, reset)).rstrip() }}
+{% for line in anchor.doc[1:] %}
+{{ doc_indent ~ backticks(line, code_color, reset) }}
+{% endfor %}
+{% endfor %}
+{% endif %}
+{% endfor %}
+{% endfor %}
