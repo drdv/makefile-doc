@@ -65,7 +65,8 @@
 #   Options                the options: defaults, checks and derived settings
 #   Output formats         everything that depends on OUTPUT_FORMAT
 #   Parsing                the parser that reads the Makefiles, and its helpers
-#   Rendering              what is displayed (DISPLAY), then its layout in the output format
+#   Rendering              what is displayed (the array DISPLAY), then its layout in ANSI,
+#                          HTML or LATEX, or its blocks of KEY:VALUE lines (OUTPUT_FORMAT=DISPLAY)
 #   Records                the interface as text (OUTPUT_FORMAT and INPUT_FORMAT=RECORDS)
 #   Flow                   BEGIN and END
 # A function is in the section that owns the variables it writes. Options and Output formats
@@ -307,9 +308,10 @@ function init_globals() {
   # Constants (never changed after init_globals)
   # ---------------------------------------------------------------------------------------
   VERSION = "v2.8" # the source of truth for the version (tools/release.py updates it)
-  OUTPUT_FORMATS = "ANSI HTML LATEX RECORDS" # the values of OUTPUT_FORMAT (see fmt_init)
+  OUTPUT_FORMATS = "ANSI HTML LATEX DISPLAY RECORDS" # the values of OUTPUT_FORMAT (see fmt_init)
   INPUT_FORMATS = "MAKEFILE RECORDS" # the values of INPUT_FORMAT
   RECORDS_VERSION = 1 # the version of the RECORDS format (see records_print)
+  DISPLAY_VERSION = 1 # the version of the DISPLAY format (see render_print_display)
   PROGRAM = "makefile-doc" # the name at the start of the warnings and the errors
 
   # The special built-in targets of GNU Make (see parser_all_special). Suffix rules, which
@@ -895,7 +897,9 @@ function opt_define_ansi_params(k) { #locals
 # escapes, the header and the footer. The color options are checked in Options. In this
 # section, only fmt_init reads OUTPUT_FORMAT: it calls the fmt_init_* function of the format.
 # Rendering calls fmt_escape, fmt_color and fmt_document, and uses the color codes. RECORDS is
-# not rendered (see Records), so fmt_init has no branch for it.
+# not rendered (see Records), so fmt_init has no branch for it. Neither has DISPLAY: it keeps the
+# defaults of fmt_reset (no escapes, no colors), so the text is written as it is (see
+# render_print_display).
 #
 # To add a format:
 #   - add its name to OUTPUT_FORMATS (the checks of OUTPUT_FORMAT and the help use it)
@@ -2374,16 +2378,22 @@ function render_section(section) {
   return render_backticks(fmt_escape(section))
 }
 
+# Return the SUB values of an anchor after a column of names of width len_anchors.
+function render_sub_values(sub_row, len_anchors, doc_width) {
+  return render_sub_values_at(sub_row, len_anchors + OFFSET, doc_width)
+}
+
 # Return the SUB values of an anchor, which follow its doc, then a newline.
 #
 #   - The values are SUB_VALUES[sub_row], space-separated, and their parameters are in the
 #     row sub_row of SUB_PARAM. The row "" has no values.
 #   - The items are on one line (M=0) or one per line (M=1). They start on the next line (L=1),
 #     or after the doc (L=0), where the doc starts if it is empty.
-#   - doc_width is the width of the last line of the doc (see render_doc_width).
-function render_sub_values(sub_row, len_anchors, doc_width,
-                           values, n, k, items, initial, prefix, separator, termination, #locals
-                           start, column, delimiter) { #locals
+#   - doc_column is the column where the doc starts (0 for the DISPLAY format), and doc_width
+#     is the width of the last line of the doc (see render_doc_width).
+function render_sub_values_at(sub_row, doc_column, doc_width,
+                              values, n, k, items, initial, prefix, separator, termination, #locals
+                              start, column, delimiter) { #locals
   n = split(array_get(SUB_VALUES, sub_row), values, " ")
   if (SUB_PARAM[sub_row, "N"] >= 0) {
     n = min(n, SUB_PARAM[sub_row, "N"])
@@ -2409,14 +2419,14 @@ function render_sub_values(sub_row, len_anchors, doc_width,
 
   # the layout: start is what comes before the first value, and column is where it starts
   if (SUB_PARAM[sub_row, "L"]) {
-    start = "\n" spaces(len_anchors + OFFSET)
-    column = len_anchors + OFFSET
+    start = "\n" spaces(doc_column)
+    column = doc_column
   } else if (doc_width > 0) {
     start = " "
-    column = len_anchors + OFFSET + doc_width + 1
+    column = doc_column + doc_width + 1
   } else {
     start = ""
-    column = len_anchors + OFFSET
+    column = doc_column
   }
   if (SUB_PARAM[sub_row, "M"]) {
     delimiter = "\n" spaces(column + text_length(initial)) # aligned with the first value
@@ -2496,6 +2506,59 @@ function render_print_documentation(document) { #locals
     print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
   }
   printf("%s", document)
+}
+
+# Print DISPLAY in the DISPLAY format, after a warning on stderr if nothing is displayed.
+#
+# Format: the syntax of the RECORDS format (see Records), with the header
+#   format    makefile-doc-display DISPLAY_VERSION
+#   files     FILES_PROCESSED
+# and a block for each displayed anchor, in the order of the display (the targets, then the
+# variables):
+#   kind      target or variable
+#   name      the text of the column of names (DISPLAY label)
+#   tag       default, attention or deprecated (the tag ##, ##! or ##%)
+#   doc       one key per line of the column of docs, with the SUB values, at least one
+#   section   one key per line of the section above the anchor, only if there is one
+#
+# The text is ready to display: HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB and the placement of the
+# sections are applied. The lines of a doc keep the blanks that align them, counted from the
+# start of the column of docs. The text has no escapes and keeps its backticks, and PADDING,
+# OFFSET and the colors are ignored.
+function render_print_display(k) { #locals
+  render_prepare()
+  if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
+    print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
+  }
+  printf("format:makefile-doc-display %d\nfiles:%s\n", DISPLAY_VERSION, FILES_PROCESSED)
+  for (k = 1; k <= DISPLAY_COUNT; k++) {
+    printf("\n%s", render_display_block(k))
+  }
+}
+
+# Return the record k of DISPLAY as a block of the DISPLAY format.
+function render_display_block(k,
+                              doc, block) { #locals
+  doc = DISPLAY[k, "doc"] render_sub_values_at(DISPLAY[k, "sub_row"], 0,
+                                               render_doc_width(DISPLAY[k, "doc"]))
+  doc = strip_trailing_blanks(substr(doc, 1, length(doc) - 1)) # without the last newline
+
+  block = "kind:" DISPLAY[k, "kind"] "\n" "name:" DISPLAY[k, "label"] "\n" \
+          "tag:" render_display_tag(DISPLAY[k, "tag"]) "\n" records_lines("doc", doc)
+  if ((k, "section") in DISPLAY) {
+    block = block records_lines("section", strip_trailing_blanks(DISPLAY[k, "section"]))
+  }
+  return block
+}
+
+# Return the meaning of a tag: default (##), attention (##!) or deprecated (##%).
+function render_display_tag(tag) {
+  if (tag == "##!") {
+    return "attention"
+  } else if (tag == "##%") {
+    return "deprecated"
+  }
+  return "default"
 }
 
 #### Records
@@ -2759,6 +2822,8 @@ END {
 
     if (OUTPUT_FORMAT == "RECORDS") {
       records_print()
+    } else if (OUTPUT_FORMAT == "DISPLAY") {
+      render_print_display()
     } else {
       render_print_documentation()
     }
