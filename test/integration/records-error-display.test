@@ -1,0 +1,5 @@
+#: desc: RECORDS input with a DISPLAY stream: an error, and no output
+-v INPUT_FORMAT=records test/fixtures/records.error-display
+#: stderr
+makefile-doc:test/fixtures/records.error-display: error: block 1: the header should have format:makefile-doc 1
+#: exit: 1

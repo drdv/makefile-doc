@@ -1,0 +1,23 @@
+#: desc: DISPLAY output with HIDE_VARS=1 and HIDE_DEPRECATED=1: the hidden anchors are left out, and their sections move as in the display
+-v OUTPUT_FORMAT=display -v HIDE_VARS=1 -v HIDE_DEPRECATED=1 test/fixtures/Makefile.section-kinds
+#: stdout
+format:makefile-doc-display 1
+files:test/fixtures/Makefile.section-kinds
+
+kind:target
+name:build
+tag:default
+doc:Compile
+section:Build
+
+kind:target
+name:check
+tag:default
+doc:Run the tests
+section:Test
+
+kind:target
+name:install
+tag:default
+doc:Install the binaries
+section:Install

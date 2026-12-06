@@ -1,0 +1,45 @@
+#: desc: DISPLAY output: (fixed) is part of the name of a fixed variable
+-v OUTPUT_FORMAT=display test/fixtures/Makefile.vars-override
+#: stdout
+format:makefile-doc-display 1
+files:test/fixtures/Makefile.vars-override
+
+kind:variable
+name:PREFIX (fixed)
+tag:default
+doc:Install prefix (cannot be changed)
+
+kind:variable
+name:BUILD
+tag:default
+doc:Build type
+
+kind:variable
+name:override
+tag:default
+doc:A variable named override
+
+kind:variable
+name:BANNER (fixed)
+tag:default
+doc:A multi-line variable, fixed
+
+kind:variable
+name:JOBS (fixed)
+tag:default
+doc:Exported and fixed
+
+kind:variable
+name:CFLAGS
+tag:default
+doc:Appended to the command line value, not fixed
+
+kind:variable
+name:MODE
+tag:default
+doc:Set only if the command line does not set it, not fixed
+
+kind:variable
+name:FOOTER
+tag:default
+doc:A multi-line variable appended to, not fixed

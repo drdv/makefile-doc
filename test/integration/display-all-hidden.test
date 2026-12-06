@@ -1,0 +1,7 @@
+#: desc: DISPLAY output when every anchor is hidden: the warning, then only the header
+-v OUTPUT_FORMAT=display -v HIDE_VARS=1 test/fixtures/Makefile.vars-override
+#: stderr
+makefile-doc: warning: all documented targets/variables are hidden in test/fixtures/Makefile.vars-override
+#: stdout
+format:makefile-doc-display 1
+files:test/fixtures/Makefile.vars-override

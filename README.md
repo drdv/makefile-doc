@@ -195,19 +195,19 @@ help: ## Show this help
 	@awk -v HIDE_DEPRECATED=1 -v PADDING=. -f makefile-doc.awk $(MAKEFILE_LIST)
 ```
 
-| Option            | Values (default)                        | Meaning                                   |
-|-------------------|-----------------------------------------|-------------------------------------------|
-| `HIDE_VARS`       | (`0`), `1`                              | hide documented variables                 |
-| `HIDE_DEPRECATED` | (`0`), `1`                              | hide deprecated anchors                   |
-| `PADDING`         | one character (space)                   | fills the gap between anchors and docs    |
-| `OFFSET`          | `0`, `1`, `2`, (`3`), ...               | spaces between the longest name and docs  |
-| `WARN`            | `0`, (`1`)                              | print warnings on stderr                  |
-| `COLOR`           | `0`, (`1`)                              | `0` turns off all colors                  |
-| `INPUT_FORMAT`    | (`MAKEFILE`), `RECORDS`                 | format of the input                       |
-| `OUTPUT_FORMAT`   | (`ANSI`), `HTML`, `LATEX`, `RECORDS`    | format of the output                      |
-| `PALETTE`         | see [export](#export-to-html-and-latex) | colors of the HTML and LaTeX output       |
-| `SUB`, `DSUB`     | see [Substitutions](#substitutions)     | substitutions in names and docs           |
-| `RECIPEPREFIX`    | one character (tab)                     | the recipe prefix at the start            |
+| Option            | Values (default)                                | Meaning                                  |
+|-------------------|-------------------------------------------------|------------------------------------------|
+| `HIDE_VARS`       | (`0`), `1`                                      | hide documented variables                |
+| `HIDE_DEPRECATED` | (`0`), `1`                                      | hide deprecated anchors                  |
+| `PADDING`         | one character (space)                           | fills the gap between anchors and docs   |
+| `OFFSET`          | `0`, `1`, `2`, (`3`), ...                       | spaces between the longest name and docs |
+| `WARN`            | `0`, (`1`)                                      | print warnings on stderr                 |
+| `COLOR`           | `0`, (`1`)                                      | `0` turns off all colors                 |
+| `INPUT_FORMAT`    | (`MAKEFILE`), `RECORDS`                         | format of the input                      |
+| `OUTPUT_FORMAT`   | (`ANSI`), `HTML`, `LATEX`, `DISPLAY`, `RECORDS` | format of the output                     |
+| `PALETTE`         | see [export](#export-to-html-and-latex)         | colors of the HTML and LaTeX output      |
+| `SUB`, `DSUB`     | see [Substitutions](#substitutions)             | substitutions in names and docs          |
+| `RECIPEPREFIX`    | one character (tab)                             | the recipe prefix at the start           |
 
 Warnings, e.g., about redefined docs, are printed on stderr in the GNU format
 `makefile-doc:FILE:LINE: warning: MESSAGE` (`WARN=0` turns them off).
@@ -482,6 +482,34 @@ A program that changes the records between the two runs should keep in mind:
   displayed at the place of its first block, with the docs of its last one.
 - **A section is in the block of the anchor below it.** Deleting or moving that block deletes or
   moves the section, and a section is added with `section` keys in the block it goes above.
+
+### Display stream
+
+`-v OUTPUT_FORMAT=display` prints the docs as they are displayed, in the same syntax, for programs
+that lay them out themselves, e.g., with a template. The header has the keys `format`
+(`makefile-doc-display 1`) and `files`, and each displayed anchor follows, in the order of the
+display (the targets, then the variables), as a block with the keys:
+
+| Key       | Value                                                                    |
+|-----------|--------------------------------------------------------------------------|
+| `kind`    | `target` or `variable`                                                   |
+| `name`    | the name as displayed, e.g., `t~2`, a `SUB` label or `CC (fixed)`        |
+| `tag`     | `default`, `attention` or `deprecated` (for `##`, `##!` and `##%`)       |
+| `doc`     | a line of the doc with its `SUB` values (one key per line, at least one) |
+| `section` | a line of the section displayed above it (one key per line, only if any) |
+
+`HIDE_VARS`, `HIDE_DEPRECATED`, `SUB`, `DSUB` and the placement of the sections are applied, and
+the lines of a doc keep the blanks that align them, counted from the start of the column of docs.
+For example, `-v SUB='<L:0,I:{,T:},S:\\,>t:a b c'` on `t` documented with `## Run the tests` gives:
+
+```
+doc:Run the tests {a,
+doc:               b,
+doc:               c}
+```
+
+The text has no escapes and keeps its backticks, and `PADDING`, `OFFSET` and the colors are
+ignored. `INPUT_FORMAT=records` does not read this stream.
 
 ## Limitations
 

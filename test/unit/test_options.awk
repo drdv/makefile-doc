@@ -33,7 +33,7 @@ function test_process_options_errors() {
   check("opt_process: reports every invalid option",
         stderr_text(),
         "makefile-doc: error: INPUT_FORMAT should be MAKEFILE or RECORDS\n" \
-        "makefile-doc: error: OUTPUT_FORMAT should be ANSI, HTML, LATEX or RECORDS\n" \
+        "makefile-doc: error: OUTPUT_FORMAT should be ANSI, HTML, LATEX, DISPLAY or RECORDS\n" \
         "makefile-doc: error: HIDE_VARS should be 0 or 1\n" \
         "makefile-doc: error: PADDING should have length 1\n" \
         "makefile-doc: error: OFFSET should be a non-negative integer\n")
