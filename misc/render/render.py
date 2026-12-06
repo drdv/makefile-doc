@@ -12,8 +12,8 @@ The default template is ansi.j2, next to this script.
 
 The template receives:
   files      the files processed (the header key `files`)
-  anchors    the blocks, in order, each a dict with kind, name, tag, doc (a list of lines) and
-             section (a list of lines, or None)
+  anchors    the blocks, in order, each a dict with kind, name, tag, section_id (an int), doc
+             (a list of lines) and section (a list of lines, or None)
   width      the width of the widest name, in terminal columns
 and the helpers:
   columns(text)                     the width of text, in terminal columns
@@ -55,6 +55,8 @@ def parse(text: str) -> tuple[str, list[dict[str, Any]]]:
                 if anchor[key] is None:
                     anchor[key] = []
                 anchor[key].append(value)
+            elif key == "section_id":
+                anchor[key] = int(value)
             else:
                 anchor[key] = value
         anchors.append(anchor)
