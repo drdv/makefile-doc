@@ -14,3 +14,14 @@ endef
 
 ## Exported and fixed
 export override JOBS = 4
+
+## Appended to the command line value, not fixed
+override CFLAGS += -g
+
+## Set only if the command line does not set it, not fixed
+override MODE ?= fast
+
+## A multi-line variable appended to, not fixed
+override define FOOTER +=
+bye
+endef

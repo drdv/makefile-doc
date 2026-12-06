@@ -58,3 +58,18 @@ name:JOBS
 tag:##
 override:1
 doc:Exported and fixed
+
+kind:variable
+name:CFLAGS
+tag:##
+doc:Appended to the command line value, not fixed
+
+kind:variable
+name:MODE
+tag:##
+doc:Set only if the command line does not set it, not fixed
+
+kind:variable
+name:FOOTER
+tag:##
+doc:A multi-line variable appended to, not fixed
