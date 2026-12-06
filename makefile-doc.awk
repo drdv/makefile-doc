@@ -307,7 +307,7 @@ function init_globals() {
   # ---------------------------------------------------------------------------------------
   # Constants (never changed after init_globals)
   # ---------------------------------------------------------------------------------------
-  VERSION = "v2.7" # the source of truth for the version (tools/release.py updates it)
+  VERSION = "v2.8" # the source of truth for the version (tools/release.py updates it)
   OUTPUT_FORMATS = "ANSI HTML LATEX RECORDS" # the values of OUTPUT_FORMAT (see fmt_init)
   INPUT_FORMATS = "MAKEFILE RECORDS" # the values of INPUT_FORMAT
   RECORDS_VERSION = 1 # the version of the RECORDS format (see records_print)
