@@ -2,7 +2,7 @@
 # test/bin/make-trace (see test/containers/make-4.4.1-trace.patch), so that the two outputs can
 # be compared with diff:
 #
-#   diff <(test/bin/make-trace -s -qrR -f Makefile SHELL=false) \
+#   diff <(test/bin/make-trace -s -qrR -f Makefile SHELL=false 3>&1 >/dev/null 2>/dev/null) \
 #        <(awk -f tools/trace-view.awk -f makefile-doc.awk Makefile)
 #
 # For each logical line, a block of `key: value` lines:

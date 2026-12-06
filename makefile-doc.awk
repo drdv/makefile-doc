@@ -36,7 +36,9 @@
 #       #update   the arrays that it updates
 #       #fill     the arrays that it fills (their old content does not matter)
 #       #locals   the local variables (awk declares them as extra parameters)
-#     Each group is on its own line, followed by its marker. The last group closes the
+#     Each group starts on its own line, followed by its marker. A group that does not fit
+#     on one line continues on the next lines, each followed by the same marker. The lines
+#     after the first are aligned with the first parameter. The last group closes the
 #     parenthesis, so its marker comes after the {: awk accepts no newline before the
 #     parenthesis. For example:
 #       function f(x, y,
@@ -316,7 +318,7 @@ function init_globals() {
   SPECIAL_TARGETS_REGEX = "^\\.(PHONY|SUFFIXES|DEFAULT|PRECIOUS|INTERMEDIATE|" \
                           "NOTINTERMEDIATE|SECONDARY|SECONDEXPANSION|DELETE_ON_ERROR|" \
                           "IGNORE|LOW_RESOLUTION_TIME|SILENT|EXPORT_ALL_VARIABLES|" \
-                          "NOTPARALLEL|ONESHELL|POSIX)$"
+                          "NOTPARALLEL|ONESHELL|POSIX|WAIT)$"
 
   # The tag at the start of a doc line. The order of the alternatives matters for goawk up
   # to v1.29.1 (fixed in v1.30.0).
@@ -2186,7 +2188,7 @@ function render_prepare(k, key, n, order, last, sections) { #locals
 
 # Add to DISPLAY the displayed anchors of kind, in the order of their first definition.
 function render_add_anchor_kind(kind, order, n, last, sections,
-                                    k, key) { #locals
+                                k, key) { #locals
   for (k = 1; k <= n; k++) {
     key = order[k]
     if (ANCHORS[last[key], "kind"] == kind && render_is_displayed(last[key])) {
