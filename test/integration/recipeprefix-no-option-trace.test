@@ -1,4 +1,4 @@
-#: desc: Without the RECIPEPREFIX option, the .RECIPEPREFIX assignment in the Makefile is ignored (recipe lines are recognized by a tab)
+#: desc: Without the RECIPEPREFIX option, the .RECIPEPREFIX assignment in the Makefile is followed (recipe lines start with >)
 #: trace: state
 test/fixtures/Makefile.recipeprefix
 #: stdout

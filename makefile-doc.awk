@@ -2513,7 +2513,7 @@ function render_print_documentation(document) { #locals
 #   kind      target or variable
 #   name      the name, without the fields of parser_form_target_name
 #   grouped   1, only for grouped targets
-#   rule      N, only for the Nth documented rule of a double-colon target
+#   rule      N, only for the Nth rule of a double-colon target
 #   tag       ##, ##! or ##%
 #   override  1, only for variables that the command line cannot change (0 if the key is missing)
 #   doc       one key per line of the doc, at least one

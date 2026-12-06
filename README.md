@@ -52,6 +52,7 @@ one-liner](https://gist.github.com/prwhite/8168133).
 [Options](#options) ·
 [Substitutions](#substitutions) ·
 [Export to HTML and LaTeX](#export-to-html-and-latex) ·
+[Records](#records) ·
 [Limitations](#limitations) ·
 [Development](#development)
 
@@ -135,6 +136,9 @@ target` can appear between a doc and its anchor. Most other lines discard the do
 line after an anchor (`build: ##@ Build`), which is not a section either: it is ignored. The full
 list is in the kinds of lines of [misc/docs/parser-model.tex](misc/docs/parser-model.tex).
 
+All the doc lines above an anchor form its doc, even across blank lines and comments, so write a
+heading as a plain comment (`#`) or a banner (`###`), not as a doc.
+
 The remaining details:
 
 - In a multi-line doc, only the first line needs the `##!` or `##%` tag; the other lines can start
@@ -165,6 +169,8 @@ The remaining details:
 ### Special kinds of targets
 
 - Several targets in one rule (`t1 t2: deps`) are displayed as one anchor, `t1 t2`.
+- Pattern rules (`%.o: %.c`) and suffix rules (`.c.o:`) are displayed like other rules, as `%.o`
+  and `.c.o`.
 - [Double-colon](https://www.gnu.org/software/make/manual/html_node/Double_002dColon.html) targets
   are displayed as `target-name~index`, and each rule can have its own doc. The index counts all the
   rules of the target, documented or not: only the documented ones are displayed, so the indices can
@@ -424,7 +430,8 @@ help: ## Show this help
 		-f makefile-doc.awk $(MAKEFILE_LIST)
 ```
 
-`PALETTE` has no effect on the output in the terminal.
+`PALETTE` has no effect on the output in the terminal. `NO_COLOR` turns off the colors of the
+exports too, as it makes `COLOR` default to `0` (see [Options](#options)); `-v COLOR=1` keeps them.
 
 ## Records
 
