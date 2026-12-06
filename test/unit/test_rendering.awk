@@ -158,6 +158,42 @@ function test_render_sub_values() {
         render_sub_values("t", 1, 0), "(a\n     b\n")
 }
 
+# render_sub_values_at: the same layout, from the column where the doc starts
+function test_render_sub_values_at() {
+  default_settings()
+  opt_process_sub("d:a b;<L:0,I:(>t:a b")
+  check("render_sub_values_at: column 0, on the next lines", render_sub_values_at("d", 0),
+        "\na\nb\n")
+  check("render_sub_values_at: column 0, after the doc, the next values under the first one",
+        render_sub_values_at("t", 0, 3), " (a\n     b\n")
+  check("render_sub_values_at: render_sub_values adds OFFSET to the width of the names",
+        render_sub_values_at("d", 4) "|" render_sub_values("d", 1),
+        "\n    a\n    b\n|\n    a\n    b\n")
+}
+
+# render_display_block and render_display_tag: the blocks of the DISPLAY format
+function test_render_display() {
+  check("render_display_tag: ##", render_display_tag("##"), "default")
+  check("render_display_tag: ##!", render_display_tag("##!"), "attention")
+  check("render_display_tag: ##%", render_display_tag("##%"), "deprecated")
+
+  default_settings()
+  OUTPUT_FORMAT = "DISPLAY"
+  fmt_init()
+  opt_process_sub("<L:0,I:(>t:a b")
+  add_anchor("target", "t", "##!", "x <y>", " S ")
+  render_prepare()
+  check("render_display_block: kind, name, tag, the doc with its SUB values, the section",
+        render_display_block(1),
+        "kind:target\nname:t\ntag:attention\ndoc:x <y> (a\ndoc:       b\nsection: S\n")
+
+  default_settings()
+  add_anchor("variable", "V", "##", "", "")
+  render_prepare()
+  check("render_display_block: an empty doc, no section", render_display_block(1),
+        "kind:variable\nname:V\ntag:default\ndoc:\n")
+}
+
 # render_doc: the doc after the name, its lines aligned
 function test_render_doc() {
   default_settings()
@@ -236,6 +272,8 @@ BEGIN {
   test_render_doc()
   test_render_doc_width()
   test_render_sub_values()
+  test_render_sub_values_at()
+  test_render_display()
   test_render_anchor()
   test_render_documentation()
   done()

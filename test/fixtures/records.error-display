@@ -1,0 +1,9 @@
+format:makefile-doc-display 1
+files:test/fixtures/Makefile.docs-tags
+
+kind:target
+name:t1
+tag:attention
+doc:Use ##! for targets that are significant in some way
+doc:(only the first line needs the exclamation mark)
+

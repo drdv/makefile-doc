@@ -1,0 +1,28 @@
+#: desc: DISPLAY output with DSUB and SUB: the docs and the names are given after the substitutions
+-v OUTPUT_FORMAT=display -v SUB='t3:target3:v1 v2' -v DSUB='$(Y):S~y;$(VAR):S~var' test/fixtures/Makefile.dsub
+#: stdout
+format:makefile-doc-display 1
+files:test/fixtures/Makefile.dsub
+
+kind:target
+name:t1
+tag:default
+doc:Description with a dsub: S~var
+
+kind:target
+name:t2
+tag:default
+doc:This description refers to S~var as well
+
+kind:target
+name:target3
+tag:default
+doc:SUB and DSUB $(complement) each other (S~y):
+doc:v1
+doc:v2
+
+kind:variable
+name:X
+tag:default
+doc:S~var and
+doc:S~y will both be replaced

@@ -1,0 +1,39 @@
+#: desc: DISPLAY output with SUB: the values are lines of the doc, aligned from the start of its column, and a label replaces the name
+-v OUTPUT_FORMAT=display -v 'SUB=<L:0,M:0>empty-flat:x y z;<L:0>empty-lines:x y z;<L:0,I:(,T:),S:\\,>initial:INITIAL:x y z;<L:0>two-lines:x y z;<L:0>backticks:x y z' test/fixtures/Makefile.sub-layout
+#: stdout
+format:makefile-doc-display 1
+files:test/fixtures/Makefile.sub-layout
+
+kind:target
+name:empty-flat
+tag:default
+doc:x y z
+
+kind:target
+name:empty-lines
+tag:default
+doc:x
+doc:y
+doc:z
+
+kind:target
+name:INITIAL
+tag:default
+doc:doc with I, T and S (x,
+doc:                     y,
+doc:                     z)
+
+kind:target
+name:two-lines
+tag:default
+doc:a doc on
+doc:two lines x
+doc:          y
+doc:          z
+
+kind:target
+name:backticks
+tag:default
+doc:doc with `backticks` x
+doc:                     y
+doc:                     z
