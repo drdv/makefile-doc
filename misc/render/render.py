@@ -1,3 +1,4 @@
+#!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.10"
 # dependencies = ["jinja2>=3.1", "wcwidth>=0.2"]
@@ -5,7 +6,9 @@
 """Render the DISPLAY output of makefile-doc with a Jinja2 template.
 
     awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile |
-      uv run misc/render/render.py misc/render/ansi.j2
+      uv run misc/render/render.py [-t TEMPLATE]
+
+The default template is ansi.j2, next to this script.
 
 The template receives:
   files      the files processed (the header key `files`)
@@ -13,6 +16,7 @@ The template receives:
              section (a list of lines, or None)
   width      the width of the widest name, in terminal columns
 and the helpers:
+  columns(text)                     the width of text, in terminal columns
   pad(text, width)                  text followed by blanks up to width columns
   ansi(param)                       the ANSI escape sequence of a color parameter, e.g., 34
   backticks(text, start, end)       text with each region in backticks between start and end,
@@ -77,7 +81,13 @@ def backticks(text: str, start: str, end: str) -> str:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Render the DISPLAY output of makefile-doc.")
-    parser.add_argument("template", type=Path, help="the Jinja2 template")
+    parser.add_argument(
+        "-t",
+        "--template",
+        type=Path,
+        default=Path(__file__).parent / "tree.j2",
+        help="the Jinja2 template (default: %(default)s)",
+    )
     parser.add_argument("input", nargs="?", type=Path, help="the DISPLAY stream (default: stdin)")
     args = parser.parse_args()
 
@@ -91,7 +101,7 @@ def main() -> None:
         keep_trailing_newline=True,
         undefined=jinja2.StrictUndefined,
     )
-    env.globals.update(pad=pad, ansi=ansi, backticks=backticks)
+    env.globals.update(columns=width_of, pad=pad, ansi=ansi, backticks=backticks)
     template = env.get_template(args.template.name)
     width = max((width_of(anchor["name"]) for anchor in anchors), default=0)
     sys.stdout.write(template.render(files=files, anchors=anchors, width=width))
