@@ -1,9 +1,10 @@
-#: desc: With HIDE_VARS=1, the sections of variables are hidden and the targets are unchanged
+#: desc: With HIDE_VARS=1, a section still goes to the targets after it, and a section with only variables is hidden
 -v COLOR=0 -v HIDE_VARS=1 test/fixtures/Makefile.section-kinds
 #: stdout
 ------------------
 Available targets:
 ------------------
+Build
 build     Compile
 Test
 test      Use `make check` (the section belongs to the targets)

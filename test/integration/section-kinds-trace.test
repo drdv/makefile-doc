@@ -4,7 +4,7 @@ test/fixtures/Makefile.section-kinds
 #: stdout
 == test/fixtures/Makefile.section-kinds
    1 0 0  0  1 \t | ##@ Build
-   2 0 0  1  1 \t | ## Number of jobs (the section belongs to the variables)
+   2 0 0  1  1 \t | ## Number of jobs (the section also goes to the targets)
    3 0 0  0  0 \t | JOBS := 4
    3 ============ => variable:[JOBS] +section
    4 0 0  0  0 \t |
@@ -30,3 +30,8 @@ test/fixtures/Makefile.section-kinds
   20 0 1  1  1 \t | ## Install the binaries
   21 0 1  0  0 \t | install:
   21 ============ => target:[install] +section
+  22 0 1  0  0 \t |
+  23 0 1  0  1 \t | ##@ Settings
+  24 0 1  1  1 \t | ## Install prefix (the section has only variables)
+  25 0 0  0  0 \t | PREFIX := /usr/local
+  25 ============ => variable:[PREFIX] +section

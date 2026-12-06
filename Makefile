@@ -151,12 +151,13 @@ $(DEMO_PNGS): %.png: %.pdf
 	@magick -density $(DEMO_DPI) $< -quality 90 $@
 
 # --------------------------------------------------------------------------
-## Compare the speed of makefile-doc.awk with its version at BENCH_REF
+# Compare the speed of makefile-doc.awk with its version at BENCH_REF
 # --------------------------------------------------------------------------
-## Copies of the fixtures in the input of `bench` and `bench-awks`
+
+# Copies of the fixtures in the input of `bench` and `bench-awks`
 BENCH_COPIES := 20
 
-## Fixtures left out of that input (`BENCH_SKIP=` keeps them all)
+# Fixtures left out of that input (`BENCH_SKIP=` keeps them all)
 BENCH_SKIP := Makefile.long-lines
 
 BENCH_DIR = $(OUT_DIR)/bench

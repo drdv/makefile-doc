@@ -20,11 +20,10 @@
 #       ##   a default anchor (displayed in COLOR_DEFAULT)
 #       ##!  an anchor that needs attention (displayed in COLOR_ATTENTION)
 #       ##%  a deprecated anchor (displayed in COLOR_DEPRECATED)
-#   * Lines that start with ##@ form a section (displayed in COLOR_SECTION). We define the
-#     kind of a section to be the kind (target or variable) of the first documented anchor
-#     after it. The kind is set while parsing, so hidden anchors (HIDE_VARS, HIDE_DEPRECATED) do not
-#     impact it. A section is displayed above the first displayed anchor of its kind, before
-#     the next section; if there is none, it is not displayed.
+#   * Lines that start with ##@ form a section (displayed in COLOR_SECTION). A section is
+#     displayed above the first displayed target and above the first displayed variable after
+#     it, before the next section; if there is none, it is not displayed. Hidden anchors
+#     (HIDE_VARS, HIDE_DEPRECATED) are skipped.
 
 #### Options
 #   They are passed with -v OPTION=value and checked in opt_process. The help lists them:
@@ -2222,21 +2221,21 @@ function render_is_displayed(k) {
 #   sections[key]: the section displayed above the anchor
 function render_place_sections(last,
                                sections, #fill
-                               k, key, kind, has_section, section, section_kind) { #locals
+                               k, key, kind, waiting, section) { #locals
   split("", sections)
-  has_section = 0
+  # waiting[kind]: 1 if the current section has not been given to an anchor of kind yet
+  waiting["target"] = waiting["variable"] = 0
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     kind = ANCHORS[k, "kind"]
     if ((k, "section") in ANCHORS) {
       section = ANCHORS[k, "section"]
-      section_kind = kind
-      has_section = 1
+      waiting["target"] = waiting["variable"] = 1
     }
 
     key = kind SUBSEP ANCHORS[k, "name"]
-    if (has_section && kind == section_kind && render_is_displayed(last[key])) {
+    if (waiting[kind] && render_is_displayed(last[key])) {
       sections[key] = section
-      has_section = 0
+      waiting[kind] = 0
     }
   }
 }

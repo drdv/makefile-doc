@@ -51,6 +51,9 @@
 \textcolor{makefile-doc-fg}{------------------}
 \textcolor{makefile-doc-fg}{Variables:}
 \textcolor{makefile-doc-fg}{------------------}
+
+\textcolor{makefile-doc-fg}{\emph{Section with \sout{backticks} and \{braces\}}}
+
 \textcolor{makefile-doc-fg}{\textcolor{makefile-doc-default}{VAR         }   A variable}
 \textcolor{makefile-doc-fg}{------------------}
 \end{alltt}

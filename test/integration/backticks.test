@@ -16,5 +16,8 @@ Available targets:
 ------------------
 Variables:
 ------------------
+
+[32m Section [1m{first second} third[0m[32m stuff[0m
+
 [34mB [0m   [1ma variable[0m
 ------------------

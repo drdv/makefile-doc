@@ -1,9 +1,10 @@
-#: desc: A section belongs to the kind of the first documented anchor after it
+#: desc: A section goes to the first displayed target and the first displayed variable after it
 -v COLOR=0 test/fixtures/Makefile.section-kinds
 #: stdout
 ------------------
 Available targets:
 ------------------
+Build
 build     Compile
 Test
 test      Use `make check` (the section belongs to the targets)
@@ -17,5 +18,7 @@ install   Install the binaries
 Variables:
 ------------------
 Build
-JOBS      Number of jobs (the section belongs to the variables)
+JOBS      Number of jobs (the section also goes to the targets)
+Settings
+PREFIX    Install prefix (the section has only variables)
 ------------------

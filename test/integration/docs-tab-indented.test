@@ -4,6 +4,9 @@
 ------------------
 Available targets:
 ------------------
+
+A section indented with a tab
+
 t1   A target
 
 ------------------

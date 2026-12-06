@@ -156,12 +156,11 @@ The remaining details:
 - A section is one or more lines that start with `##@`; an empty `##@` line displays a blank line,
   e.g., to separate the section from the anchors around it. Every line of a multi-line section needs
   the tag. Section lines with no documented anchor between them form one section.
-- The kind of a section is the kind (target or variable) of the first documented anchor after it. It
-  depends only on the Makefile: hiding anchors (variables with `HIDE_VARS=1`, deprecated anchors
-  with `HIDE_DEPRECATED=1`) does not change it.
-- A section is displayed above the first displayed anchor of its kind, before the next section; if
-  there is none, it is not displayed. So `HIDE_VARS=1` hides the sections of variables and leaves
-  the list of targets unchanged.
+- A section is displayed above the first displayed target and above the first displayed variable
+  after it, before the next section, so a section with both appears in both lists. Hidden anchors
+  (variables with `HIDE_VARS=1`, deprecated anchors with `HIDE_DEPRECATED=1`) are skipped, and a
+  section with no displayed anchor is not displayed: `HIDE_VARS=1` hides a section that has only
+  variables.
 
 ### Special kinds of targets
 

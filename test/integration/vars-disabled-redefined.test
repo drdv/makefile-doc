@@ -1,4 +1,4 @@
-#: desc: With HIDE_VARS=1, redefining the docs of a hidden variable is reported (its sections are hidden)
+#: desc: With HIDE_VARS=1, redefining the docs of a hidden variable is reported (the section it shares with a target is still displayed)
 -v COLOR=0 -v HIDE_VARS=1 test/fixtures/Makefile.vars-disabled-redefined
 #: stderr
 makefile-doc:test/fixtures/Makefile.vars-disabled-redefined:7: warning: redefined docs of variable 'V'
@@ -6,5 +6,6 @@ makefile-doc:test/fixtures/Makefile.vars-disabled-redefined:7: warning: redefine
 ------------------
 Available targets:
 ------------------
+Section 2
 t   A target
 ------------------

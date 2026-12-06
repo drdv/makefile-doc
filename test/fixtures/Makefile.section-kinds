@@ -1,5 +1,5 @@
 ##@ Build
-## Number of jobs (the section belongs to the variables)
+## Number of jobs (the section also goes to the targets)
 JOBS := 4
 
 ## Compile
@@ -19,3 +19,7 @@ publish:
 ##@ Install
 ## Install the binaries
 install:
+
+##@ Settings
+## Install prefix (the section has only variables)
+PREFIX := /usr/local

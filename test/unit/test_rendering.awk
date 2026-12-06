@@ -46,8 +46,8 @@ function test_render_prepare() {
         displayed_names(), "t old V")
   check("render_prepare: the last definition gives the doc and tag",
         DISPLAY[1, "doc"] " " DISPLAY[1, "tag"], " second ##!")
-  check("render_prepare: a section goes to the next displayed anchor",
-        DISPLAY[3, "section"] DISPLAY[2, "section"], " S1 S2")
+  check("render_prepare: a section goes to the next displayed anchor of each kind",
+        DISPLAY[1, "section"] DISPLAY[2, "section"] DISPLAY[3, "section"], " S1 S2 S1")
 
   default_settings()
   HIDE_VARS = 1
@@ -55,7 +55,7 @@ function test_render_prepare() {
   add_anchors()
   render_prepare()
   check("render_prepare: hidden anchors are left out", displayed_names(), "t")
-  check("render_prepare: a section skips hidden anchors of its kind, not other kinds",
+  check("render_prepare: a section skips hidden anchors",
         DISPLAY[1, "section"], " S2")
 
   default_settings()
@@ -63,8 +63,8 @@ function test_render_prepare() {
   add_anchor("variable", "V", "##", " v", " S")
   add_anchor("target", "t", "##", " doc", "")
   render_prepare()
-  check("render_prepare: the section of a hidden variable does not go to a target",
-        ("1", "section") in DISPLAY, 0)
+  check("render_prepare: a section first given to a hidden variable still goes to a target",
+        DISPLAY[1, "section"], " S")
 
   default_settings()
   HIDE_DEPRECATED = 1
@@ -212,6 +212,7 @@ function test_render_documentation() {
         "------------------\n" \
         "Available targets:\n" \
         "------------------\n" \
+        "S\n" \
         "t..   doc\n" \
         "\n" \
         "------------------\n" \
