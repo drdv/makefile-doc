@@ -29,22 +29,21 @@ from tools.views import (
 )
 
 
-def same_name(line: str, name: str, make_name: str, kind: str) -> bool:
+def same_name(line: str, name: str, make_name: str) -> bool:
     r"""Whether name, as the parser writes it, is make_name, as GNU Make reads it.
 
     The parser keeps a name as written in the line. GNU Make reads its escapes: a run of
-    backslashes just before a # (or a ;, in the name of a target) is halved, and an odd run
-    makes the # or ; part of the name (an even run leaves it to start the comment or the
-    recipe). For example:
+    backslashes just before a # is halved, and an odd run makes the # part of the name (an
+    even run leaves it to start the comment). For example:
         issue\#123:          the target issue#123
         \\\# &:              the target \#
-        \; ::                the target ;
-        define V\;           the variable V\; (a variable keeps \;)
+        define V\;           the variable V\;
         define \\## doc      the variable \ (the # after the run starts the comment)
-    So name is read in the same way before the comparison. Other backslashes stay as they are.
+    So name is read in the same way before the comparison. Other backslashes stay as they are,
+    e.g., \; is not an escape in a name (in the name of a target, GNU Make does not read the
+    line as a rule: see limit-escaped-semicolon-in-target in test/parser.spec).
     """
-    special = "#;" if kind == "target" else "#"
-    read = re.sub(rf"(\\+)([{special}])", lambda m: "\\" * (len(m[1]) // 2) + m[2], name)
+    read = re.sub(r"(\\+)(#)", lambda m: "\\" * (len(m[1]) // 2) + m[2], name)
     end = line.find(name) + len(name)
     if line[end : end + 1] == "#":  # a run at the end of the name, before the comment
         read = re.sub(r"(\\+)$", lambda m: "\\" * (len(m[1]) // 2), read)
@@ -62,7 +61,7 @@ def normalized(
     parser = {key: parser[key] for key in keys if key in parser}
     make = {key: make[key] for key in keys if key in make}
     if "anchor_name" in parser and "anchor_name" in make:
-        if same_name(line, parser["anchor_name"], make["anchor_name"], parser["anchor_kind"]):
+        if same_name(line, parser["anchor_name"], make["anchor_name"]):
             parser["anchor_name"] = make["anchor_name"]
     if parser.get("line_kind") == "special rule":
         parser["line_kind"] = "rule"
