@@ -1,0 +1,5 @@
+#: desc: RECORDS input with an invalid assignment: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-assignment
+#: stderr
+makefile-doc:test/fixtures/records.error-assignment: error: block 2: assignment should be 0 or 1
+#: exit: 1

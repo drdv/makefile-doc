@@ -102,17 +102,19 @@ doc:This is a top doc for dc~1
 kind:target
 name:dc
 rule:2
+assignment:1
 tag:##
-doc:dc~2 even if there is no recipe
+doc:dc~2: a target-specific assignment, not a rule: it documents the next rule
 
 kind:target
 name:dc
-rule:4
+rule:3
+assignment:1
 tag:##
-doc:dc~3 if the user says so
+doc:dc~3: a target-specific assignment again: it documents the next rule
 
 kind:target
 name:dc
-rule:9
+rule:7
 tag:##
-doc:dc~4
+doc:dc~7: the undocumented rules before it count too

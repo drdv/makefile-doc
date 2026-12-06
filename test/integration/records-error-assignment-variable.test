@@ -1,0 +1,5 @@
+#: desc: RECORDS input with assignment for a variable: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-assignment-variable
+#: stderr
+makefile-doc:test/fixtures/records.error-assignment-variable: error: block 2: assignment is only for targets
+#: exit: 1

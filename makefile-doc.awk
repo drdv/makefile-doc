@@ -389,8 +389,10 @@ function init_globals() {
   #                   reads (see parser_join_init)
   #   PARSER_CONTEXT  for the names and the warnings, PARSER_CONTEXT[key] with the keys
   #                     file                the file being read
-  #                     "seen", kind, name  1 if the anchor is documented so far (see
-  #                                         parser_record_anchor)
+  #                     "where", k          the file and line of the record k of ANCHORS
+  #                     "before", k         for a record k of ANCHORS of a target-specific
+  #                                         assignment, the number of rules of its double-colon
+  #                                         target read before it (see parser_resolve_assignments)
   #                     "dc", name          the number of rules so far of the double-colon
   #                                         target name (see parser_count_double_colon)
   #
@@ -413,12 +415,14 @@ function init_globals() {
   # ---------------------------------------------------------------------------------------
   # every definition of a documented anchor, in file order (a redefinition too):
   # ANCHORS[k, field], k = 1..ANCHOR_COUNT, with the fields
-  #   kind     target or variable
-  #   name     its key: as written for a variable, see parser_form_target_name for a target
-  #   doc      its lines without their tags, joined by \n
-  #   tag      the tag of its first line: ##, ##! or ##%
-  #   section  the section just before it, its lines joined by \n (only if there is one)
-  #   override 1 for a variable set with override, 0 otherwise
+  #   kind       target or variable
+  #   name       its key: as written for a variable, see parser_form_target_name for a target
+  #   doc        its lines without their tags, joined by \n
+  #   tag        the tag of its first line: ##, ##! or ##%
+  #   section    the section still pending when it is documented, its lines joined by \n
+  #              (only if there is one)
+  #   override   1 for a variable set with override, 0 otherwise
+  #   assignment 1 for a target documented by a target-specific assignment, absent otherwise
   split("", ANCHORS)
   ANCHOR_COUNT = 0
 
@@ -1267,15 +1271,10 @@ function fmt_document(body) {
 #  5. state and memory transitions       (parser_step, parser_carry)
 # Step 4 reads the state and the memory before step 5 changes them. The rule FNR == 1 at the
 # end of the section runs step 1, and the rule { ... } after it runs parser_process (steps 2
-# to 5).
-
-# Warn about line of file ("" for none).
-function parser_warn(file, line, message) {
-  print_warning(line == "" ? file : file ":" line, message)
-}
+# to 5). After the last file, END runs parser_finish, which is outside the model.
 
 # Record an anchor as the next record of ANCHORS (see init_globals).
-function parser_add_anchor(kind, name, doc, tag, has_section, section, override) {
+function parser_add_anchor(kind, name, doc, tag, has_section, section, override, assignment) {
   ANCHOR_COUNT++
   ANCHORS[ANCHOR_COUNT, "kind"] = kind
   ANCHORS[ANCHOR_COUNT, "name"] = name
@@ -1284,6 +1283,9 @@ function parser_add_anchor(kind, name, doc, tag, has_section, section, override)
   ANCHORS[ANCHOR_COUNT, "override"] = override ? 1 : 0
   if (has_section) {
     ANCHORS[ANCHOR_COUNT, "section"] = section
+  }
+  if (assignment != "") {
+    ANCHORS[ANCHOR_COUNT, "assignment"] = assignment
   }
 }
 
@@ -1878,13 +1880,14 @@ function parser_carry(state, obs, k,
 function parser_process(line, line_number,
                         state, memory, context, #update
                         obs, derived, #fill
-                        k, e) { #locals
+                        k, e, targets) { #locals
   parser_observe(line, obs)
   k = parser_kind(state, obs)
   e = parser_documented(state, obs, k)
-  parser_count_double_colon(obs, k, e, context)
+  targets = obs["anchor_kind"] == "target" ? parser_targets(obs) : ""
+  parser_count_double_colon(obs, k, targets, context)
   if (e) {
-    parser_record_anchor(obs, state, memory, line_number, context)
+    parser_record_anchor(obs, targets, state, memory, line_number, context)
   }
   parser_step(obs, k, e, state)
   parser_carry(state, obs, k, memory)
@@ -1892,40 +1895,52 @@ function parser_process(line, line_number,
   derived["e"] = e
 }
 
+# Return the targets of obs, with each run of blanks as one space (as GNU Make reads them).
+function parser_targets(obs,
+                        targets) { #locals
+  targets = obs["anchor_name"]
+  gsub(/[ \t]+/, " ", targets)
+  return targets
+}
+
 # Advance the counter of a double-colon target at each of its rules.
 #
 # Every rule of t:: counts (k_i = rule), documented or not, so that its Nth rule is t~N, as
-# GNU Make numbers them, and the documented rules can have gaps. A documented target-specific
-# assignment written with :: counts too. The counters are in context, across files. This is
+# GNU Make numbers them, and the documented rules can have gaps. A target-specific assignment
+# is not a rule and does not count. The counters are in context, across files. This is
 # outside the model [note: sec:output].
-function parser_count_double_colon(obs, k, e,
+function parser_count_double_colon(obs, k, targets,
                                    context, #update
                                    key) { #locals
-  if (obs["double"] && (k == "rule" || (e && obs["line_kind"] == "assignment"))) {
-    key = parser_double_colon_key(obs)
+  if (obs["double"] && k == "rule") {
+    key = parser_double_colon_key(obs, targets)
     context[key] = array_get(context, key) + 1
   }
 }
 
-# Return the key of the counter of the double-colon target of obs in context.
-function parser_double_colon_key(obs,
-                                 name) { #locals
-  name = obs["anchor_name"]
-  gsub(/[ \t]+/, " ", name)
-  return "dc" SUBSEP name (obs["grouped"] ? "&" : "")
+# Return the key in context of the counter of the double-colon target of obs (see parser_targets).
+function parser_double_colon_key(obs, targets) {
+  return "dc" SUBSEP targets (obs["grouped"] ? "&" : "")
 }
 
 # Record a documented anchor (e_i = 1) as the next record A_n of ANCHORS [note: eq:record].
-function parser_record_anchor(obs, state, memory, line_number,
+#
+# The file and line of the record go to context, for the warnings of parser_warn_redefinitions.
+#
+# A target documented by a target-specific assignment keeps its plain name, and the number of
+# rules of its double-colon target read so far goes to context. Whether the target has
+# double-colon rules is known only after the last file, so parser_resolve_assignments gives the
+# final name.
+function parser_record_anchor(obs, targets, state, memory, line_number,
                               context, #update
-                              kind, name, doc, tag) { #locals
+                              kind, name, doc, tag, assignment, before) { #locals
   kind = obs["anchor_kind"]
-  name = kind == "target" ? parser_form_target_name(obs, context) : obs["anchor_name"]
-  if (("seen", kind, name) in context) {
-    parser_warn(context["file"], line_number,
-                sprintf("redefined docs of %s '%s'", kind, anchor_display_name(name)))
+  name = kind == "target" ? parser_form_target_name(obs, targets, context) : obs["anchor_name"]
+  assignment = ""
+  if (kind == "target" && obs["line_kind"] == "assignment") {
+    assignment = 1
+    before = array_get(context, parser_double_colon_key(obs, targets)) + 0
   }
-  context["seen", kind, name] = 1
   if (state["d"]) {
     doc = parser_memory_lines(memory, "doc", memory["dn"])
     tag = memory["doc_tag"]
@@ -1935,7 +1950,60 @@ function parser_record_anchor(obs, state, memory, line_number,
   }
   parser_add_anchor(kind, name, doc, tag, state["s"],
                     parser_memory_lines(memory, "section", memory["sn"]),
-                    obs["override"])
+                    obs["override"], assignment)
+  context["where", ANCHOR_COUNT] = array_get(context, "file") ":" line_number
+  if (assignment != "") {
+    context["before", ANCHOR_COUNT] = before
+  }
+}
+
+# Finish parsing after the last file, with the final names and then the warnings.
+function parser_finish(context) {
+  parser_resolve_assignments(context)
+  parser_warn_redefinitions(context)
+}
+
+# Give the targets documented by target-specific assignments their final names.
+#
+# This runs after the last file, because only then is it known whether a target has
+# double-colon rules. For each record of a target-specific assignment
+#   - if the target has double-colon rules, the record takes the name of the next rule (t~N),
+#     or of the last rule if no rule follows
+#   - otherwise, the record keeps the plain name t, as for a single-colon target
+# The colon of the assignment does not matter, as in GNU Make.
+#
+# This is outside the model [note: sec:output].
+function parser_resolve_assignments(context,
+                                    k, fields, total, n) { #locals
+  for (k = 1; k <= ANCHOR_COUNT; k++) {
+    if ((k, "assignment") in ANCHORS) {
+      if (split(ANCHORS[k, "name"], fields, SUBSEP) == 1) {
+        fields[2] = "" # a plain target (otherwise a grouped one)
+      }
+      total = array_get(context, "dc" SUBSEP fields[1] fields[2]) + 0
+      if (total > 0) {
+        n = context["before", k] + 1
+        ANCHORS[k, "name"] = fields[1] SUBSEP fields[2] SUBSEP (n < total ? n : total)
+      }
+    }
+  }
+}
+
+# Warn about each redefined doc, in file order.
+#
+# This runs after the last file, when the names are final (see parser_resolve_assignments). The
+# warning gives the file and line of the later record, whose doc wins. This is outside the model
+# [note: sec:output].
+function parser_warn_redefinitions(context,
+                                   k, key, seen) { #locals
+  for (k = 1; k <= ANCHOR_COUNT; k++) {
+    key = ANCHORS[k, "kind"] SUBSEP ANCHORS[k, "name"]
+    if (key in seen) {
+      print_warning(context["where", k], sprintf("redefined docs of %s '%s'",
+                    ANCHORS[k, "kind"], anchor_display_name(ANCHORS[k, "name"])))
+    }
+    seen[key] = 1
+  }
 }
 
 # Return the lines memory[key, 1..n] joined with \n.
@@ -1954,18 +2022,21 @@ function parser_memory_lines(memory, key, n,
 #   name                    for a plain target
 #   name SUBSEP g SUBSEP n  for a grouped or a double-colon target
 # with
-#   name  the targets, with each run of blanks as one space (as GNU Make reads them)
+#   name  the targets (see parser_targets)
 #   g     & if the targets are grouped, "" otherwise
 #   n     N for the Nth rule of a double-colon target (see parser_count_double_colon), "" otherwise
+#         (a target-specific assignment gets it after the last file, see
+#         parser_resolve_assignments)
 # The fields keep a target named t~1 apart from the first rule of t::. anchor_display_name
 # returns the name as displayed. This is outside the model [note: sec:output].
-function parser_form_target_name(obs, context,
-                                 name, grouped, n) { #locals
-  name = obs["anchor_name"]
-  gsub(/[ \t]+/, " ", name)
+function parser_form_target_name(obs, targets, context,
+                                 grouped, n) { #locals
   grouped = obs["grouped"] ? "&" : ""
-  n = obs["double"] ? context[parser_double_colon_key(obs)] : ""
-  return (grouped != "" || n != "") ? name SUBSEP grouped SUBSEP n : name
+  n = ""
+  if (obs["double"] && obs["line_kind"] == "rule") {
+    n = context[parser_double_colon_key(obs, targets)]
+  }
+  return (grouped != "" || n != "") ? targets SUBSEP grouped SUBSEP n : targets
 }
 
 # ---------------------------------------------------------------------------------------
@@ -2461,6 +2532,7 @@ function records_anchor(k,
   block = "kind:" ANCHORS[k, "kind"] "\n" "name:" fields[1] "\n"
   if (fields[2] != "") { block = block "grouped:1\n" }
   if (fields[3] != "") { block = block "rule:" fields[3] "\n" }
+  if ((k, "assignment") in ANCHORS) { block = block "assignment:1\n" }
 
   block = block "tag:" ANCHORS[k, "tag"] "\n"
   if (ANCHORS[k, "override"]) {
@@ -2570,6 +2642,9 @@ function records_read_anchor(block,
   if (kind == "variable" && ("rule" in values)) {
     records_error("rule is only for targets")
   }
+  if (kind == "variable" && ("assignment" in values)) {
+    records_error("assignment is only for targets")
+  }
   if (kind == "target" && ("override" in values)) {
     records_error("override is only for variables")
   }
@@ -2595,6 +2670,9 @@ function records_read_anchor(block,
   if (("override" in values) && !is_bool(values["override"])) {
     records_error("override should be 0 or 1")
   }
+  if (("assignment" in values) && !is_bool(values["assignment"])) {
+    records_error("assignment should be 0 or 1")
+  }
 
   if (grouped == "1" || rule != "") {
     name = name SUBSEP (grouped == "1" ? "&" : "") SUBSEP rule
@@ -2602,7 +2680,8 @@ function records_read_anchor(block,
   parser_add_anchor(kind, name,
                     array_get(values, "doc"), values["tag"],
                     ("section" in values), array_get(values, "section"),
-                    array_get(values, "override") == "1")
+                    array_get(values, "override") == "1",
+                    array_get(values, "assignment") == "1" ? 1 : "")
 }
 
 # Read a block of the RECORDS input: the header of a file, or a record.
@@ -2651,6 +2730,7 @@ END {
 
     if (INPUT_FORMAT == "MAKEFILE") {
       parser_file_end()
+      parser_finish(PARSER_CONTEXT)
       parser_list_files()
     }
     if (ANCHOR_COUNT == 0) { # FILES_PROCESSED is "" only for records without a header

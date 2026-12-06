@@ -14,7 +14,8 @@
 #
 # trace-state.awk should be loaded before the script, so that its rule sees each line before the
 # script parses it, i.e., with the state and the memory that the previous line left (its END runs
-# first, and its exit skips the END of makefile-doc.awk):
+# first, and its exit skips the END of makefile-doc.awk, so it runs parser_finish itself, for the
+# warnings; the anchors are printed with their names before parser_finish):
 #
 #   awk -f tools/trace-state.awk -f makefile-doc.awk Makefile
 #
@@ -143,5 +144,6 @@ END {
     parser_file_end() # a line continued at the end of the last file
     trace_print()
   }
+  parser_finish(PARSER_CONTEXT)
   exit
 }

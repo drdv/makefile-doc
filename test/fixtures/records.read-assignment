@@ -1,0 +1,15 @@
+format:makefile-doc 1
+files:Makefile
+
+kind:target
+name:t
+rule:1
+assignment:1
+tag:##
+doc:A target documented by a target-specific assignment
+
+kind:target
+name:u
+assignment:0
+tag:##
+doc:A target documented by a rule

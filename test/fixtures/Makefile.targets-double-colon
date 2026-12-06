@@ -14,11 +14,11 @@ double-colon-B:: ##% group B third documented (deprecated)
 
 ## This is a top doc for dc~1
 dc:: ## this is inline (not shown) still dc~1
-dc:: A:=2 ## dc~2 even if there is no recipe
+dc:: A:=2 ## dc~2: a target-specific assignment, not a rule: it documents the next rule
 dc::; @echo $(A)
 	@echo $(A)
 	@echo $(A)
-dc:: A:=2 ## dc~3 if the user says so
+dc:: A:=2 ## dc~3: a target-specific assignment again: it documents the next rule
 dc::; @echo $(A)
 dc::
 dc:: A:=3
@@ -30,5 +30,5 @@ dc::
 	@echo $(A)
 	@echo $(A)
 dc:: A:=3
-dc:: ## dc~4
+dc:: ## dc~7: the undocumented rules before it count too
 dc::; @echo $(A)
