@@ -328,6 +328,10 @@ function init_globals() {
   # It is not SUBSEP, although it has the same default value.
   PLACEHOLDER = "\034"
 
+  # The UTF-8 byte order mark. It is a string, not a regex, because the regexes of goawk match
+  # characters, so /\357\273\277/ would match the three characters U+00EF U+00BB U+00BF.
+  BOM = "\357\273\277"
+
   opt_define_ansi_params()
   fmt_define_html_attributes()
   fmt_define_latex_functions()
@@ -2042,7 +2046,9 @@ function parser_list_files(k) { #locals
 #
 # stdin is named -. POSIX leaves FILENAME unspecified for it, and most awks set it to -.
 FNR == 1 && INPUT_FORMAT == "MAKEFILE" {
-  sub(/^\357\273\277/, "") # remove the BOM from the first physical line
+  if (index($0, BOM) == 1) { # remove the BOM from the first physical line
+    $0 = substr($0, length(BOM) + 1) # length and substr count it alike, as 3 bytes or 1 character
+  }
   parser_file_end()
   parser_join_init(PARSER_JOINER)
   parser_file_start(PARSER_STATE, PARSER_MEMORY)
