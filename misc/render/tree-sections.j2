@@ -1,0 +1,66 @@
+{#- The anchors as a tree grouped by section, with ANSI colors: the files are the root, the
+    sections the top nodes, then a Targets and a Variables node in each, and the anchors the
+    leaves (the Targets and Variables of the anchors before the first section are top nodes).
+    The docs are aligned, and the text in backticks is colored, without the backticks. -#}
+{% set offset = 3 %}
+{% set colors = {"default": ansi(34), "attention": ansi(31), "deprecated": ansi(33)} %}
+{% set heading_color, section_color, code_color, reset = ansi(1), ansi(32), ansi(33), ansi(0) %}
+{% set branch, last_branch, pipe, blank = "├── ", "└── ", "│   ", "    " %}
+{#- the top nodes: a section {"label": its non-empty lines, "kinds": its kind nodes}, or a kind
+    node {"heading": Targets or Variables, "anchors": its anchors} -#}
+{% set ns = namespace(width=0) %}
+{% set top = [] %}
+{% for section_id, group in anchors | groupby("section_id") %}
+{% set carrier = group | selectattr("section") | first | default(none) %}
+{% set label = (carrier.section if carrier else []) | select | list %}
+{% set kinds = [] %}
+{% for kind, heading in [("target", "Targets"), ("variable", "Variables")] %}
+{% set block = group | selectattr("kind", "equalto", kind) | list %}
+{% if block %}
+{% set _ = kinds.append({"heading": heading, "anchors": block}) %}
+{% for anchor in block %}
+{% set ns.width = [ns.width, (12 if label else 8) + columns(anchor.name)] | max %}
+{% endfor %}
+{% endif %}
+{% endfor %}
+{% if label %}
+{% set _ = top.append({"label": label, "kinds": kinds}) %}
+{% else %}
+{% set _ = top.extend(kinds) %}
+{% endif %}
+{% endfor %}
+{% set doc_column = ns.width + offset %}
+{#- an anchor: its name after prefix, then its doc, its next lines after continuation -#}
+{% macro leaf(anchor, prefix, continuation) %}
+{{ (prefix ~ colors[anchor.tag] ~ anchor.name ~ reset
+    ~ " " * (doc_column - columns(prefix) - columns(anchor.name))
+    ~ backticks(anchor.doc[0], code_color, reset)).rstrip() }}
+{% for line in anchor.doc[1:] %}
+{{ continuation ~ " " * (doc_column - columns(continuation)) ~ backticks(line, code_color, reset) }}
+{% endfor %}
+{% endmacro %}
+{#- a Targets or Variables node after head, its anchors after tail -#}
+{% macro kind_node(node, head, tail) %}
+{{ head ~ heading_color ~ node.heading ~ reset }}
+{% for anchor in node.anchors %}
+{{ leaf(anchor, tail ~ (last_branch if loop.last else branch),
+        tail ~ (blank if loop.last else pipe)) -}}
+{% endfor %}
+{% endmacro %}
+{{ files }}
+{% for node in top %}
+{% set head = last_branch if loop.last else branch %}
+{% set tail = blank if loop.last else pipe %}
+{% if "label" in node %}
+{{ head ~ section_color ~ backticks(node.label[0], code_color, reset ~ section_color) ~ reset }}
+{% for line in node.label[1:] %}
+{{ tail ~ section_color ~ backticks(line, code_color, reset ~ section_color) ~ reset }}
+{% endfor %}
+{% for kind in node.kinds %}
+{{ kind_node(kind, tail ~ (last_branch if loop.last else branch),
+             tail ~ (blank if loop.last else pipe)) -}}
+{% endfor %}
+{% else %}
+{{ kind_node(node, head, tail) -}}
+{% endif %}
+{% endfor %}
