@@ -43,9 +43,10 @@ function harness_result(name, passed) {
   }
 }
 
-# check that got == want
+# check that got and want are the same string: a number is compared by its string, e.g., 1 and
+# a field "01" differ (awk would compare them as numbers)
 function check(name, got, want) {
-  harness_result(name, got == want)
+  harness_result(name, (got "") == (want ""))
   if (!((got "") == (want ""))) {
     printf("#   got:  \"%s\"\n", harness_escape(got))
     printf("#   want: \"%s\"\n", harness_escape(want))
@@ -66,8 +67,12 @@ function check_bug(name, got, want, issue) {
     return
   }
   HARNESS_N++
-  printf("%s %d - %s # TODO issue %s\n", got == want ? "ok" : "not ok", HARNESS_N, name, issue)
-  if (!(got == want)) {
+  printf("%s %d - %s # TODO issue %s\n",
+         (got "") == (want "") ? "ok" : "not ok",
+         HARNESS_N,
+         name,
+         issue)
+  if (!((got "") == (want ""))) {
     printf("#   got:  \"%s\"\n", harness_escape(got))
     printf("#   want: \"%s\"\n", harness_escape(want))
   }

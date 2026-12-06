@@ -81,3 +81,12 @@ def test_unit(awk: Awk, path: Path, tmp_path: Path, subtests: pytest.Subtests) -
     assert not stderr_file_content, f"unchecked stderr output:\n{stderr_file_content}"
     assert not proc.stderr, f"output of awk on stderr:\n{proc.stderr.decode(errors='replace')}"
     assert proc.returncode == (1 if any(not c.ok and not c.todo for c in tap.checks) else 0)
+
+
+def test_check_compares_strings(awk: Awk) -> None:
+    """check() compares strings: a field "01" or "1.0", equal to 1 as a number, is not 1."""
+    proc = awk("-f", "test/unit/harness.awk", "-f", "test/unit/harness_check.awk", "/dev/null")
+    tap = parse_tap(proc.stdout.decode(errors="replace"))
+    assert [check.ok for check in tap.checks] == [False, False]
+    assert tap.diagnostics[1] == ['#   got:  "01"', '#   want: "1"']
+    assert proc.returncode == 1
