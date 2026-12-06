@@ -48,6 +48,8 @@ function test_render_prepare() {
         DISPLAY[1, "doc"] " " DISPLAY[1, "tag"], " second ##!")
   check("render_prepare: a section goes to the next displayed anchor of each kind",
         DISPLAY[1, "section"] DISPLAY[2, "section"] DISPLAY[3, "section"], " S1 S2 S1")
+  check("render_prepare: the sections are numbered, the same for a target and a variable",
+        DISPLAY[1, "section_id"] DISPLAY[2, "section_id"] DISPLAY[3, "section_id"], "121")
 
   default_settings()
   HIDE_VARS = 1
@@ -184,14 +186,15 @@ function test_render_display() {
   add_anchor("target", "t", "##!", "x <y>", " S ")
   render_prepare()
   check("render_display_block: kind, name, tag, the doc with its SUB values, the section",
-        render_display_block(1),
-        "kind:target\nname:t\ntag:attention\ndoc:x <y> (a\ndoc:       b\nsection: S\n")
+        render_display_block(1, 1),
+        "kind:target\nname:t\ntag:attention\nsection_id:1\ndoc:x <y> (a\ndoc:       b\n" \
+        "section: S\n")
 
   default_settings()
   add_anchor("variable", "V", "##", "", "")
   render_prepare()
-  check("render_display_block: an empty doc, no section", render_display_block(1),
-        "kind:variable\nname:V\ntag:default\ndoc:\n")
+  check("render_display_block: an empty doc, no section", render_display_block(1, 0),
+        "kind:variable\nname:V\ntag:default\nsection_id:0\ndoc:\n")
 }
 
 # render_doc: the doc after the name, its lines aligned

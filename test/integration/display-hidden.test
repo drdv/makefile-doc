@@ -7,17 +7,20 @@ files:test/fixtures/Makefile.section-kinds
 kind:target
 name:build
 tag:default
+section_id:1
 doc:Compile
 section:Build
 
 kind:target
 name:check
 tag:default
+section_id:2
 doc:Run the tests
 section:Test
 
 kind:target
 name:install
 tag:default
+section_id:4
 doc:Install the binaries
 section:Install

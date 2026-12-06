@@ -7,16 +7,19 @@ files:test/fixtures/Makefile.dsub
 kind:target
 name:t1
 tag:default
+section_id:0
 doc:Description with a dsub: S~var
 
 kind:target
 name:t2
 tag:default
+section_id:0
 doc:This description refers to S~var as well
 
 kind:target
 name:target3
 tag:default
+section_id:0
 doc:SUB and DSUB $(complement) each other (S~y):
 doc:v1
 doc:v2
@@ -24,5 +27,6 @@ doc:v2
 kind:variable
 name:X
 tag:default
+section_id:0
 doc:S~var and
 doc:S~y will both be replaced

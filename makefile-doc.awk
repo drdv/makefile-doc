@@ -442,6 +442,7 @@ function init_globals() {
   #   label      the text of the name column: name, with " (fixed)" after it if override is 1
   #   doc        the doc after DSUB
   #   section    the section above it after DSUB (only if there is one, see render_place_sections)
+  #   section_id the number of that section (only if there is one)
   #   sub_row    the name from anchor_display_name if it has a SUB, "" otherwise: its key in
   #              SUB_VALUES (none for "") and its row in SUB_PARAM ("" is the row of defaults)
   split("", DISPLAY)
@@ -2181,7 +2182,7 @@ INPUT_FORMAT == "MAKEFILE" {
 
 # Fill DISPLAY from ANCHORS (parser's output) and HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB (the
 # settings).
-function render_prepare(k, key, n, order, last, sections) { #locals
+function render_prepare(k, key, n, order, last, sections, section_ids) { #locals
   split("", order)
   split("", last)
 
@@ -2196,24 +2197,24 @@ function render_prepare(k, key, n, order, last, sections) { #locals
   # order[1..n]  the key of each distinct anchor, in the order of its first definition
   # last[key]    the index in ANCHORS of the last definition of the anchor
 
-  render_place_sections(last, sections)
+  render_place_sections(last, sections, section_ids)
   # Together (order, last, sections) give the following rule: the last definition of an anchor
   # decides whether it is displayed and a displayed anchor appears once:
   #   - at the position of its first definition, the targets first, then the variables
   #   - with the doc and tag of its last definition
   #   - with the last section given to any of its definitions
 
-  render_add_anchor_kind("target", order, n, last, sections)
-  render_add_anchor_kind("variable", order, n, last, sections)
+  render_add_anchor_kind("target", order, n, last, sections, section_ids)
+  render_add_anchor_kind("variable", order, n, last, sections, section_ids)
 }
 
 # Add to DISPLAY the displayed anchors of kind, in the order of their first definition.
-function render_add_anchor_kind(kind, order, n, last, sections,
+function render_add_anchor_kind(kind, order, n, last, sections, section_ids,
                                 k, key) { #locals
   for (k = 1; k <= n; k++) {
     key = order[k]
     if (ANCHORS[last[key], "kind"] == kind && render_is_displayed(last[key])) {
-      render_add_display_record(last[key], key, sections)
+      render_add_display_record(last[key], key, sections, section_ids)
     }
   }
 }
@@ -2240,23 +2241,29 @@ function render_is_displayed(k) {
 # section of the same anchor replaces an earlier one. last is as in render_prepare.
 #
 # Fill:
-#   sections[key]: the section displayed above the anchor
+#   sections[key]:    the section displayed above the anchor
+#   section_ids[key]: the number of that section, in the order of the Makefiles (from 1), the
+#                     same for the target and the variable that it is displayed above
 function render_place_sections(last,
-                               sections, #fill
-                               k, key, kind, waiting, section) { #locals
+                               sections, section_ids, #fill
+                               k, key, kind, waiting, section, count) { #locals
   split("", sections)
+  split("", section_ids)
   # waiting[kind]: 1 if the current section has not been given to an anchor of kind yet
   waiting["target"] = waiting["variable"] = 0
+  count = 0
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     kind = ANCHORS[k, "kind"]
     if ((k, "section") in ANCHORS) {
       section = ANCHORS[k, "section"]
+      count++
       waiting["target"] = waiting["variable"] = 1
     }
 
     key = kind SUBSEP ANCHORS[k, "name"]
     if (waiting[kind] && render_is_displayed(last[key])) {
       sections[key] = section
+      section_ids[key] = count
       waiting[kind] = 0
     }
   }
@@ -2264,8 +2271,8 @@ function render_place_sections(last,
 
 # Add the record of a displayed anchor to DISPLAY (see init_globals for its fields).
 #
-# k is its last definition in ANCHORS, and key is its key in sections.
-function render_add_display_record(k, key, sections,
+# k is its last definition in ANCHORS, and key is its key in sections and section_ids.
+function render_add_display_record(k, key, sections, section_ids,
                                    name) { #locals
   name = anchor_display_name(ANCHORS[k, "name"])
   DISPLAY_COUNT++
@@ -2275,6 +2282,7 @@ function render_add_display_record(k, key, sections,
   DISPLAY[DISPLAY_COUNT, "doc"] = render_apply_dsub(ANCHORS[k, "doc"], "D")
   if (key in sections) {
     DISPLAY[DISPLAY_COUNT, "section"] = render_apply_dsub(sections[key], "D")
+    DISPLAY[DISPLAY_COUNT, "section_id"] = section_ids[key]
   }
 
   # "(fixed)": the command line cannot change the variable (see parser_is_fixed)
@@ -2518,6 +2526,9 @@ function render_print_documentation(document) { #locals
 #   kind      target or variable
 #   name      the text of the column of names (DISPLAY label)
 #   tag       default, attention or deprecated (the tag ##, ##! or ##%)
+#   section_id the number of the section that the anchor falls under: the section_id of the
+#             last section above it in the list of its kind, 0 if none (the targets and the
+#             variables of a section have the same number)
 #   doc       one key per line of the column of docs, with the SUB values, at least one
 #   section   one key per line of the section above the anchor, only if there is one
 #
@@ -2525,26 +2536,33 @@ function render_print_documentation(document) { #locals
 # sections are applied. The lines of a doc keep the blanks that align them, counted from the
 # start of the column of docs. The text has no escapes and keeps its backticks, and PADDING,
 # OFFSET and the colors are ignored.
-function render_print_display(k) { #locals
+function render_print_display(k, current) { #locals
   render_prepare()
   if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
     print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
   }
   printf("format:makefile-doc-display %d\nfiles:%s\n", DISPLAY_VERSION, FILES_PROCESSED)
+  # current[kind]: the section_id of the last section in the list of kind so far
+  current["target"] = current["variable"] = 0
   for (k = 1; k <= DISPLAY_COUNT; k++) {
-    printf("\n%s", render_display_block(k))
+    if ((k, "section_id") in DISPLAY) {
+      current[DISPLAY[k, "kind"]] = DISPLAY[k, "section_id"]
+    }
+    printf("\n%s", render_display_block(k, current[DISPLAY[k, "kind"]]))
   }
 }
 
-# Return the record k of DISPLAY as a block of the DISPLAY format.
-function render_display_block(k,
+# Return the record k of DISPLAY, under the section numbered section_id, as a block of the
+# DISPLAY format.
+function render_display_block(k, section_id,
                               doc, block) { #locals
   doc = DISPLAY[k, "doc"] render_sub_values_at(DISPLAY[k, "sub_row"], 0,
                                                render_doc_width(DISPLAY[k, "doc"]))
   doc = strip_trailing_blanks(substr(doc, 1, length(doc) - 1)) # without the last newline
 
   block = "kind:" DISPLAY[k, "kind"] "\n" "name:" DISPLAY[k, "label"] "\n" \
-          "tag:" render_display_tag(DISPLAY[k, "tag"]) "\n" records_lines("doc", doc)
+          "tag:" render_display_tag(DISPLAY[k, "tag"]) "\n" "section_id:" section_id "\n" \
+          records_lines("doc", doc)
   if ((k, "section") in DISPLAY) {
     block = block records_lines("section", strip_trailing_blanks(DISPLAY[k, "section"]))
   }

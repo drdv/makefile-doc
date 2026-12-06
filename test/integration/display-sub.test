@@ -7,11 +7,13 @@ files:test/fixtures/Makefile.sub-layout
 kind:target
 name:empty-flat
 tag:default
+section_id:0
 doc:x y z
 
 kind:target
 name:empty-lines
 tag:default
+section_id:0
 doc:x
 doc:y
 doc:z
@@ -19,6 +21,7 @@ doc:z
 kind:target
 name:INITIAL
 tag:default
+section_id:0
 doc:doc with I, T and S (x,
 doc:                     y,
 doc:                     z)
@@ -26,6 +29,7 @@ doc:                     z)
 kind:target
 name:two-lines
 tag:default
+section_id:0
 doc:a doc on
 doc:two lines x
 doc:          y
@@ -34,6 +38,7 @@ doc:          z
 kind:target
 name:backticks
 tag:default
+section_id:0
 doc:doc with `backticks` x
 doc:                     y
 doc:                     z
