@@ -3,7 +3,7 @@
 test/fixtures/Makefile.targets-forms
 #: stdout
 == test/fixtures/Makefile.targets-forms
-   1 0 1  0  0 \t | %.tab.c %.tab.h: %.y: ## A pattern rule
+   1 0 1  0  0 \t | %.tab.c %.tab.h: %.y ## A pattern rule
    1 ============ => target:[%.tab.c %.tab.h]
    2 0 1  0  0 \t |
    3 0 1  0  0 \t | %.c: ## Another pattern rule

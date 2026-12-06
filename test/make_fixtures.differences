@@ -36,20 +36,12 @@ lines:   4-7 9-13
 reason:  t1 (line 3) and t2 (line 8) are in false branches: GNU Make opens no rule for them
 
 fixture: Makefile.targets-forms
-lines:   3-23
-reason:  GNU Make stops on the rule of line 1 (mixed implicit and static pattern rules)
-
-fixture: Makefile.targets-grouped
-lines:   17-30
-reason:  GNU Make stops on the rule of line 15 (grouped targets must provide a recipe)
+lines:   13 15 17
+reason:  $(TARGET-NAME), ${TARGET-NAME} and $T expand to nothing: GNU Make reads rules without targets
 
 fixture: Makefile.targets-regex-limitations
 lines:   11
 reason:  $(SRCS:.c=.o) expands to nothing: GNU Make reads a rule without targets
-
-fixture: Makefile.targets-whitespace
-lines:   33-56
-reason:  GNU Make stops on the rule of line 30 (grouped targets must provide a recipe)
 
 fixture: Makefile.trace-view
 lines:   19-21

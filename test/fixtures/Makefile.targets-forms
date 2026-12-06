@@ -1,4 +1,4 @@
-%.tab.c %.tab.h: %.y: ## A pattern rule
+%.tab.c %.tab.h: %.y ## A pattern rule
 
 %.c: ## Another pattern rule
 
