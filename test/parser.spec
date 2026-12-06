@@ -551,6 +551,38 @@ anchor_name: [t]
 make:        differs
 note:        GNU Make: the # of \# ends the variable name, so a rule with prerequisites a#b, = and 1
 
+id:          limit-escaped-semicolon-in-target
+line:        [\;t: dep]
+line_kind:   rule
+anchor_kind: target
+anchor_name: [\;t]
+make:        differs
+note:        GNU Make: \; is not an escape in a target name, and the line is not a rule
+
+id:          limit-escaped-semicolon-in-target-rejected
+line:        [a\;b: dep]
+line_kind:   rule
+anchor_kind: target
+anchor_name: [a\;b]
+make:        rejects
+note:        GNU Make: \; is not an escape in a target name (missing separator)
+
+id:          limit-escaped-hash-in-variable-name
+line:        [V\#x = 1]
+line_kind:   assignment
+anchor_kind: variable
+anchor_name: [V\#x]
+make:        rejects
+note:        GNU Make: \# is not an escape in a variable definition (missing separator)
+
+id:          limit-escaped-hash-in-variable-name-export
+line:        [export V\#x := 1]
+line_kind:   assignment
+anchor_kind: variable
+anchor_name: [V\#x]
+make:        differs
+note:        GNU Make: \# is not an escape in a variable definition, so this is the export directive
+
 id:          limit-target-specific-two-words
 line:        [t: a b = c]
 line_kind:   assignment
