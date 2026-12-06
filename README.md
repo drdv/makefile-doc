@@ -490,13 +490,14 @@ that lay them out themselves, e.g., with a template. The header has the keys `fo
 (`makefile-doc-display 1`) and `files`, and each displayed anchor follows, in the order of the
 display (the targets, then the variables), as a block with the keys:
 
-| Key       | Value                                                                    |
-|-----------|--------------------------------------------------------------------------|
-| `kind`    | `target` or `variable`                                                   |
-| `name`    | the name as displayed, e.g., `t~2`, a `SUB` label or `CC (fixed)`        |
-| `tag`     | `default`, `attention` or `deprecated` (for `##`, `##!` and `##%`)       |
-| `doc`     | a line of the doc with its `SUB` values (one key per line, at least one) |
-| `section` | a line of the section displayed above it (one key per line, only if any) |
+| Key          | Value                                                                    |
+|--------------|--------------------------------------------------------------------------|
+| `kind`       | `target` or `variable`                                                   |
+| `name`       | the name as displayed, e.g., `t~2`, a `SUB` label or `CC (fixed)`        |
+| `tag`        | `default`, `attention` or `deprecated` (for `##`, `##!` and `##%`)       |
+| `section_id` | the number of the section it falls under (`0` before the first section)  |
+| `doc`        | a line of the doc with its `SUB` values (one key per line, at least one) |
+| `section`    | a line of the section displayed above it (one key per line, only if any) |
 
 `HIDE_VARS`, `HIDE_DEPRECATED`, `SUB`, `DSUB` and the placement of the sections are applied, and
 the lines of a doc keep the blanks that align them, counted from the start of the column of docs.
@@ -508,8 +509,10 @@ doc:               b,
 doc:               c}
 ```
 
-The text has no escapes and keeps its backticks, and `PADDING`, `OFFSET` and the colors are
-ignored. `INPUT_FORMAT=records` does not read this stream.
+A section has the same `section_id` in the list of targets and in the list of variables, and the
+numbers follow the order of the Makefiles, so a program can show the targets and the variables of a
+section together. The text has no escapes and keeps its backticks, and `PADDING`, `OFFSET` and the
+colors are ignored. `INPUT_FORMAT=records` does not read this stream.
 
 ## Limitations
 

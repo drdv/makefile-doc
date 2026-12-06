@@ -7,39 +7,47 @@ files:test/fixtures/Makefile.vars-override
 kind:variable
 name:PREFIX (fixed)
 tag:default
+section_id:0
 doc:Install prefix (cannot be changed)
 
 kind:variable
 name:BUILD
 tag:default
+section_id:0
 doc:Build type
 
 kind:variable
 name:override
 tag:default
+section_id:0
 doc:A variable named override
 
 kind:variable
 name:BANNER (fixed)
 tag:default
+section_id:0
 doc:A multi-line variable, fixed
 
 kind:variable
 name:JOBS (fixed)
 tag:default
+section_id:0
 doc:Exported and fixed
 
 kind:variable
 name:CFLAGS
 tag:default
+section_id:0
 doc:Appended to the command line value, not fixed
 
 kind:variable
 name:MODE
 tag:default
+section_id:0
 doc:Set only if the command line does not set it, not fixed
 
 kind:variable
 name:FOOTER
 tag:default
+section_id:0
 doc:A multi-line variable appended to, not fixed
