@@ -97,6 +97,7 @@ awk -v LIBRARY=1 -v STDERR=<file> \
 
 <details>
 <summary>which results in the following program:</summary>
+
 ```
 # --- -v assignments: done before anything else runs ---
 LIBRARY = 1
@@ -147,6 +148,7 @@ BEGIN {                                # BEGIN #3
 
 # --- input: /dev/null ---
 ```
+
 </details>
 
 `LIBRARY` is what turns `makefile-doc.awk` into a library: its `BEGIN` block only initializes the
