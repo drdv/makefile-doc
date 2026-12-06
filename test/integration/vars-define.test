@@ -4,12 +4,12 @@
 ------------------
 Variables:
 ------------------
-USAGE               Usage text shown by `make usage`
-WITH_OPERATOR       With an operator
-NO_SPACE            With an operator without a space
-QUALIFIED (fixed)   With qualifiers
-COMMENTED           With a comment on the define line
-INLINE              an inline doc
-define              A variable named define
-EXPORTED            Exported (export is a qualifier here, not the directive)
+USAGE           Usage text shown by `make usage`
+WITH_OPERATOR   With an operator
+NO_SPACE        With an operator without a space
+QUALIFIED       With qualifiers
+COMMENTED       With a comment on the define line
+INLINE          an inline doc
+define          A variable named define
+EXPORTED        Exported (export is a qualifier here, not the directive)
 ------------------

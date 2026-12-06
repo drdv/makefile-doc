@@ -149,7 +149,7 @@ The remaining details:
 - A multi-line variable (`define NAME` ... `endef`) is documented above its `define` line, or inline
   on it. Unlike on an assignment, an inline doc there does not add blanks to the value.
 - A variable set with `override` is displayed with `(fixed)` after its name: `make VAR=value` cannot
-  change it.
+  change it. With `+=` or `?=`, the command line can still change it, so it is not marked.
 
 ### Sections
 
@@ -450,7 +450,7 @@ block with the keys:
 | `rule`       | `N`, only for the Nth rule of a double-colon target               |
 | `assignment` | `1`, only for a target documented by a target-specific assignment |
 | `tag`        | `##`, `##!` or `##%`                                              |
-| `override`   | `1`, only for variables set with `override` (`0` if missing)      |
+| `override`   | `1`, only for variables displayed with `(fixed)` (`0` if missing) |
 | `doc`        | a line of the doc (one key per line, at least one)                |
 | `section`    | a line of the section above it (one key per line, only if any)    |
 

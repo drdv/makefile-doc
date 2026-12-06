@@ -9,4 +9,7 @@ BUILD            Build type
 override         A variable named override
 BANNER (fixed)   A multi-line variable, fixed
 JOBS (fixed)     Exported and fixed
+CFLAGS           Appended to the command line value, not fixed
+MODE             Set only if the command line does not set it, not fixed
+FOOTER           A multi-line variable appended to, not fixed
 ------------------

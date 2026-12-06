@@ -187,6 +187,19 @@ function test_parser_variable_names() {
   check("override: not a qualifier when it is the name", observed("override := 1", "override"), 0)
   check("override: none", observed("V := 1", "override"), 0)
   check("override: on a define", observed("override define V", "override"), 1)
+  check("fixed: override with :=", observed("override V := 1", "fixed"), 1)
+  check("fixed: not without override", observed("V := 1", "fixed"), 0)
+  check("fixed: not with += (appended to the command line value)",
+        observed("override CFLAGS += -g", "fixed"), 0)
+  check("fixed: not with ?= (the command line sets it first)",
+        observed("override MODE ?= fast", "fixed"), 0)
+  check("fixed: a define without operator", observed("override define V", "fixed"), 1)
+  check("fixed: not a define with +=", observed("override define V +=", "fixed"), 0)
+  check("fixed: not a define with ?= without a blank", observed("override define V?=", "fixed"), 0)
+  check("fixed: a define with :=, before a comment",
+        observed("override define V := # c", "fixed"), 1)
+  check("fixed: not on a target-specific assignment",
+        observed("t: override V := 1", "fixed"), "")
   check("variable name: unexport is a qualifier too",
         observed("override unexport V := 1", "anchor_name"), "V")
 }
@@ -427,6 +440,7 @@ function test_parser_record_anchor(context, obs, state, memory) { #locals
   obs["inline_doc"] = "i"
   obs["tag"] = "##%"
   obs["override"] = 0
+  obs["fixed"] = 0
   context["file"] = "f"
   parser_record_anchor(obs, "", state, memory, 7, context)
   check("parser_record_anchor: d_bar = 1: the pending doc and its tag; s = 1: the section",
@@ -487,6 +501,7 @@ function test_parser_record_assignment(context, obs, state, memory) { #locals
   obs["double"] = 1
   obs["grouped"] = 0
   obs["override"] = 0
+  obs["fixed"] = 0
   context["file"] = "f"
   context["dc" SUBSEP "t"] = 2
   WARN = 1

@@ -422,7 +422,8 @@ function init_globals() {
   #   tag        the tag of its first line: ##, ##! or ##%
   #   section    the section still pending when it is documented, its lines joined by \n
   #              (only if there is one)
-  #   override   1 for a variable set with override, 0 otherwise
+  #   override   1 for a variable that the command line cannot change (see parser_is_fixed),
+  #              0 otherwise
   #   assignment 1 for a target documented by a target-specific assignment, absent otherwise
   split("", ANCHORS)
   ANCHOR_COUNT = 0
@@ -436,8 +437,7 @@ function init_globals() {
   # k = 1..DISPLAY_COUNT, with the fields
   #   kind, tag  as in ANCHORS (of the last definition)
   #   name       the displayed name (see render_display_name)
-  #   label      the text of the name column: name, with " (fixed)" after it for a variable
-  #              set with override
+  #   label      the text of the name column: name, with " (fixed)" after it if override is 1
   #   doc        the doc after DSUB
   #   section    the section above it after DSUB (only if there is one, see render_place_sections)
   #   sub_row    the name from anchor_display_name if it has a SUB, "" otherwise: its key in
@@ -1342,6 +1342,7 @@ function parser_structure(line,
     for (key in scan) {
       obs[key] = scan[key]
     }
+    obs["fixed"] = parser_is_fixed(obs["override"], obs["operator"])
     return
   }
 
@@ -1363,6 +1364,7 @@ function parser_structure(line,
     obs["anchor_kind"] = "variable"
     obs["anchor_name"] = define_name
     obs["override"] = parts["override"]
+    obs["fixed"] = parser_is_fixed(parts["override"], parts["operator"])
     obs["comment"] = parts["comment"]
     return
   }
@@ -1410,15 +1412,25 @@ function parser_all_special(names,
   return n > 0
 }
 
+# Return 1 if the command line cannot change a variable assigned with operator, 0 otherwise.
+#
+# override is 1 if the assignment has the override qualifier. The command line can still change
+# the variable with += (GNU Make appends the value to it) and ?= (it is already set).
+function parser_is_fixed(override, operator) {
+  return (override && operator !~ /^[+?]=$/) ? 1 : 0
+}
+
 # Return the name of the variable of a define line, e.g., V in `override define V :=`, or "".
 #
 # Fill:
 #   parts["override"]: 1 if override comes before define, 0 otherwise
+#   parts["operator"]: the operator after the name ("" if none)
 #   parts["comment"]:  the comment, from its # to the end of the line ("" if none)
 function parser_define_name(line,
                             parts, #fill
                             rest, masked, k) { #locals
   rest = substr(line, parser_qualifiers(line, parts))
+  parts["operator"] = ""
   parts["comment"] = ""
   if (rest !~ /^define[ \t]+[^ \t]/) {
     return ""
@@ -1429,6 +1441,10 @@ function parser_define_name(line,
   if (k) {
     parts["comment"] = substr(rest, k)
     rest = substr(rest, 1, k - 1)
+  }
+  if (match(rest, /(:::=|::=|:=|\+=|\?=|!=|=)[ \t]*$/)) {
+    parts["operator"] = substr(rest, RSTART, RLENGTH)
+    sub(/[ \t]+$/, "", parts["operator"])
   }
   sub(/[ \t].*$/, "", rest)
   sub(/(:::=|::=|:=|\+=|\?=|!=|=)$/, "", rest) # an operator without a blank before it
@@ -1716,6 +1732,7 @@ function parser_file_start(state, memory) { #update
 #   obs["anchor_name"]: the stripped name of the anchor
 #   obs["comment"]:     the comment after the anchor, from its # to the end of the line
 #   obs["override"]:    for an assignment, 1 if the override qualifier is present, 0 otherwise
+#   obs["fixed"]:       for an assignment of a variable, see parser_is_fixed
 #   obs["operator"]:    for an assignment, its operator (=, :=, ::=, :::=, +=, ?= or !=)
 #   obs["value"]:       for an assignment, the value without its leading blanks and comment
 #   obs["double"]:      for a rule, 1 for a double-colon rule (::), 0 otherwise
@@ -1736,6 +1753,7 @@ function parser_observe(line,
   obs["anchor_name"] = ""
   obs["comment"] = ""
   obs["override"] = ""
+  obs["fixed"] = ""
   obs["operator"] = ""
   obs["value"] = ""
   obs["double"] = ""
@@ -1951,7 +1969,7 @@ function parser_record_anchor(obs, targets, state, memory, line_number,
   }
   parser_add_anchor(kind, name, doc, tag, state["s"],
                     parser_memory_lines(memory, "section", memory["sn"]),
-                    obs["override"], assignment)
+                    obs["fixed"], assignment)
   context["where", ANCHOR_COUNT] = array_get(context, "file") ":" line_number
   if (assignment != "") {
     context["before", ANCHOR_COUNT] = before
@@ -2255,7 +2273,7 @@ function render_add_display_record(k, key, sections,
     DISPLAY[DISPLAY_COUNT, "section"] = render_apply_dsub(sections[key], "D")
   }
 
-  # "(fixed)": the command line cannot change a variable set with override
+  # "(fixed)": the command line cannot change the variable (see parser_is_fixed)
   DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "name"]
   if (ANCHORS[k, "override"]) {
     DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "label"] " (fixed)"
@@ -2497,7 +2515,7 @@ function render_print_documentation(document) { #locals
 #   grouped   1, only for grouped targets
 #   rule      N, only for the Nth documented rule of a double-colon target
 #   tag       ##, ##! or ##%
-#   override  1, only for variables set with override (0 if the key is missing)
+#   override  1, only for variables that the command line cannot change (0 if the key is missing)
 #   doc       one key per line of the doc, at least one
 #   section   one key per line of the section, only if there is a section
 #
