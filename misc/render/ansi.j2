@@ -1,0 +1,28 @@
+{#- The anchors with ANSI colors: a heading for each kind, the sections, then the anchors indented
+    by two spaces, with their docs aligned. The text in backticks is colored, without the
+    backticks. -#}
+{% set indent, offset = "  ", "   " %}
+{% set colors = {"default": ansi(34), "attention": ansi(31), "deprecated": ansi(33)} %}
+{% set heading_color, section_color, code_color, reset = ansi(1), ansi(32), ansi(33), ansi(0) %}
+{% set doc_indent = indent ~ " " * width ~ offset %}
+{% set ns = namespace(first=true) %}
+{% for kind, heading in [("target", "Targets:"), ("variable", "Variables:")] %}
+{% set group = anchors | selectattr("kind", "equalto", kind) | list %}
+{% if group %}
+{% if not ns.first %}
+{{ "" }}
+{% endif %}
+{% set ns.first = false %}
+{{ heading_color ~ heading ~ reset }}
+{% for anchor in group %}
+{% for line in anchor.section or [] %}
+{{ (section_color ~ backticks(line, code_color, reset ~ section_color) ~ reset) if line else "" }}
+{% endfor %}
+{{ (indent ~ colors[anchor.tag] ~ pad(anchor.name, width) ~ reset ~ offset
+    ~ backticks(anchor.doc[0], code_color, reset)).rstrip() }}
+{% for line in anchor.doc[1:] %}
+{{ doc_indent ~ backticks(line, code_color, reset) }}
+{% endfor %}
+{% endfor %}
+{% endif %}
+{% endfor %}
