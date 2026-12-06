@@ -61,8 +61,8 @@ In `help.test`, the version of the script is written `@VERSION@`, so that a rele
 the expected output.
 
 By convention, a fixture covers one small topic, its cases are named `<topic>.test` or
-`<topic>-<variation>.test` after `Makefile.<topic>` (`<topic>-trace.test` for its trace), and
-colors are off (`-v COLOR=0`) unless the case is about colors or output formats.
+`<topic>-<variation>.test` after `Makefile.<topic>` (`<topic>-trace.test` for its trace), and colors
+are off (`-v COLOR=0`) unless the case is about colors or output formats.
 
 Integration tests are run with `uv run pytest test/test_integration.py --platform <name>` (the
 default platform is `host-awk`). `test_case` (in `test/test_integration.py`) is parametrized with
@@ -82,9 +82,9 @@ with a small harness that acts as the test framework.
 
 This relies on two properties of awk:
 
-- All the files given with `-f` are combined into **one program**. They share their
-  functions and global variables, and their `BEGIN` blocks run in the order of the files.
-  After that the rules process the input, and finally the `END` blocks run.
+- All the files given with `-f` are combined into **one program**. They share their functions and
+  global variables, and their `BEGIN` blocks run in the order of the files. After that the rules
+  process the input, and finally the `END` blocks run.
 - An `exit` in a `BEGIN` block **jumps to the `END` blocks**, skipping the remaining `BEGIN` code
   and all the rules.
 
@@ -182,8 +182,9 @@ BEGIN {
 A test that changes the global state can call `init_globals()` to reset it.
 
 `STDERR` sends the messages of the script to a file instead of `/dev/stderr`. A test reads them with
-`stderr_text()`, typically to check them, e.g., `check("bad option", stderr_text(),
-"makefile-doc: error: ...\n")`. A message left unread fails the test file, so that no error or warning goes unnoticed.
+`stderr_text()`, typically to check them, e.g., `check("bad option", stderr_text(), "makefile-doc:
+error: ...\n")`. A message left unread fails the test file, so that no error or warning goes
+unnoticed.
 
 The output of the harness is in [TAP](https://testanything.org) format, a plain-text format with one
 line per check, ending with the number of checks:
@@ -205,13 +206,13 @@ as a pytest subtest.
 Registering a bug goes through three steps:
 
 1. **Issue.** Every bug has a GitHub issue.
-2. **Reproducer.** A test written by hand with the _correct_ expected result: a case with a
-   `#: bug: N` line, or a `check_bug(name, got, want, N)` call next to the other checks of the same
-   function. Reproducers run with the other tests and are expected to fail (pytest reports them as
-   `xfailed`), so a reproducer can be merged before a fix exists.
+2. **Reproducer.** A test written by hand with the _correct_ expected result: a case with a `#: bug:
+   N` line, or a `check_bug(name, got, want, N)` call next to the other checks of the same function.
+   Reproducers run with the other tests and are expected to fail (pytest reports them as `xfailed`),
+   so a reproducer can be merged before a fix exists.
 3. **Fix.** Once the bug is fixed, its reproducer passes, and that makes the tests fail
-   (`XPASS(strict)` for a case, `FIXED` for a check) until it is turned into a regular test:
-   `#: bug: N` becomes `#: issue: N`, and `check_bug` becomes `check`.
+   (`XPASS(strict)` for a case, `FIXED` for a check) until it is turned into a regular test: `#:
+   bug: N` becomes `#: issue: N`, and `check_bug` becomes `check`.
 
 Bugs of awk implementations that the script works around are not part of this process: each one has
 a reproducer in `misc/`, referenced by the comment at the workaround (e.g.,
@@ -235,15 +236,15 @@ expected in one of two ways:
   last = substr(text, length(text), 1) # lint: ignore[substr: start index]
   ```
 
-Any other warning fails the tests. If an exception no longer matches any warning (e.g., the
-code it was written for has changed), the tests fail too, so that the exception is removed.
+Any other warning fails the tests. If an exception no longer matches any warning (e.g., the code it
+was written for has changed), the tests fail too, so that the exception is removed.
 
 ### Global variables
 
-In awk, a variable that is not a function parameter is global. A local variable is
-therefore declared as an extra parameter (`function f(a,    local)`), and a forgotten
-declaration silently creates a global. Two tests in `test/test_lint.py` catch this, using
-the list of global variables that `gawk -d` dumps:
+In awk, a variable that is not a function parameter is global. A local variable is therefore
+declared as an extra parameter (`function f(a, local)`), and a forgotten declaration silently
+creates a global. Two tests in `test/test_lint.py` catch this, using the list of global variables
+that `gawk -d` dumps:
 
 - `test_global_names`: verifies that the global variables of `makefile-doc.awk` are named in
   `UPPER_CASE`;
@@ -252,25 +253,25 @@ the list of global variables that `gawk -d` dumps:
 
 ## The parser against GNU Make
 
-`test/bin/make-trace` is GNU Make 4.4.1, patched (`test/containers/make-4.4.1-trace.patch`) to
-print how it reads each logical line of a Makefile, in the format of `test/parser.spec`: its
-number, its kind, its anchor and comment, and the state before it (whether a rule is open, and the
-recipe prefix). `tools/trace-view.awk` prints how the parser reads each line in the same format,
-and two tests compare them:
+`test/bin/make-trace` is GNU Make 4.4.1, patched (`test/containers/make-4.4.1-trace.patch`) to print
+how it reads each logical line of a Makefile, in the format of `test/parser.spec`: its number, its
+kind, its anchor and comment, and the state before it (whether a rule is open, and the recipe
+prefix). `tools/trace-view.awk` prints how the parser reads each line in the same format, and two
+tests compare them:
 
-- `test/test_make_spec.py`: `test/parser.spec` lists example lines with what the parser predicts
-  for each (see the unit tests of `test/unit/test_parser.awk`), and the test checks these
-  predictions against GNU Make, each line read as a Makefile of one line. A block with `make:
-  differs` or `make: rejects` records a known difference;
+- `test/test_make_spec.py`: `test/parser.spec` lists example lines with what the parser predicts for
+  each (see the unit tests of `test/unit/test_parser.awk`), and the test checks these predictions
+  against GNU Make, each line read as a Makefile of one line. A block with `make: differs` or `make:
+  rejects` records a known difference;
 - `test/test_make_fixtures.py`: each fixture is read by both, and the lines on which they differ
   should be exactly the ones listed, with their reason, in `test/make_fixtures.differences` (a new
   difference fails, with a report of its lines, and so does a listed one that no longer differs).
   The lines that GNU Make does not read as Makefile lines (`define body`, `ignored`) are not
   compared.
 
-Building `make-trace` is a manual step; without it, the tests are skipped (they do not run in
-CI). The trace goes to file descriptor 3 when it is open, so that what the Makefile prints on
-stdout (e.g., with `$(info)`) is not mixed with it:
+Building `make-trace` is a manual step; without it, the tests are skipped (they do not run in CI).
+The trace goes to file descriptor 3 when it is open, so that what the Makefile prints on stdout
+(e.g., with `$(info)`) is not mixed with it:
 
 ```sh
 make -C test/containers make-trace
@@ -324,10 +325,10 @@ awk = "mawk"
 
 A table can inherit the keys of another table with `extends`, and any key it sets itself overrides
 the inherited one. `ci = true` also runs the platform in CI, and `explicit = true` runs it only when
-named explicitly (a pattern such as `'*'` does not select it). `crlf = true` is for an awk that writes
-`\r\n`, as native Windows awks do: the tests compare its output with `\n`. `ansi_args = true` is for
-an awk that gets its arguments in the ANSI code page rather than in UTF-8, as a native Windows gawk
-does: the cases with non-ASCII arguments are skipped.
+named explicitly (a pattern such as `'*'` does not select it). `crlf = true` is for an awk that
+writes `\r\n`, as native Windows awks do: the tests compare its output with `\n`. `ansi_args = true`
+is for an awk that gets its arguments in the ANSI code page rather than in UTF-8, as a native
+Windows gawk does: the cases with non-ASCII arguments are skipped.
 
 Building binaries and running containers need a container engine: `podman` by default, or another
 one set with `--engine` (`ENGINE=` with make), e.g., `--engine docker`. Building needs `build
@@ -335,8 +336,8 @@ one set with `--engine` (`ENGINE=` with make), e.g., `--engine docker`. Building
 
 On every platform, awk runs with only `LC_ALL=C`, the `#: env:` variables of a case, and `PATH`
 (fixed in containers, inherited on the host machine). The tests select platforms with `--platform`
-(a name or a pattern, e.g., `host-*`). The code is in `tools/platforms.py`: `Platform.run` prepares a
-platform and yields an `Awk`, which the `awk` pytest fixture gives to the tests.
+(a name or a pattern, e.g., `host-*`). The code is in `tools/platforms.py`: `Platform.run` prepares
+a platform and yields an `Awk`, which the `awk` pytest fixture gives to the tests.
 
 # Architecture
 
