@@ -391,8 +391,8 @@ function init_globals() {
   #                     file                the file being read
   #                     "seen", kind, name  1 if the anchor is documented so far (see
   #                                         parser_record_anchor)
-  #                     "dc", name          the number of documented rules so far of the
-  #                                         double-colon target name (see parser_form_target_name)
+  #                     "dc", name          the number of rules so far of the double-colon
+  #                                         target name (see parser_count_double_colon)
   #
   # Note:
   # Nothing in this script uses the fact that PARSER_OBS and PARSER_DERIVED are globals (they
@@ -1882,6 +1882,7 @@ function parser_process(line, line_number,
   parser_observe(line, obs)
   k = parser_kind(state, obs)
   e = parser_documented(state, obs, k)
+  parser_count_double_colon(obs, k, e, context)
   if (e) {
     parser_record_anchor(obs, state, memory, line_number, context)
   }
@@ -1889,6 +1890,29 @@ function parser_process(line, line_number,
   parser_carry(state, obs, k, memory)
   derived["k"] = k
   derived["e"] = e
+}
+
+# Advance the counter of a double-colon target at each of its rules.
+#
+# Every rule of t:: counts (k_i = rule), documented or not, so that its Nth rule is t~N, as
+# GNU Make numbers them, and the documented rules can have gaps. A documented target-specific
+# assignment written with :: counts too. The counters are in context, across files. This is
+# outside the model [note: sec:output].
+function parser_count_double_colon(obs, k, e,
+                                   context, #update
+                                   key) { #locals
+  if (obs["double"] && (k == "rule" || (e && obs["line_kind"] == "assignment"))) {
+    key = parser_double_colon_key(obs)
+    context[key] = array_get(context, key) + 1
+  }
+}
+
+# Return the key of the counter of the double-colon target of obs in context.
+function parser_double_colon_key(obs,
+                                 name) { #locals
+  name = obs["anchor_name"]
+  gsub(/[ \t]+/, " ", name)
+  return "dc" SUBSEP name (obs["grouped"] ? "&" : "")
 }
 
 # Record a documented anchor (e_i = 1) as the next record A_n of ANCHORS [note: eq:record].
@@ -1932,22 +1956,15 @@ function parser_memory_lines(memory, key, n,
 # with
 #   name  the targets, with each run of blanks as one space (as GNU Make reads them)
 #   g     & if the targets are grouped, "" otherwise
-#   n     N for the Nth documented rule of a double-colon target, "" otherwise (counted
-#         across files in context)
+#   n     N for the Nth rule of a double-colon target (see parser_count_double_colon), "" otherwise
 # The fields keep a target named t~1 apart from the first rule of t::. anchor_display_name
 # returns the name as displayed. This is outside the model [note: sec:output].
-function parser_form_target_name(obs,
-                                 context, #update
-                                 name, grouped, n, key) { #locals
+function parser_form_target_name(obs, context,
+                                 name, grouped, n) { #locals
   name = obs["anchor_name"]
   gsub(/[ \t]+/, " ", name)
   grouped = obs["grouped"] ? "&" : ""
-  n = ""
-  if (obs["double"]) {
-    key = "dc" SUBSEP name grouped
-    context[key] = array_get(context, key) + 1
-    n = context[key]
-  }
+  n = obs["double"] ? context[parser_double_colon_key(obs)] : ""
   return (grouped != "" || n != "") ? name SUBSEP grouped SUBSEP n : name
 }
 

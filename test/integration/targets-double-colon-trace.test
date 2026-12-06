@@ -14,13 +14,13 @@ test/fixtures/Makefile.targets-double-colon
    7 0 1  0  0 \t | double-colon-B:: # not documented
    8 0 1  0  0 \t |
    9 0 1  0  0 \t | double-colon-B:: ## group B second documented
-   9 ============ => target:[double-colon-B~2]
+   9 ============ => target:[double-colon-B~3]
   10 0 1  0  0 \t |
   11 0 1  0  0 \t | double-colon-A:: ## This is the second double-colon target from group A
   11 ============ => target:[double-colon-A~2]
   12 0 1  0  0 \t |
   13 0 1  0  0 \t | double-colon-B:: ##% group B third documented (deprecated)
-  13 ============ => target:[double-colon-B~3]
+  13 ============ => target:[double-colon-B~4]
   14 0 1  0  0 \t |
   15 0 1  1  0 \t | ## This is a top doc for dc~1
   16 0 1  0  0 \t | dc:: ## this is inline (not shown) still dc~1
@@ -31,7 +31,7 @@ test/fixtures/Makefile.targets-double-colon
   19 0 1  0  0 \t | \t@echo $(A)
   20 0 1  0  0 \t | \t@echo $(A)
   21 0 0  0  0 \t | dc:: A:=2 ## dc~3 if the user says so
-  21 ============ => target:[dc~3]
+  21 ============ => target:[dc~4]
   22 0 1  0  0 \t | dc::; @echo $(A)
   23 0 1  0  0 \t | dc::
   24 0 0  0  0 \t | dc:: A:=3
@@ -44,5 +44,5 @@ test/fixtures/Makefile.targets-double-colon
   31 0 1  0  0 \t | \t@echo $(A)
   32 0 0  0  0 \t | dc:: A:=3
   33 0 1  0  0 \t | dc:: ## dc~4
-  33 ============ => target:[dc~4]
+  33 ============ => target:[dc~9]
   34 0 1  0  0 \t | dc::; @echo $(A)

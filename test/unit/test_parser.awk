@@ -457,15 +457,53 @@ function test_parser_form_target_name(context, obs) { #locals
   obs["anchor_name"] = "t"
   obs["grouped"] = 0
   obs["double"] = 1
+  obs["line_kind"] = "rule"
+  parser_count_double_colon(obs, "rule", 1, context)
   check("parser_form_target_name: first double-colon rule",
         parser_form_target_name(obs, context), "t" SUBSEP "" SUBSEP "1")
+  parser_count_double_colon(obs, "rule", 1, context)
   check("parser_form_target_name: second double-colon rule",
+        parser_form_target_name(obs, context), "t" SUBSEP "" SUBSEP "2")
+  check("parser_form_target_name: the counter is not advanced",
         parser_form_target_name(obs, context), "t" SUBSEP "" SUBSEP "2")
 
   obs["anchor_name"] = "t~1"
   obs["double"] = 0
   check("parser_form_target_name: a target named t~1 is not the first rule of t::",
         parser_form_target_name(obs, context), "t~1")
+}
+
+function test_parser_count_double_colon(context, obs) { #locals
+  init_globals()
+  obs["anchor_name"] = "t \t u"
+  obs["grouped"] = 0
+  obs["double"] = 1
+  obs["line_kind"] = "rule"
+  parser_count_double_colon(obs, "rule", 1, context)
+  parser_count_double_colon(obs, "rule", 0, context)
+  check("parser_count_double_colon: an undocumented rule counts too",
+        context["dc" SUBSEP "t u"], 2)
+  parser_count_double_colon(obs, "recipe", 0, context)
+  parser_count_double_colon(obs, "special rule", 1, context)
+  check("parser_count_double_colon: a line that is not a rule does not count",
+        context["dc" SUBSEP "t u"], 2)
+  obs["line_kind"] = "assignment"
+  parser_count_double_colon(obs, "assignment", 0, context)
+  check("parser_count_double_colon: an undocumented target-specific assignment does not count",
+        context["dc" SUBSEP "t u"], 2)
+  parser_count_double_colon(obs, "assignment", 1, context)
+  check("parser_count_double_colon: a documented target-specific assignment counts",
+        context["dc" SUBSEP "t u"], 3)
+  obs["line_kind"] = "rule"
+  obs["grouped"] = 1
+  parser_count_double_colon(obs, "rule", 0, context)
+  check("parser_count_double_colon: grouped targets have their own counter",
+        context["dc" SUBSEP "t u&"] " " context["dc" SUBSEP "t u"], "1 3")
+  obs["double"] = 0
+  obs["grouped"] = 0
+  parser_count_double_colon(obs, "rule", 1, context)
+  check("parser_count_double_colon: a single-colon rule does not count",
+        context["dc" SUBSEP "t u"], 3)
 }
 
 # ---------------------------------------------------------------------------------------
@@ -698,6 +736,7 @@ BEGIN {
   test_parser_carry()
   test_parser_record_anchor()
   test_parser_form_target_name()
+  test_parser_count_double_colon()
 
   # physical lines -> logical lines: the input of the model
   test_parser_join()
