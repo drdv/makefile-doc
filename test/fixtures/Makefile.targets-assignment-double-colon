@@ -1,0 +1,35 @@
+## t~1: before any rule of t, a target-specific assignment documents the first rule
+t:: V := 1
+t::
+	@echo t1
+
+## t~2: between two rules, it documents the next rule
+t:: V := 2
+t:: ## t~2: the inline doc of the rule redefines it (warning)
+	@echo t2
+
+t::
+	@echo t3
+
+## t~3: after the last rule, it documents the last rule (the colon does not matter)
+t: V := 3
+
+## w~1: the doc of the rule
+w::
+	@echo w1
+
+## w~1: a target-specific assignment after the last rule redefines it (warning)
+w:: V := 1
+
+## u: a target-specific assignment of a single-colon target documents the target
+u: V := 1
+u:
+	@echo u
+
+## v: redefined by the inline doc of the rule (warning)
+v: V := 1
+v: ## v: the inline doc of the rule
+	@echo v
+
+## x: without a rule of x in this file, a target-specific assignment documents x
+x:: V := 1

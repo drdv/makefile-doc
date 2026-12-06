@@ -528,9 +528,16 @@ A pending doc wins over the inline doc, which never enters the memory. The outpu
 parser is the sequence of records $\mathcal{A}_1, \dots, \mathcal{A}_m$, in the order of the
 lines.
 
-Outside the model: the name of a target as displayed (blanks collapsed, \code{\&} after
-grouped targets, \code{\textasciitilde}$N$ after the $N$-th rule of a double-colon target,
-documented or not), and the warnings (a redefined doc).
+Outside the model:
+\begin{itemize}
+  \item the name of a target as displayed: blanks collapsed, \code{\&} after grouped targets,
+        and \code{\textasciitilde}$N$ after the $N$-th rule of a double-colon target (all its
+        rules count, documented or not);
+  \item the name of a target documented by a target-specific assignment, given after the last
+        file: if the target has double-colon rules, the name of the next rule, or of the last
+        one if none follows; otherwise the plain name;
+  \item the warnings (a redefined doc).
+\end{itemize}
 
 \section{Checks \notelabel{sec:checks}}
 

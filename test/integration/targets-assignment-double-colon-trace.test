@@ -1,0 +1,54 @@
+#: desc: The parser state after each line of Makefile.targets-assignment-double-colon, with the warnings given after the last file
+#: trace: state
+test/fixtures/Makefile.targets-assignment-double-colon
+#: stderr
+makefile-doc:test/fixtures/Makefile.targets-assignment-double-colon:8: warning: redefined docs of target 't~2'
+makefile-doc:test/fixtures/Makefile.targets-assignment-double-colon:22: warning: redefined docs of target 'w~1'
+makefile-doc:test/fixtures/Makefile.targets-assignment-double-colon:31: warning: redefined docs of target 'v'
+#: stdout
+== test/fixtures/Makefile.targets-assignment-double-colon
+   1 0 0  1  0 \t | ## t~1: before any rule of t, a target-specific assignment documents the first rule
+   2 0 0  0  0 \t | t:: V := 1
+   2 ============ => target:[t]
+   3 0 1  0  0 \t | t::
+   4 0 1  0  0 \t | \t@echo t1
+   5 0 1  0  0 \t |
+   6 0 1  1  0 \t | ## t~2: between two rules, it documents the next rule
+   7 0 0  0  0 \t | t:: V := 2
+   7 ============ => target:[t]
+   8 0 1  0  0 \t | t:: ## t~2: the inline doc of the rule redefines it (warning)
+   8 ============ => target:[t~2]
+   9 0 1  0  0 \t | \t@echo t2
+  10 0 1  0  0 \t |
+  11 0 1  0  0 \t | t::
+  12 0 1  0  0 \t | \t@echo t3
+  13 0 1  0  0 \t |
+  14 0 1  1  0 \t | ## t~3: after the last rule, it documents the last rule (the colon does not matter)
+  15 0 0  0  0 \t | t: V := 3
+  15 ============ => target:[t]
+  16 0 0  0  0 \t |
+  17 0 0  1  0 \t | ## w~1: the doc of the rule
+  18 0 1  0  0 \t | w::
+  18 ============ => target:[w~1]
+  19 0 1  0  0 \t | \t@echo w1
+  20 0 1  0  0 \t |
+  21 0 1  1  0 \t | ## w~1: a target-specific assignment after the last rule redefines it (warning)
+  22 0 0  0  0 \t | w:: V := 1
+  22 ============ => target:[w]
+  23 0 0  0  0 \t |
+  24 0 0  1  0 \t | ## u: a target-specific assignment of a single-colon target documents the target
+  25 0 0  0  0 \t | u: V := 1
+  25 ============ => target:[u]
+  26 0 1  0  0 \t | u:
+  27 0 1  0  0 \t | \t@echo u
+  28 0 1  0  0 \t |
+  29 0 1  1  0 \t | ## v: redefined by the inline doc of the rule (warning)
+  30 0 0  0  0 \t | v: V := 1
+  30 ============ => target:[v]
+  31 0 1  0  0 \t | v: ## v: the inline doc of the rule
+  31 ============ => target:[v]
+  32 0 1  0  0 \t | \t@echo v
+  33 0 1  0  0 \t |
+  34 0 1  1  0 \t | ## x: without a rule of x in this file, a target-specific assignment documents x
+  35 0 0  0  0 \t | x:: V := 1
+  35 ============ => target:[x]

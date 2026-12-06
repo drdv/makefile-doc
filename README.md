@@ -173,7 +173,10 @@ The remaining details:
 - [Grouped](https://www.gnu.org/software/make/manual/html_node/Multiple-Targets.html)
   targets are displayed with a `&` at the end, e.g., `t1 t2 t3&` (also in double-colon
   form).
-- A target-specific assignment (`t: V := 1`) documents its target, `t`, like a rule.
+- A target-specific assignment (`t: V := 1`) documents its target, `t`, like a rule. If `t` has
+  double-colon rules, it documents the next rule of `t`, or its last rule if none follows. The
+  colon of the assignment does not matter (`t:: V := 1` is the same). As for any redefinition,
+  the later doc of an anchor wins, with a warning.
 - Inside a `define` block, documented targets and variables are displayed too (e.g., in a
   template of rules instantiated with `$(eval $(call ...))`; see [Limitations](#limitations)).
 
@@ -438,16 +441,17 @@ the rest of the line after the first colon). The first block is a header, with t
 (`makefile-doc 1`) and `files` (the Makefiles). Each documented anchor follows, in file order, as a
 block with the keys:
 
-| Key        | Value                                                          |
-|------------|----------------------------------------------------------------|
-| `kind`     | `target` or `variable`                                         |
-| `name`     | the name                                                       |
-| `grouped`  | `1`, only for grouped targets                                  |
-| `rule`     | `N`, only for the Nth rule of a double-colon target            |
-| `tag`      | `##`, `##!` or `##%`                                           |
-| `override` | `1`, only for variables set with `override` (`0` if missing)   |
-| `doc`      | a line of the doc (one key per line, at least one)             |
-| `section`  | a line of the section above it (one key per line, only if any) |
+| Key          | Value                                                             |
+|--------------|-------------------------------------------------------------------|
+| `kind`       | `target` or `variable`                                            |
+| `name`       | the name                                                          |
+| `grouped`    | `1`, only for grouped targets                                     |
+| `rule`       | `N`, only for the Nth rule of a double-colon target               |
+| `assignment` | `1`, only for a target documented by a target-specific assignment |
+| `tag`        | `##`, `##!` or `##%`                                              |
+| `override`   | `1`, only for variables set with `override` (`0` if missing)      |
+| `doc`        | a line of the doc (one key per line, at least one)                |
+| `section`    | a line of the section above it (one key per line, only if any)    |
 
 With `OUTPUT_FORMAT=records`, the options of the display (`HIDE_VARS`, `HIDE_DEPRECATED`, `SUB`,
 `DSUB`, `PADDING`, `OFFSET` and the colors) are ignored, and the warnings are printed as usual.

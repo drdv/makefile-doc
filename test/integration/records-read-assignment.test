@@ -1,0 +1,17 @@
+#: desc: RECORDS input and output keep assignment:1 (assignment:0 is the same as no key)
+-v INPUT_FORMAT=records -v OUTPUT_FORMAT=records test/fixtures/records.read-assignment
+#: stdout
+format:makefile-doc 1
+files:Makefile
+
+kind:target
+name:t
+rule:1
+assignment:1
+tag:##
+doc:A target documented by a target-specific assignment
+
+kind:target
+name:u
+tag:##
+doc:A target documented by a rule

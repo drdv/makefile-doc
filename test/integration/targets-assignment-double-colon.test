@@ -1,0 +1,18 @@
+#: desc: The doc of a target-specific assignment goes to the next rule of a double-colon target, or to its last rule
+-v COLOR=0 test/fixtures/Makefile.targets-assignment-double-colon
+#: stderr
+makefile-doc:test/fixtures/Makefile.targets-assignment-double-colon:8: warning: redefined docs of target 't~2'
+makefile-doc:test/fixtures/Makefile.targets-assignment-double-colon:22: warning: redefined docs of target 'w~1'
+makefile-doc:test/fixtures/Makefile.targets-assignment-double-colon:31: warning: redefined docs of target 'v'
+#: stdout
+------------------
+Available targets:
+------------------
+t~1   t~1: before any rule of t, a target-specific assignment documents the first rule
+t~2   t~2: the inline doc of the rule redefines it (warning)
+t~3   t~3: after the last rule, it documents the last rule (the colon does not matter)
+w~1   w~1: a target-specific assignment after the last rule redefines it (warning)
+u     u: a target-specific assignment of a single-colon target documents the target
+v     v: the inline doc of the rule
+x     x: without a rule of x in this file, a target-specific assignment documents x
+------------------

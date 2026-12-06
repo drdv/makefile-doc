@@ -1,0 +1,72 @@
+#: desc: RECORDS output: a target documented by a target-specific assignment has the key assignment
+-v OUTPUT_FORMAT=records test/fixtures/Makefile.targets-assignment-double-colon
+#: stderr
+makefile-doc:test/fixtures/Makefile.targets-assignment-double-colon:8: warning: redefined docs of target 't~2'
+makefile-doc:test/fixtures/Makefile.targets-assignment-double-colon:22: warning: redefined docs of target 'w~1'
+makefile-doc:test/fixtures/Makefile.targets-assignment-double-colon:31: warning: redefined docs of target 'v'
+#: stdout
+format:makefile-doc 1
+files:test/fixtures/Makefile.targets-assignment-double-colon
+
+kind:target
+name:t
+rule:1
+assignment:1
+tag:##
+doc:t~1: before any rule of t, a target-specific assignment documents the first rule
+
+kind:target
+name:t
+rule:2
+assignment:1
+tag:##
+doc:t~2: between two rules, it documents the next rule
+
+kind:target
+name:t
+rule:2
+tag:##
+doc:t~2: the inline doc of the rule redefines it (warning)
+
+kind:target
+name:t
+rule:3
+assignment:1
+tag:##
+doc:t~3: after the last rule, it documents the last rule (the colon does not matter)
+
+kind:target
+name:w
+rule:1
+tag:##
+doc:w~1: the doc of the rule
+
+kind:target
+name:w
+rule:1
+assignment:1
+tag:##
+doc:w~1: a target-specific assignment after the last rule redefines it (warning)
+
+kind:target
+name:u
+assignment:1
+tag:##
+doc:u: a target-specific assignment of a single-colon target documents the target
+
+kind:target
+name:v
+assignment:1
+tag:##
+doc:v: redefined by the inline doc of the rule (warning)
+
+kind:target
+name:v
+tag:##
+doc:v: the inline doc of the rule
+
+kind:target
+name:x
+assignment:1
+tag:##
+doc:x: without a rule of x in this file, a target-specific assignment documents x

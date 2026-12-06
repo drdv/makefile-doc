@@ -25,13 +25,13 @@ test/fixtures/Makefile.targets-double-colon
   15 0 1  1  0 \t | ## This is a top doc for dc~1
   16 0 1  0  0 \t | dc:: ## this is inline (not shown) still dc~1
   16 ============ => target:[dc~1]
-  17 0 0  0  0 \t | dc:: A:=2 ## dc~2 even if there is no recipe
-  17 ============ => target:[dc~2]
+  17 0 0  0  0 \t | dc:: A:=2 ## dc~2: a target-specific assignment, not a rule: it documents the next rule
+  17 ============ => target:[dc]
   18 0 1  0  0 \t | dc::; @echo $(A)
   19 0 1  0  0 \t | \t@echo $(A)
   20 0 1  0  0 \t | \t@echo $(A)
-  21 0 0  0  0 \t | dc:: A:=2 ## dc~3 if the user says so
-  21 ============ => target:[dc~4]
+  21 0 0  0  0 \t | dc:: A:=2 ## dc~3: a target-specific assignment again: it documents the next rule
+  21 ============ => target:[dc]
   22 0 1  0  0 \t | dc::; @echo $(A)
   23 0 1  0  0 \t | dc::
   24 0 0  0  0 \t | dc:: A:=3
@@ -43,6 +43,6 @@ test/fixtures/Makefile.targets-double-colon
   30 0 1  0  0 \t | \t@echo $(A)
   31 0 1  0  0 \t | \t@echo $(A)
   32 0 0  0  0 \t | dc:: A:=3
-  33 0 1  0  0 \t | dc:: ## dc~4
-  33 ============ => target:[dc~9]
+  33 0 1  0  0 \t | dc:: ## dc~7: the undocumented rules before it count too
+  33 ============ => target:[dc~7]
   34 0 1  0  0 \t | dc::; @echo $(A)

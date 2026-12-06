@@ -1,0 +1,8 @@
+format:makefile-doc 1
+files:Makefile
+
+kind:variable
+name:V
+tag:##
+assignment:1
+doc:A variable

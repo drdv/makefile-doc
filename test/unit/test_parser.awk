@@ -428,18 +428,21 @@ function test_parser_record_anchor(context, obs, state, memory) { #locals
   obs["tag"] = "##%"
   obs["override"] = 0
   context["file"] = "f"
-  parser_record_anchor(obs, state, memory, 7, context)
+  parser_record_anchor(obs, "", state, memory, 7, context)
   check("parser_record_anchor: d_bar = 1: the pending doc and its tag; s = 1: the section",
         last_record(), "a\nb|##|s")
 
   state["d"] = 0
   state["s"] = 0
   WARN = 1
-  parser_record_anchor(obs, state, memory, 9, context)
-  WARN = ""
+  parser_record_anchor(obs, "", state, memory, 9, context)
   check("parser_record_anchor: d_bar = 0: the inline doc and its tag; s = 0: no section",
         last_record(), "i|##%|<none>")
-  check("parser_record_anchor: a redefined doc is reported with its file and line",
+  check("parser_record_anchor: no warning while parsing", stderr_text(), "")
+  check("parser_record_anchor: the file and line of the record", context["where", 2], "f:9")
+  parser_warn_redefinitions(context)
+  WARN = ""
+  check("parser_warn_redefinitions: a redefined doc is reported with its file and line",
         stderr_text(), "makefile-doc:f:9: warning: redefined docs of variable 'V'\n")
   init_globals()
 }
@@ -447,63 +450,155 @@ function test_parser_record_anchor(context, obs, state, memory) { #locals
 function test_parser_form_target_name(context, obs) { #locals
   init_globals()
   obs["anchor_name"] = "a \t b"
+  check("parser_targets: blanks collapsed", parser_targets(obs), "a b")
   obs["grouped"] = 0
   obs["double"] = 0
-  check("parser_form_target_name: blanks collapsed", parser_form_target_name(obs, context), "a b")
+  check("parser_form_target_name: a plain target", parser_form_target_name(obs, "a b", context),
+        "a b")
   obs["grouped"] = 1
-  check("parser_form_target_name: grouped", parser_form_target_name(obs, context),
+  check("parser_form_target_name: grouped", parser_form_target_name(obs, "a b", context),
         "a b" SUBSEP "&" SUBSEP "")
 
-  obs["anchor_name"] = "t"
   obs["grouped"] = 0
   obs["double"] = 1
   obs["line_kind"] = "rule"
-  parser_count_double_colon(obs, "rule", 1, context)
+  parser_count_double_colon(obs, "rule", "t", context)
   check("parser_form_target_name: first double-colon rule",
-        parser_form_target_name(obs, context), "t" SUBSEP "" SUBSEP "1")
-  parser_count_double_colon(obs, "rule", 1, context)
+        parser_form_target_name(obs, "t", context), "t" SUBSEP "" SUBSEP "1")
+  parser_count_double_colon(obs, "rule", "t", context)
   check("parser_form_target_name: second double-colon rule",
-        parser_form_target_name(obs, context), "t" SUBSEP "" SUBSEP "2")
+        parser_form_target_name(obs, "t", context), "t" SUBSEP "" SUBSEP "2")
   check("parser_form_target_name: the counter is not advanced",
-        parser_form_target_name(obs, context), "t" SUBSEP "" SUBSEP "2")
+        parser_form_target_name(obs, "t", context), "t" SUBSEP "" SUBSEP "2")
 
-  obs["anchor_name"] = "t~1"
   obs["double"] = 0
   check("parser_form_target_name: a target named t~1 is not the first rule of t::",
-        parser_form_target_name(obs, context), "t~1")
+        parser_form_target_name(obs, "t~1", context), "t~1")
+}
+
+# parser_record_anchor for a target-specific assignment: the plain name, the number of rules
+# so far, and no warning until parser_resolve_assignments
+function test_parser_record_assignment(context, obs, state, memory) { #locals
+  init_globals()
+  carry_setup(1, 0, memory, state)
+  obs["anchor_kind"] = "target"
+  obs["anchor_name"] = "t"
+  obs["line_kind"] = "assignment"
+  obs["double"] = 1
+  obs["grouped"] = 0
+  obs["override"] = 0
+  context["file"] = "f"
+  context["dc" SUBSEP "t"] = 2
+  WARN = 1
+  parser_record_anchor(obs, "t", state, memory, 3, context)
+  parser_record_anchor(obs, "t", state, memory, 4, context)
+  WARN = ""
+  check("parser_record_anchor: a target-specific assignment keeps the plain name",
+        ANCHORS[ANCHOR_COUNT, "name"], "t")
+  check("parser_record_anchor: the record is marked as a target-specific assignment",
+        ANCHORS[ANCHOR_COUNT, "assignment"], 1)
+  check("parser_record_anchor: the number of rules of the double-colon target so far",
+        context["before", ANCHOR_COUNT], 2)
+  check("parser_record_anchor: and its file and line", context["where", ANCHOR_COUNT], "f:4")
+  check("parser_record_anchor: no warning yet for a target-specific assignment", stderr_text(), "")
+  init_globals()
+}
+
+# parser_resolve_assignments: the final names, and the warnings that involve a
+# target-specific assignment
+function test_parser_resolve_assignments(context, k, names) { #locals
+  init_globals()
+  context["dc" SUBSEP "t"] = 3
+  context["dc" SUBSEP "g&"] = 1
+  parser_add_anchor("target", "t", "", "##", 0, "", 0, 1)
+  context["before", ANCHOR_COUNT] = 0
+  parser_add_anchor("target", "t", "", "##", 0, "", 0, 1)
+  context["before", ANCHOR_COUNT] = 1
+  parser_add_anchor("target", "t", "", "##", 0, "", 0, 1)
+  context["before", ANCHOR_COUNT] = 3
+  parser_add_anchor("target", "u", "", "##", 0, "", 0, 1)
+  context["before", ANCHOR_COUNT] = 0
+  parser_add_anchor("target", "g" SUBSEP "&" SUBSEP "", "", "##", 0, "", 0, 1)
+  context["before", ANCHOR_COUNT] = 0
+  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "2", "", "##", 0, "", 0, "")
+  for (k = 1; k <= ANCHOR_COUNT; k++) {
+    context["where", k] = "f:" k
+  }
+  parser_resolve_assignments(context)
+  names = ""
+  for (k = 1; k <= ANCHOR_COUNT; k++) {
+    names = names (k == 1 ? "" : " ") anchor_display_name(ANCHORS[k, "name"])
+  }
+  check("parser_resolve_assignments: the next rule, the last rule, a target without double-colon " \
+        "rules, grouped targets, a rule", names, "t~1 t~2 t~3 u g&~1 t~2")
+  check("parser_resolve_assignments: the records stay marked with 1, as read from RECORDS",
+        ANCHORS[1, "assignment"] ANCHORS[3, "assignment"] ANCHORS[4, "assignment"], "111")
+
+  init_globals()
+  context["dc" SUBSEP "t"] = 1
+  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "1", "", "##", 0, "", 0, "")
+  parser_add_anchor("target", "t", "", "##", 0, "", 0, 1)
+  context["before", ANCHOR_COUNT] = 1
+  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "1", "", "##", 0, "", 0, "")
+  parser_add_anchor("target", "v", "", "##", 0, "", 0, 1)
+  context["before", ANCHOR_COUNT] = 0
+  parser_add_anchor("target", "v", "", "##", 0, "", 0, "")
+  parser_add_anchor("variable", "V", "", "##", 0, "", 0, "")
+  parser_add_anchor("variable", "V", "", "##", 0, "", 0, "")
+  for (k = 1; k <= ANCHOR_COUNT; k++) {
+    context["where", k] = "f:" k
+  }
+  WARN = 1
+  parser_finish(context)
+  WARN = ""
+  check("parser_finish: a warning for each redefinition, after the final names, at the file " \
+        "and line of the later record", stderr_text(),
+        "makefile-doc:f:2: warning: redefined docs of target 't~1'\n" \
+        "makefile-doc:f:3: warning: redefined docs of target 't~1'\n" \
+        "makefile-doc:f:5: warning: redefined docs of target 'v'\n" \
+        "makefile-doc:f:7: warning: redefined docs of variable 'V'\n")
+  init_globals()
+}
+
+# records_read_anchor marks a target-specific assignment as parsing does, so that a round trip
+# through RECORDS keeps ANCHORS
+function test_records_read_assignment() {
+  init_globals()
+  records_read_anchor("kind:target\nname:t\nrule:2\nassignment:1\ntag:##\ndoc:d")
+  records_read_anchor("kind:target\nname:u\nassignment:0\ntag:##\ndoc:d")
+  check("records_read_anchor: assignment:1 marks the record with 1",
+        ANCHORS[1, "assignment"] " " anchor_display_name(ANCHORS[1, "name"]), "1 t~2")
+  check("records_read_anchor: assignment:0 is the same as no key", (2, "assignment") in ANCHORS, 0)
+  init_globals()
 }
 
 function test_parser_count_double_colon(context, obs) { #locals
   init_globals()
-  obs["anchor_name"] = "t \t u"
   obs["grouped"] = 0
   obs["double"] = 1
   obs["line_kind"] = "rule"
-  parser_count_double_colon(obs, "rule", 1, context)
-  parser_count_double_colon(obs, "rule", 0, context)
+  parser_count_double_colon(obs, "rule", "t u", context)
+  parser_count_double_colon(obs, "rule", "t u", context)
   check("parser_count_double_colon: an undocumented rule counts too",
         context["dc" SUBSEP "t u"], 2)
-  parser_count_double_colon(obs, "recipe", 0, context)
-  parser_count_double_colon(obs, "special rule", 1, context)
+  parser_count_double_colon(obs, "recipe", "t u", context)
+  parser_count_double_colon(obs, "special rule", "t u", context)
   check("parser_count_double_colon: a line that is not a rule does not count",
         context["dc" SUBSEP "t u"], 2)
   obs["line_kind"] = "assignment"
-  parser_count_double_colon(obs, "assignment", 0, context)
-  check("parser_count_double_colon: an undocumented target-specific assignment does not count",
+  parser_count_double_colon(obs, "assignment", "t u", context)
+  check("parser_count_double_colon: a target-specific assignment does not count",
         context["dc" SUBSEP "t u"], 2)
-  parser_count_double_colon(obs, "assignment", 1, context)
-  check("parser_count_double_colon: a documented target-specific assignment counts",
-        context["dc" SUBSEP "t u"], 3)
   obs["line_kind"] = "rule"
   obs["grouped"] = 1
-  parser_count_double_colon(obs, "rule", 0, context)
+  parser_count_double_colon(obs, "rule", "t u", context)
   check("parser_count_double_colon: grouped targets have their own counter",
-        context["dc" SUBSEP "t u&"] " " context["dc" SUBSEP "t u"], "1 3")
+        context["dc" SUBSEP "t u&"] " " context["dc" SUBSEP "t u"], "1 2")
   obs["double"] = 0
   obs["grouped"] = 0
-  parser_count_double_colon(obs, "rule", 1, context)
+  parser_count_double_colon(obs, "rule", "t u", context)
   check("parser_count_double_colon: a single-colon rule does not count",
-        context["dc" SUBSEP "t u"], 3)
+        context["dc" SUBSEP "t u"], 2)
 }
 
 # ---------------------------------------------------------------------------------------
@@ -737,6 +832,9 @@ BEGIN {
   test_parser_record_anchor()
   test_parser_form_target_name()
   test_parser_count_double_colon()
+  test_parser_record_assignment()
+  test_parser_resolve_assignments()
+  test_records_read_assignment()
 
   # physical lines -> logical lines: the input of the model
   test_parser_join()

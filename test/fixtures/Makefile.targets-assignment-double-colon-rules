@@ -1,0 +1,3 @@
+# The first rule of x: its target-specific assignment is in another fixture
+x::
+	@echo x1

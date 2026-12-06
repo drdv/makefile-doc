@@ -11,7 +11,7 @@ double-colon-B~3   group B second documented
 double-colon-A~2   This is the second double-colon target from group A
 double-colon-B~4   group B third documented (deprecated)
 dc~1               This is a top doc for dc~1
-dc~2               dc~2 even if there is no recipe
-dc~4               dc~3 if the user says so
-dc~9               dc~4
+dc~2               dc~2: a target-specific assignment, not a rule: it documents the next rule
+dc~3               dc~3: a target-specific assignment again: it documents the next rule
+dc~7               dc~7: the undocumented rules before it count too
 ------------------
