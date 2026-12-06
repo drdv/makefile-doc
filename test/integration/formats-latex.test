@@ -48,6 +48,9 @@ t-deprecated   A deprecated target
 ------------------
 Variables:
 ------------------
+
+\textcolor{makefile-doc-section}{Section with \bgcolor{makefile-doc-backticks}{backticks} and \{braces\}}
+
 \textcolor{makefile-doc-default}{VAR         }   A variable
 ------------------
 \end{alltt}

@@ -54,10 +54,10 @@ makefile-doc:test/fixtures/Makefile.vars:33: warning: redefined docs of variable
   37 0 0  0  0 \t | #commented-out-target: ## with some docs (but this should not appear)
   38 0 0  0  0 \t |
   39 0 0  0  1 \t | ##@
-  40 0 0  0  2 \t | ##@ ----- This section in anchored on a target -----
+  40 0 0  0  2 \t | ##@ ----- This section is anchored on a target and a variable -----
   41 0 0  0  3 \t | ##@
   42 0 0  0  3 \t |
-  43 0 1  0  0 \t | some-target: ##% some target (that will consume the above section)
+  43 0 1  0  0 \t | some-target: ##% some target (the above section also goes to x)
   43 ============ => target:[some-target] +section
   44 0 1  0  0 \t |
   45 0 1  1  0 \t | ## A one letter variable

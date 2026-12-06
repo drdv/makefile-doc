@@ -20,6 +20,7 @@ a b&amp;   Grouped targets (displayed with a &amp;)
 ------------------
 Variables:
 ------------------
+Section with &lt;tags&gt; &amp; ampersands
 VAR    A variable with a \ backslash and {braces}
 ------------------
 </pre>

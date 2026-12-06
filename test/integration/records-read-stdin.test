@@ -23,6 +23,7 @@ Available targets:
 ------------------
 Variables:
 ------------------
+<span class="makefile-doc-section">----- Main -----</span>
 <span class="makefile-doc-default">CC (fixed)</span>   The compiler
 
              (in two paragraphs)
