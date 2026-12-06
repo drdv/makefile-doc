@@ -131,8 +131,9 @@ Blank lines, comments, conditionals (`ifeq` ... `endif`) and [special
 targets](https://www.gnu.org/software/make/manual/html_node/Special-Targets.html) such as
 `.PHONY: target` can appear between a doc and its anchor. Most other lines discard the doc, e.g.,
 `include`, `$(info ...)` or a comment banner (a comment that starts with three or more `#`, such as
-`### Build ###`). A banner after an anchor (`build: ### Build ###`) is not an inline doc. The full
-list is in the kinds of lines of [misc/docs/parser-model.tex](misc/docs/parser-model.tex).
+`### Build ###`). A banner after an anchor (`build: ### Build ###`) is not an inline doc. Neither is
+a section line after an anchor (`build: ##@ Build`), which is not a section either: it is ignored.
+The full list is in the kinds of lines of [misc/docs/parser-model.tex](misc/docs/parser-model.tex).
 
 The remaining details:
 
@@ -224,7 +225,8 @@ The assignments to `.RECIPEPREFIX` in the Makefiles are followed, with a few exc
 Limits section of [misc/docs/parser-model.tex](misc/docs/parser-model.tex)): the prefix changes for
 the lines after them. `RECIPEPREFIX` is the prefix at the start, so it is needed only when the
 prefix is set where makefile-doc does not see it (on the command line of `make`, or in a file that
-is not passed to the script).
+is not passed to the script). When it is set on the command line of `make`, GNU Make ignores the
+assignments in the Makefiles that lack `override`, but makefile-doc still follows them.
 
 Without a Makefile, the script reads one from stdin, e.g., `cat Makefile | awk -f makefile-doc.awk`
 (in messages, stdin is named `-`). If stdin is empty, e.g., `awk -f makefile-doc.awk < /dev/null`
@@ -249,7 +251,7 @@ code](https://en.wikipedia.org/wiki/ANSI_escape_code#Select_Graphic_Rendition_pa
 `40`-`47`, `90`-`97` and `100`-`107`.
 
 Colors are written even when the output is not a terminal, e.g., in a pipe or a CI log, because awk
-cannot tell. In that case, run `NO_COLOR=1 make help`.
+cannot tell[^tty]. In that case, run `NO_COLOR=1 make help`.
 
 ## Substitutions
 
@@ -307,7 +309,8 @@ two or more colons, the text between the first two is always the label:
 | `t:/a:b`    | `/a`           | `b`    |
 
 An empty label does not rename the anchor: use it to give a value with a colon (third
-row).
+row). A colon in `NAME` is written `\\:` in the `-v` option, e.g., `-v
+SUB='$$(SRCS\\:.c=.o):objects:'` for the target `$(SRCS:.c=.o):`.
 
 ### `SUB` parameters
 
@@ -361,7 +364,8 @@ t   Prerequisites: x y
 Several substitutions are separated by `;` and applied in the order given, and a name can appear
 only once. Blanks around `NAME` are ignored. Values cannot contain newlines. A `;` in a value (of
 `SUB` too) is written `\\;` in the `-v` option, as for the comma. For a value that comes from Make,
-e.g., `SETUP := cd build; cmake ..`, use `-v DSUB='$$(SETUP):$(subst ;,\\;,$(SETUP))'`.
+e.g., `SETUP := cd build; cmake ..`, use `-v DSUB='$$(SETUP):$(subst ;,\\;,$(SETUP))'`. A colon in
+`NAME` is written `\\:`, as for `SUB`.
 
 A substitution can start with parameters, `<p1:v1,...>NAME:VALUE`, that say where the
 text is replaced:
@@ -484,7 +488,10 @@ makefile-doc reads the Makefiles line by line, following the syntax of GNU Make 
   read in order, so an anchor documented in several branches has its docs redefined (with a
   warning).
 - **Included files are not followed.** An `include` line does not read the file: pass the files
-  to the script (e.g., `$(MAKEFILE_LIST)`), which reads them one after another.
+  to the script (e.g., `$(MAKEFILE_LIST)`), which reads them one after another, while GNU Make
+  reads an included file at its `include` line. So the anchors of an included file are displayed
+  after those of the file that includes it, and a `.RECIPEPREFIX` set in a file applies to the
+  files passed after it, wherever their `include` lines are.
 - **References are not expanded.** Names are displayed as written, e.g., `$(OBJS):` as `$(OBJS)`
   and `$(PREFIX)_FLAGS := -O2` as `$(PREFIX)_FLAGS`, and an assignment to `.RECIPEPREFIX` whose
   value is not written on the line is not followed (see [Options](#options)). To display a name
@@ -512,6 +519,9 @@ makefile-doc reads the Makefiles line by line, following the syntax of GNU Make 
 Escaped characters in target names are displayed as written: `foo\ bar:` is shown as `foo\ bar`,
 which is how the target is invoked (`make foo\ bar`), and `foo\#bar:` as `foo\#bar`.
 
+The colon after a drive letter separates the targets, as in GNU Make on Linux and macOS:
+`C:/out/x.o:` is displayed as `C`, while GNU Make built for Windows reads the target `C:/out/x.o`.
+
 The docs are aligned by padding the names, one column per character. Wide characters (e.g.,
 Japanese) take two columns on most terminals, so the doc of a name that contains them starts
 further to the right.
@@ -532,6 +542,9 @@ bugs are reported and fixed, and [tools/README.md](tools/README.md) for how a re
 [^checksum]: Each release also has the SHA-256 checksum of the script, `makefile-doc.awk.sha256`.
     Please compare it with the checksum of the downloaded file (`sha256sum`, or `shasum -a 256` on
     macOS).
+
+[^tty]: Awk could tell only with `system("test -t 1")`, which runs a shell, and makefile-doc
+    deliberately runs no commands.
 
 [^inline]: Inline docs on variables need care, because in GNU Make
     ["trailing space characters are not stripped from variable
