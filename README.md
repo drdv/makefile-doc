@@ -128,12 +128,12 @@ A doc goes either **above** its anchor, on one or more lines, or **inline**, aft
 an anchor has both, the doc above is used.
 
 Blank lines, comments, conditionals (`ifeq` ... `endif`) and [special
-targets](https://www.gnu.org/software/make/manual/html_node/Special-Targets.html) such as
-`.PHONY: target` can appear between a doc and its anchor. Most other lines discard the doc, e.g.,
-`include`, `$(info ...)` or a comment banner (a comment that starts with three or more `#`, such as
-`### Build ###`). A banner after an anchor (`build: ### Build ###`) is not an inline doc. Neither is
-a section line after an anchor (`build: ##@ Build`), which is not a section either: it is ignored.
-The full list is in the kinds of lines of [misc/docs/parser-model.tex](misc/docs/parser-model.tex).
+targets](https://www.gnu.org/software/make/manual/html_node/Special-Targets.html) such as `.PHONY:
+target` can appear between a doc and its anchor. Most other lines discard the doc, e.g., `include`,
+`$(info ...)` or a comment banner (a comment that starts with three or more `#`, such as `### Build
+###`). A banner after an anchor (`build: ### Build ###`) is not an inline doc. Neither is a section
+line after an anchor (`build: ##@ Build`), which is not a section either: it is ignored. The full
+list is in the kinds of lines of [misc/docs/parser-model.tex](misc/docs/parser-model.tex).
 
 The remaining details:
 
@@ -144,42 +144,40 @@ The remaining details:
 - Deprecated anchors (`##%`) can be hidden with `-v HIDE_DEPRECATED=1`.
 - Docs and sections can be indented with spaces or tabs. In a rule, a line that starts with the
   recipe prefix (a tab by default) is a recipe line, not a doc.
-- The edge cases of the syntax (a doc continued with a backslash, a `##` after an inline recipe,
-  an empty recipe line) follow GNU Make; see
-  [misc/docs/parser-model.tex](misc/docs/parser-model.tex).
-- A multi-line variable (`define NAME` ... `endef`) is documented above its `define` line, or
-  inline on it. Unlike on an assignment, an inline doc there does not add blanks to the value.
-- A variable set with `override` is displayed with `(fixed)` after its name: `make VAR=value`
-  cannot change it.
+- The edge cases of the syntax (a doc continued with a backslash, a `##` after an inline recipe, an
+  empty recipe line) follow GNU Make; see [misc/docs/parser-model.tex](misc/docs/parser-model.tex).
+- A multi-line variable (`define NAME` ... `endef`) is documented above its `define` line, or inline
+  on it. Unlike on an assignment, an inline doc there does not add blanks to the value.
+- A variable set with `override` is displayed with `(fixed)` after its name: `make VAR=value` cannot
+  change it.
 
 ### Sections
 
 - A section is one or more lines that start with `##@`; an empty `##@` line displays a blank line,
   e.g., to separate the section from the anchors around it. Every line of a multi-line section needs
   the tag. Section lines with no documented anchor between them form one section.
-- The kind of a section is the kind (target or variable) of the first documented anchor after
-  it. It depends only on the Makefile: hiding anchors (variables with `HIDE_VARS=1`, deprecated
-  anchors with `HIDE_DEPRECATED=1`) does not change it.
-- A section is displayed above the first displayed anchor of its kind, before the next section;
-  if there is none, it is not displayed. So `HIDE_VARS=1` hides the sections of variables and leaves
+- The kind of a section is the kind (target or variable) of the first documented anchor after it. It
+  depends only on the Makefile: hiding anchors (variables with `HIDE_VARS=1`, deprecated anchors
+  with `HIDE_DEPRECATED=1`) does not change it.
+- A section is displayed above the first displayed anchor of its kind, before the next section; if
+  there is none, it is not displayed. So `HIDE_VARS=1` hides the sections of variables and leaves
   the list of targets unchanged.
 
 ### Special kinds of targets
 
 - Several targets in one rule (`t1 t2: deps`) are displayed as one anchor, `t1 t2`.
-- [Double-colon](https://www.gnu.org/software/make/manual/html_node/Double_002dColon.html)
-  targets are displayed as `target-name~index`, and each rule can have its own doc. The index
-  counts all the rules of the target, documented or not: only the documented ones are
-  displayed, so the indices can have gaps.
-- [Grouped](https://www.gnu.org/software/make/manual/html_node/Multiple-Targets.html)
-  targets are displayed with a `&` at the end, e.g., `t1 t2 t3&` (also in double-colon
-  form).
+- [Double-colon](https://www.gnu.org/software/make/manual/html_node/Double_002dColon.html) targets
+  are displayed as `target-name~index`, and each rule can have its own doc. The index counts all the
+  rules of the target, documented or not: only the documented ones are displayed, so the indices can
+  have gaps.
+- [Grouped](https://www.gnu.org/software/make/manual/html_node/Multiple-Targets.html) targets are
+  displayed with a `&` at the end, e.g., `t1 t2 t3&` (also in double-colon form).
 - A target-specific assignment (`t: V := 1`) documents its target, `t`, like a rule. If `t` has
-  double-colon rules, it documents the next rule of `t`, or its last rule if none follows. The
-  colon of the assignment does not matter (`t:: V := 1` is the same). As for any redefinition,
-  the later doc of an anchor wins, with a warning.
-- Inside a `define` block, documented targets and variables are displayed too (e.g., in a
-  template of rules instantiated with `$(eval $(call ...))`; see [Limitations](#limitations)).
+  double-colon rules, it documents the next rule of `t`, or its last rule if none follows. The colon
+  of the assignment does not matter (`t:: V := 1` is the same). As for any redefinition, the later
+  doc of an anchor wins, with a warning.
+- Inside a `define` block, documented targets and variables are displayed too (e.g., in a template
+  of rules instantiated with `$(eval $(call ...))`; see [Limitations](#limitations)).
 
 See `test/fixtures/Makefile.*` for many more examples.
 
@@ -212,14 +210,14 @@ Warnings, e.g., about redefined docs, are printed on stderr in the GNU format
 `COLOR` defaults to `0` when the environment variable `NO_COLOR` is set to a non-empty value (see
 [no-color.org](https://no-color.org)). An invalid value is an error (`makefile-doc: error: MESSAGE`
 on stderr): all the invalid options are reported, nothing else is printed and the exit status is 1.
-An option given as an operand, without `-v` (e.g., `awk -f makefile-doc.awk HIDE_VARS=1
-Makefile`), is an error too: awk would set it only after the options are checked and used. As in
-GNU Make, only the first character of `RECIPEPREFIX` is used.
+An option given as an operand, without `-v` (e.g., `awk -f makefile-doc.awk HIDE_VARS=1 Makefile`),
+is an error too: awk would set it only after the options are checked and used. As in GNU Make, only
+the first character of `RECIPEPREFIX` is used.
 
 `-v LIBRARY=1` turns the script into a library of functions, e.g., for the unit tests: it only
-initializes its global state, and processes neither the options nor its input, and prints
-nothing. Setting another option with it is undefined behavior: what happens
-depends on the code that reads that option.
+initializes its global state, and processes neither the options nor its input, and prints nothing.
+Setting another option with it is undefined behavior: what happens depends on the code that reads
+that option.
 
 The assignments to `.RECIPEPREFIX` in the Makefiles are followed, with a few exceptions (see the
 Limits section of [misc/docs/parser-model.tex](misc/docs/parser-model.tex)): the prefix changes for
@@ -229,9 +227,9 @@ is not passed to the script). When it is set on the command line of `make`, GNU 
 assignments in the Makefiles that lack `override`, but makefile-doc still follows them.
 
 Without a Makefile, the script reads one from stdin, e.g., `cat Makefile | awk -f makefile-doc.awk`
-(in messages, stdin is named `-`). If stdin is empty, e.g., `awk -f makefile-doc.awk < /dev/null`
-or Ctrl-D in a terminal, the script prints the options with their current values and exits with
-status 1.
+(in messages, stdin is named `-`). If stdin is empty, e.g., `awk -f makefile-doc.awk < /dev/null` or
+Ctrl-D in a terminal, the script prints the options with their current values and exits with status
+1.
 
 ### Colors
 
@@ -295,11 +293,11 @@ open-   Notes:
 ```
 
 Variables can be substituted in the same way. `NAME` is the name of the anchor as it is displayed
-without substitutions, e.g., `t~1` for the first rule of a double-colon target `t`, or
-`t1 t2&` for grouped targets.
+without substitutions, e.g., `t~1` for the first rule of a double-colon target `t`, or `t1 t2&` for
+grouped targets.
 
-Only the first two colons are separators, so values can contain colons (e.g., URLs). With
-two or more colons, the text between the first two is always the label:
+Only the first two colons are separators, so values can contain colons (e.g., URLs). With two or
+more colons, the text between the first two is always the label:
 
 | `SUB`       | Displayed name | Values |
 |-------------|----------------|--------|
@@ -308,9 +306,9 @@ two or more colons, the text between the first two is always the label:
 | `t::/a:b`   | `t`            | `/a:b` |
 | `t:/a:b`    | `/a`           | `b`    |
 
-An empty label does not rename the anchor: use it to give a value with a colon (third
-row). A colon in `NAME` is written `\\:` in the `-v` option, e.g., `-v
-SUB='$$(SRCS\\:.c=.o):objects:'` for the target `$(SRCS:.c=.o):`.
+An empty label does not rename the anchor: use it to give a value with a colon (third row). A colon
+in `NAME` is written `\\:` in the `-v` option, e.g., `-v SUB='$$(SRCS\\:.c=.o):objects:'` for the
+target `$(SRCS:.c=.o):`.
 
 ### `SUB` parameters
 
@@ -327,8 +325,8 @@ A substitution can start with parameters that control how the values are display
 | `I`       | initial string, e.g., `{`                                  | none    |
 | `T`       | termination string, e.g., `}`                              | none    |
 
-For example, `-v SUB='<L:0,M:0,I:{,T:},S:\\,>t:a b c'` displays `t   doc {a, b, c}`. With `M:1`,
-the values after the first are aligned under it (after `I`), also when they follow the doc (`L:0`).
+For example, `-v SUB='<L:0,M:0,I:{,T:},S:\\,>t:a b c'` displays `t doc {a, b, c}`. With `M:1`, the
+values after the first are aligned under it (after `I`), also when they follow the doc (`L:0`).
 
 - In a parameter, only the first colon is a separator: `S::` sets the separator to a colon and
   `P:x:y` the prefix to `x:y`.
@@ -367,8 +365,8 @@ only once. Blanks around `NAME` are ignored. Values cannot contain newlines. A `
 e.g., `SETUP := cd build; cmake ..`, use `-v DSUB='$$(SETUP):$(subst ;,\\;,$(SETUP))'`. A colon in
 `NAME` is written `\\:`, as for `SUB`.
 
-A substitution can start with parameters, `<p1:v1,...>NAME:VALUE`, that say where the
-text is replaced:
+A substitution can start with parameters, `<p1:v1,...>NAME:VALUE`, that say where the text is
+replaced:
 
 | Parameter | Meaning                                                           | Default |
 |-----------|-------------------------------------------------------------------|---------|
@@ -431,9 +429,9 @@ help: ## Show this help
 
 ## Records
 
-`-v OUTPUT_FORMAT=records` prints the docs as parsed, as text, instead of displaying them, and
-`-v INPUT_FORMAT=records` displays the docs from such text instead of reading Makefiles. Other
-programs can read or change the docs in between:
+`-v OUTPUT_FORMAT=records` prints the docs as parsed, as text, instead of displaying them, and `-v
+INPUT_FORMAT=records` displays the docs from such text instead of reading Makefiles. Other programs
+can read or change the docs in between:
 
 ```sh
 awk -v OUTPUT_FORMAT=records -f makefile-doc.awk Makefile | ... |
@@ -458,14 +456,14 @@ block with the keys:
 | `section`    | a line of the section above it (one key per line, only if any)    |
 
 With `OUTPUT_FORMAT=records`, the options of the display (`HIDE_VARS`, `HIDE_DEPRECATED`, `SUB`,
-`DSUB`, `PADDING`, `OFFSET` and the colors) are ignored, and the warnings are printed as usual.
-With `INPUT_FORMAT=records`, a key that is not known is ignored, and so is a block whose kind is not
+`DSUB`, `PADDING`, `OFFSET` and the colors) are ignored, and the warnings are printed as usual. With
+`INPUT_FORMAT=records`, a key that is not known is ignored, and so is a block whose kind is not
 `target` or `variable`. `grouped` or `rule` on a variable, and `override` on a target, are errors.
 `files` and `doc` are required (`doc` can be empty), and the blanks around a `name` are ignored. An
 invalid block is an error: nothing is printed, and the exit status is 1.
 
-The records have LF line endings: CRLF line endings are an error, unless awk turns them into LF
-when it reads, as gawk does on Windows. Remove the CRs first, e.g., with `tr -d '\r'`:
+The records have LF line endings: CRLF line endings are an error, unless awk turns them into LF when
+it reads, as gawk does on Windows. Remove the CRs first, e.g., with `tr -d '\r'`:
 
 ```sh
 tr -d '\r' < records.txt | awk -v INPUT_FORMAT=records -f makefile-doc.awk
@@ -487,15 +485,15 @@ makefile-doc reads the Makefiles line by line, following the syntax of GNU Make 
 - **Conditionals are not evaluated.** The lines of all the branches of an `ifeq` ... `endif` are
   read in order, so an anchor documented in several branches has its docs redefined (with a
   warning).
-- **Included files are not followed.** An `include` line does not read the file: pass the files
-  to the script (e.g., `$(MAKEFILE_LIST)`), which reads them one after another, while GNU Make
-  reads an included file at its `include` line. So the anchors of an included file are displayed
-  after those of the file that includes it, and a `.RECIPEPREFIX` set in a file applies to the
-  files passed after it, wherever their `include` lines are.
-- **References are not expanded.** Names are displayed as written, e.g., `$(OBJS):` as `$(OBJS)`
-  and `$(PREFIX)_FLAGS := -O2` as `$(PREFIX)_FLAGS`, and an assignment to `.RECIPEPREFIX` whose
-  value is not written on the line is not followed (see [Options](#options)). To display a name
-  differently, use [`SUB`](#sub-rename-an-anchor-and-list-its-values) for one anchor, e.g., `-v
+- **Included files are not followed.** An `include` line does not read the file: pass the files to
+  the script (e.g., `$(MAKEFILE_LIST)`), which reads them one after another, while GNU Make reads an
+  included file at its `include` line. So the anchors of an included file are displayed after those
+  of the file that includes it, and a `.RECIPEPREFIX` set in a file applies to the files passed
+  after it, wherever their `include` lines are.
+- **References are not expanded.** Names are displayed as written, e.g., `$(OBJS):` as `$(OBJS)` and
+  `$(PREFIX)_FLAGS := -O2` as `$(PREFIX)_FLAGS`, and an assignment to `.RECIPEPREFIX` whose value is
+  not written on the line is not followed (see [Options](#options)). To display a name differently,
+  use [`SUB`](#sub-rename-an-anchor-and-list-its-values) for one anchor, e.g., `-v
   SUB='$$(PREFIX)_FLAGS:MY_FLAGS:'`, or [`DSUB`](#dsub-replace-text-in-docs-and-names) with `A:1`
   for every name at once, e.g., `-v DSUB='<A:1>$$(PREFIX):MY'`.
 - **The body of a `define` is read as ordinary lines.** GNU Make keeps it as the value of the
@@ -523,8 +521,8 @@ The colon after a drive letter separates the targets, as in GNU Make on Linux an
 `C:/out/x.o:` is displayed as `C`, while GNU Make built for Windows reads the target `C:/out/x.o`.
 
 The docs are aligned by padding the names, one column per character. Wide characters (e.g.,
-Japanese) take two columns on most terminals, so the doc of a name that contains them starts
-further to the right.
+Japanese) take two columns on most terminals, so the doc of a name that contains them starts further
+to the right.
 
 ## Development
 
@@ -546,10 +544,10 @@ bugs are reported and fixed, and [tools/README.md](tools/README.md) for how a re
 [^tty]: Awk could tell only with `system("test -t 1")`, which runs a shell, and makefile-doc
     deliberately runs no commands.
 
-[^inline]: Inline docs on variables need care, because in GNU Make
-    ["trailing space characters are not stripped from variable
-    values"](https://www.gnu.org/software/make/manual/html_node/Simple-Assignment.html):
-    the spaces before the `##` become part of the value.
+[^inline]: Inline docs on variables need care, because in GNU Make ["trailing space characters are
+    not stripped from variable
+    values"](https://www.gnu.org/software/make/manual/html_node/Simple-Assignment.html): the spaces
+    before the `##` become part of the value.
 
 [ci-badge]: https://github.com/drdv/makefile-doc/actions/workflows/main.yml/badge.svg
 [ci]: https://github.com/drdv/makefile-doc/actions/workflows/main.yml
