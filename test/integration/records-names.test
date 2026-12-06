@@ -77,7 +77,7 @@ doc:group B first documented
 
 kind:target
 name:double-colon-B
-rule:2
+rule:3
 tag:##
 doc:group B second documented
 
@@ -89,7 +89,7 @@ doc:This is the second double-colon target from group A
 
 kind:target
 name:double-colon-B
-rule:3
+rule:4
 tag:##%
 doc:group B third documented (deprecated)
 
@@ -107,12 +107,12 @@ doc:dc~2 even if there is no recipe
 
 kind:target
 name:dc
-rule:3
+rule:4
 tag:##
 doc:dc~3 if the user says so
 
 kind:target
 name:dc
-rule:4
+rule:9
 tag:##
 doc:dc~4
