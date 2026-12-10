@@ -217,13 +217,26 @@ class Platform(BaseModel):
         except ValidationError as error:
             raise PlatformError(f"[{name}] {error}") from None
 
-    @contextmanager
-    def run(self, *writable: Path, keep_container: bool = False) -> Iterator[Awk]:
-        """Run the platform: yield the Awk that runs its awk."""
+    def prepare(self) -> None:
+        """Make the platform ready to run, without running it.
+
+        A host platform builds its binary (with `build`) and checks its awk. A container
+        platform builds its image (with `install`) or pulls it: its awk is checked when it runs.
+        """
         if self.host:
             if self.build:
                 self._export_binary()
             self._verify_awk()
+        elif self.install:
+            self._build_install_image()
+        elif self._engine_run("image", "inspect", self.tag) != 0:
+            self._engine_run("pull", self.tag, what=f"[{self.name}] cannot pull {self.tag}")
+
+    @contextmanager
+    def run(self, *writable: Path, keep_container: bool = False) -> Iterator[Awk]:
+        """Run the platform: yield the Awk that runs its awk."""
+        self.prepare()
+        if self.host:
             yield Awk(
                 awk=self.awk_argv,
                 engine=self.engine,
@@ -231,9 +244,6 @@ class Platform(BaseModel):
                 ansi_args=self.ansi_args,
             )
             return
-
-        if self.install:
-            self._build_install_image()
 
         mounts = [f"--volume={ROOT}:{ROOT}:ro,z"] + [
             f"--volume={path}:{path}:z" for path in writable
@@ -415,12 +425,23 @@ def get_args() -> argparse.Namespace:
     image_parser = sub.add_parser("image", help="print the image of a platform")
     image_parser.add_argument("name")
 
+    build_parser = sub.add_parser(
+        "build", help="build the binaries and images of platforms, without running them"
+    )
+    build_parser.add_argument("names", nargs="+", help="names or patterns (e.g., 'host-*')")
+    build_parser.add_argument("--engine", default=ENGINE, help=f"default: {ENGINE}")
+
     return parser.parse_args()
 
 
 def main() -> int:
     args = get_args()
     try:
+        if args.command == "build":
+            for platform in load(tuple(args.names), engine=args.engine).values():
+                print(platform.name)
+                platform.prepare()
+            return 0
         platforms = load(("*",), with_explicit=True)
         if args.command == "image":
             print(platforms[args.name].tag)

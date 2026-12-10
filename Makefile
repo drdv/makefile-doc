@@ -73,6 +73,11 @@ check: lint test
 platforms:
 	@$(UV_RUN) python -m tools.platforms list
 
+## Build the binaries and images of `PLATFORM`, without running the tests
+.PHONY: build-platforms
+build-platforms:
+	@$(UV_RUN) python -m tools.platforms build --engine $(ENGINE) '$(PLATFORM)'
+
 ##@
 ##@------ Development ------
 ##@
