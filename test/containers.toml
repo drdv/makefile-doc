@@ -103,6 +103,12 @@ build = "test/containers/wak.Containerfile"
 args = { VERSION = "v24.10", SHA256 = "b0902e299d9956e5920c3a0fff686de3b9dc60b7e3cc5c658fb379a5835d4c0c" }
 awk = "test/bin/wak"
 
+[host-toybox]
+host = true
+build = "test/containers/toybox.Containerfile"
+args = { VERSION = "0.8.15", SHA256 = "52452b68a6cf50f9a9728b0f844b03c4dd1f70463675b202e6cf0475bda3934f" }
+awk = "test/bin/toybox-awk"
+
 [host-goawk]
 host = true
 ci = true
