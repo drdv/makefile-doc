@@ -91,7 +91,7 @@ INLINE_COMMENTS = inline_comments((ROOT / SCRIPT).read_text().splitlines())
 @pytest.fixture(scope="session")
 def gawk() -> Awk:
     if not shutil.which("gawk"):
-        pytest.skip("gawk is not installed")
+        pytest.fail("gawk is not installed")
     return Awk(awk=("gawk",))
 
 
