@@ -5,7 +5,7 @@
 # as if no option was given with -v
 function clear_options() {
   INPUT_FORMAT = OUTPUT_FORMAT = HIDE_VARS = PADDING = HIDE_DEPRECATED = OFFSET = COLOR = ""
-  RECIPEPREFIX = SUB = DSUB = PALETTE = ""
+  RECIPEPREFIX = SUB = DSUB = PALETTE = BLANK_ENDS_DOC = ""
   COLOR_DEFAULT = COLOR_ATTENTION = COLOR_DEPRECATED = COLOR_SECTION = COLOR_BACKTICKS = ""
 }
 
@@ -17,6 +17,7 @@ function test_process_options_defaults() {
         INPUT_FORMAT " " OUTPUT_FORMAT " " HIDE_VARS " " HIDE_DEPRECATED " " OFFSET \
         " [" PADDING "]", "MAKEFILE ANSI 0 0 3 [ ]")
   check("opt_process: the default recipe prefix is a tab", RECIPEPREFIX, "\t")
+  check("opt_process: BLANK_ENDS_DOC is 0 by default", BLANK_ENDS_DOC, 0)
   clear_options()
   init_globals()
 }

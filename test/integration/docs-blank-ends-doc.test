@@ -1,0 +1,13 @@
+#: desc: With BLANK_ENDS_DOC=1, a blank line drops the doc above it, but not a section or an inline doc
+-v COLOR=0 -v BLANK_ENDS_DOC=1 test/fixtures/Makefile.docs-blank-ends-doc
+#: stdout
+------------------
+Available targets:
+------------------
+Build
+build     Build the app
+test      Run the tests
+
+          (an empty doc line is not a blank line)
+install   Inline docs are kept
+------------------

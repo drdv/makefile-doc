@@ -490,6 +490,7 @@ function opt_process() {
   opt_colors()
 
   RECIPEPREFIX = RECIPEPREFIX == "" ? "\t" : substr(RECIPEPREFIX, 1, 1)
+  BLANK_ENDS_DOC = BLANK_ENDS_DOC == "" ? 0 : BLANK_ENDS_DOC
 
   HIDE_VARS = HIDE_VARS == "" ? 0 : HIDE_VARS
   PADDING = PADDING == "" ? " " : PADDING
@@ -510,6 +511,9 @@ function opt_process() {
   }
   if (!is_bool(WARN)) {
     opt_error("WARN should be 0 or 1")
+  }
+  if (!is_bool(BLANK_ENDS_DOC)) {
+    opt_error("BLANK_ENDS_DOC should be 0 or 1")
   }
 
   # (with "", gawk --lint does not warn when the option is not set)
@@ -783,6 +787,7 @@ function opt_print_help() {
   opt_print_option("PALETTE", "colors of the HTML and LaTeX output", PALETTE "")
   opt_print_option("SUB", "rename anchors and list values", SUB "")
   opt_print_option("DSUB", "replace text in docs and names", DSUB "")
+  opt_print_option("BLANK_ENDS_DOC", "a blank line drops the doc (0 or 1)", BLANK_ENDS_DOC)
   opt_print_option("RECIPEPREFIX", "the .RECIPEPREFIX of the Makefile",
                    RECIPEPREFIX == "\t" ? "\\t" : RECIPEPREFIX)
   opt_print_option("COLOR_DEFAULT", "anchors documented with ##", COLOR_DEFAULT)
@@ -1742,6 +1747,7 @@ function parser_file_start(state, memory) { #update
 #   obs["double"]:      for a rule, 1 for a double-colon rule (::), 0 otherwise
 #   obs["grouped"]:     for a rule, 1 for grouped targets (&:), 0 otherwise
 #   obs["first_char"]:  the first character of the line ("" for an empty line)
+#   obs["blank"]:       1 if the line is blank (empty, or only blanks), 0 otherwise
 #   obs["inline"]:      1 if the line has an anchor and its comment starts with ## but not
 #                       ##@ or ### (an inline doc), 0 otherwise
 #   obs["inline_doc"]:  that comment without its tag and the one blank after it
@@ -1763,6 +1769,7 @@ function parser_observe(line,
   obs["double"] = ""
   obs["grouped"] = ""
   obs["first_char"] = ""
+  obs["blank"] = ""
   obs["inline"] = ""
   obs["inline_doc"] = ""
   obs["text"] = ""
@@ -1771,6 +1778,7 @@ function parser_observe(line,
 
   parser_structure(line, obs)
   obs["first_char"] = substr(line, 1, 1)
+  obs["blank"] = line ~ /^[ \t]*$/
   obs["inline"] = \
     obs["anchor_kind"] != "" &&
     obs["comment"] ~ /^##/ &&
@@ -1862,7 +1870,7 @@ function parser_step(obs, k, e,
   if (k == "doc") { # [note: eq:d]
     state["d"] = 1
   } else if (k == "recipe" || k == "banner" || k == "rule" || k == "assignment" ||
-             k == "other") {
+             k == "other" || (BLANK_ENDS_DOC && obs["blank"])) {
     state["d"] = 0
   }
   if (k == "section") { # [note: eq:s]

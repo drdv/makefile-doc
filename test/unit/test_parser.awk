@@ -353,6 +353,26 @@ function test_parser_step(table, kinds, n_kinds, j, kind, cols, r, d, s, a, e, s
   }
 }
 
+# a blank line, which drops the doc only with BLANK_ENDS_DOC
+function test_parser_blank(state, obs) { #locals
+  check("blank: an empty line", observed("", "blank"), 1)
+  check("blank: only blanks", observed(" \t ", "blank"), 1)
+  check("blank: a comment", observed("# c", "blank"), 0)
+  split("", state)
+  state["d"] = 1
+  parser_observe("", obs)
+  parser_step(obs, "neutral", 0, state)
+  check("parser_step: a blank line keeps the doc", state["d"], 1)
+  BLANK_ENDS_DOC = 1
+  parser_step(obs, "neutral", 0, state)
+  check("parser_step: with BLANK_ENDS_DOC, a blank line drops the doc", state["d"], 0)
+  state["d"] = 1
+  parser_observe("# c", obs)
+  parser_step(obs, "neutral", 0, state)
+  check("parser_step: with BLANK_ENDS_DOC, a comment keeps the doc", state["d"], 1)
+  BLANK_ENDS_DOC = ""
+}
+
 # the pending text, as D/S (the lines of each joined by +) and the tag of D
 function memory_text(memory,
                      text) { #locals
@@ -831,6 +851,7 @@ BEGIN {
 
   # (state, obs) -> state, memory and record: the equations of the note
   test_parser_step()
+  test_parser_blank()
   test_parser_carry()
   test_parser_record_anchor()
   test_parser_form_target_name()

@@ -16,6 +16,7 @@ Options (current values):
   PALETTE           colors of the HTML and LaTeX output  ""
   SUB               rename anchors and list values       ""
   DSUB              replace text in docs and names       ""
+  BLANK_ENDS_DOC    a blank line drops the doc (0 or 1)  "0"
   RECIPEPREFIX      the .RECIPEPREFIX of the Makefile    "\t"
   COLOR_DEFAULT     anchors documented with ##           "34"
   COLOR_ATTENTION   anchors documented with ##!          "31"
