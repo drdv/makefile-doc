@@ -42,14 +42,15 @@ function test_render_prepare() {
   default_settings()
   add_anchors()
   render_prepare()
-  check("render_prepare: the targets, then the variables, each once, in file order",
-        displayed_names(), "t old V")
+  check("render_prepare: the targets, then the variables, each once, at their last definition",
+        displayed_names(), "old t V")
   check("render_prepare: the last definition gives the doc and tag",
-        DISPLAY[1, "doc"] " " DISPLAY[1, "tag"], " second ##!")
+        DISPLAY[2, "doc"] " " DISPLAY[2, "tag"], " second ##!")
   check("render_prepare: a section goes to the next displayed anchor of each kind",
-        DISPLAY[1, "section"] DISPLAY[2, "section"] DISPLAY[3, "section"], " S1 S2 S1")
+        DISPLAY[1, "section"] "|" (("2", "section") in DISPLAY) "|" DISPLAY[3, "section"],
+        " S2|0| S1")
   check("render_prepare: the sections are numbered, the same for a target and a variable",
-        DISPLAY[1, "section_id"] DISPLAY[2, "section_id"] DISPLAY[3, "section_id"], "121")
+        DISPLAY[1, "section_id"] DISPLAY[3, "section_id"], "21")
 
   default_settings()
   HIDE_VARS = 1
@@ -76,6 +77,15 @@ function test_render_prepare() {
   render_prepare()
   check("render_prepare: a section with no displayed anchor before the next one is dropped",
         DISPLAY[1, "section"] "|" (("2", "section") in DISPLAY), " S2|0")
+
+  default_settings()
+  add_anchor("target", "build", "##", " one", " S1")
+  add_anchor("target", "test", "##", " test", "")
+  add_anchor("target", "build", "##", " two", " S2")
+  render_prepare()
+  check("render_prepare: a section skips the earlier definitions of an anchor",
+        displayed_names() "|" DISPLAY[1, "section"] "|" DISPLAY[2, "section"],
+        "test build| S1| S2")
 
   default_settings()
   SUB_LABELS["t"] = "T"

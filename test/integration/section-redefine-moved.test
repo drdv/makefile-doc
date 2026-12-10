@@ -1,0 +1,14 @@
+#: desc: A target redefined under a later section moves there; the earlier section keeps the rest
+-v COLOR=0 test/fixtures/Makefile.section-redefine-moved
+#: stderr
+makefile-doc:test/fixtures/Makefile.section-redefine-moved:13: warning: redefined docs of target 'build'
+#: stdout
+------------------
+Available targets:
+------------------
+=== Build
+test    Run the tests
+=== CI only
+build   Build with coverage
+t       Other
+------------------

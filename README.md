@@ -165,6 +165,8 @@ The remaining details:
   (variables with `HIDE_VARS=1`, deprecated anchors with `HIDE_DEPRECATED=1`) are skipped, and a
   section with no displayed anchor is not displayed: `HIDE_VARS=1` hides a section that has only
   variables.
+- An anchor documented more than once is displayed at its last doc, under the section above it
+  there.
 
 ### Special kinds of targets
 
@@ -479,7 +481,7 @@ awk -v INPUT_FORMAT=records -f makefile-doc.awk <(tr -d '\r' < a.txt) <(tr -d '\
 A program that changes the records between the two runs should keep in mind:
 
 - **The order of the blocks matters.** An anchor whose docs are redefined has several blocks: it is
-  displayed at the place of its first block, with the docs of its last one.
+  displayed at the place of its last block, with the docs of that block.
 - **A section is in the block of the anchor below it.** Deleting or moving that block deletes or
   moves the section, and a section is added with `section` keys in the block it goes above.
 
