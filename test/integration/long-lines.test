@@ -11,4 +11,5 @@ objects   Objects: a long list of prerequisites, continued over many lines
 Variables:
 ------------------
 SRCS      Sources: a long list, continued over many lines
+PATHS     Paths: a long list of references, continued over many lines
 ------------------

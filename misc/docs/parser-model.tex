@@ -7,6 +7,8 @@
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{xcolor}
+\usepackage[page]{appendix}
+\usepackage[colorlinks=true,linkcolor=teal,hypertexnames=false]{hyperref}
 
 \newcommand{\code}[1]{\mbox{\texttt{#1}}}
 \newcommand{\obs}{\mathrm{obs}}
@@ -309,8 +311,8 @@ placeholder:
         backslashes, only an odd last one escapes the character after it. Other
         backslashes are kept.
 \end{itemize}
-The searches run on the masked line; names and values are cut from the line at the same
-positions.
+The masking is computed in one pass over the line (appendix~\ref{sec:masking}). The searches run on
+the masked line; names and values are cut from the line at the same positions.
 
 \paragraph{Searches.} $\obs$ finds four positions in the masked line $M$:
 \begin{itemize}
@@ -570,5 +572,70 @@ Where the model cannot follow GNU Make, because it does not evaluate the Makefil
 \end{itemize}
 The differences that these limits cause on the fixtures are listed, with their reasons, in
 \code{test/}\allowbreak\code{make\_fixtures.differences} (section~\ref{sec:checks}).
+
+\begin{appendices}
+
+\section{Masking in linear time \notelabel{sec:masking}}
+
+The masking of section~\ref{sec:lexical} is computed in one pass over the line. The one true
+awk and wak count UTF-8 characters without an index, so their \code{substr} walks the string
+from its start: reading the line again from each \code{\$} would take a time that grows with
+the length of the line times its number of \code{\$}, which shows on a long list continued over
+thousands of lines.
+
+So the line is split once at each \code{\$}, and the pieces are read in order: piece $k > 1$
+starts just after the $(k-1)$-th \code{\$}. Each \code{\$} between two pieces gives one
+character of the output, and two values carry over from one piece to the next:
+\begin{itemize}
+  \item \field{depth}, the depth of brackets of the reference being read (0 outside a
+        reference). A nested reference contains \code{\$}, so it spans several pieces.
+  \item \field{skip}, set by \code{\$\$}: the second \code{\$} is a split point, so the
+        piece after it is plain text, not the start of a reference.
+\end{itemize}
+A piece is read as follows:
+\begin{itemize}
+  \item the first piece, or the piece after a skipped \code{\$}: plain text, in which the
+        escape pairs are masked;
+  \item outside a reference, a piece that starts with \code{(} or \code{\{}: a reference
+        starts. Its \code{\$} and the piece up to the matching bracket are masked, and the
+        rest of the piece is plain text. If the bracket is not in the piece, the whole piece
+        is masked and \field{depth} carries over;
+  \item inside a reference: its \code{\$} is masked, and the piece is read as above with
+        the current \field{depth};
+  \item otherwise, outside a reference: \code{\$c} masks the \code{\$} and the first
+        character of the piece; an empty piece is \code{\$\$} (\field{skip} is set), or a
+        \code{\$} at the end of the line, which is kept.
+\end{itemize}
+The brackets are counted character by character only up to the end of a reference, which is
+short.
+
+For example, the line \code{V\textvisiblespace:=\textvisiblespace\$(a\textvisiblespace\$(b))\textvisiblespace\$\$x\textvisiblespace\textbackslash\#y}
+has a nested reference across two pieces, a \code{\$\$} and an escape pair
+(table~\ref{tab:masking}, where \textvisiblespace{} is a blank). Its masked line is
+\code{V\textvisiblespace:=\textvisiblespace\_\_\_\_\_\_\_\_\_\textvisiblespace\_\_x\textvisiblespace\_\_y},
+of the same length.
+
+\begin{table}
+\centering
+\begin{tabular}{@{}rllll@{}}
+  \toprule
+  $k$ & Piece & Before & Read as & Output \\
+  \midrule
+  1 & \code{V\textvisiblespace:=\textvisiblespace} & & plain text &
+      \code{V\textvisiblespace:=\textvisiblespace} \\
+  2 & \code{(a\textvisiblespace} & depth 0 & a reference starts, not closed: depth 1 &
+      \code{\_} \code{\_\_\_} \\
+  3 & \code{(b))\textvisiblespace} & depth 1 & closed: depth 2, 1, 0; then plain text &
+      \code{\_} \code{\_\_\_\_} \code{\textvisiblespace} \\
+  4 & (empty) & depth 0 & \code{\$\$}: skip is set & \code{\_\_} \\
+  5 & \code{x\textvisiblespace\textbackslash\#y} & skip & plain text &
+      \code{x\textvisiblespace\_\_y} \\
+  \bottomrule
+\end{tabular}
+\caption{The pieces of the example. In the output, the first \code{\_} of pieces 2 and 3 is
+their \code{\$}. \notelabel{tab:masking}}
+\end{table}
+
+\end{appendices}
 
 \end{document}

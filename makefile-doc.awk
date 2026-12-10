@@ -1625,69 +1625,68 @@ function parser_qualifiers(text,
 #   \\ \# \: \;     an escape pair
 # See the examples in test_parser_mask (test/unit/test_parser.awk).
 function parser_mask(line,
-                     n, k, c, next_char, end, out, rest) { #locals
+                     n, pieces, k, piece, len, j, c, depth, opening, closing, skip, out) { #locals
   if (!index(line, "$") && !index(line, "\\")) {
     return line # nothing to mask (the usual case)
   }
-  n = length(line)
-  out = ""
-  k = 1
-  while (k <= n) {
-    # Copy the characters up to the next $ or \ in one piece, not one by one:
-    #   - The one true awk and wak count UTF-8 characters without an index, so their substr
-    #     walks the string from its start. A loop over the characters would take quadratic
-    #     time there.
-    #   - Each piece still copies the rest of the line (substr(line, k)). So the time grows
-    #     with the length of the line times its number of $ and \. This shows only on very
-    #     long lines.
-    rest = substr(line, k)
-    if (!match(rest, /[$\\]/)) {
-      return out rest
+  # The line is split at each $ once, and the pieces are read in order: piece k (k > 1) starts
+  # just after the (k-1)-th $. The one true awk and wak count UTF-8 characters without an index,
+  # so their substr walks the string from its start: reading the line from each $ would take
+  # quadratic time on a long line.
+  n = split(line, pieces, "$")
+  out = parser_mask_escapes(pieces[1])
+  depth = 0 # the depth of the reference being read, 0 outside a reference
+  skip = 0  # 1 if the $ before the current piece is the c of a $c
+  for (k = 2; k <= n; k++) {
+    piece = pieces[k]
+    if (skip) { # its $ is already masked
+      skip = 0
+      out = out parser_mask_escapes(piece)
+      continue
     }
-    if (RSTART > 1) {
-      out = out substr(rest, 1, RSTART - 1)
-      k += RSTART - 1
+    if (!depth) {
+      c = substr(piece, 1, 1)
+      if (c != "(" && c != "{") { # $c, or a $ at the end of the line
+        if (piece != "") {
+          out = out "__" parser_mask_escapes(substr(piece, 2))
+        } else if (k < n) {
+          out = out "__" # $$
+          skip = 1
+        } else {
+          out = out "$"
+        }
+        continue
+      }
+      opening = c
+      closing = c == "(" ? ")" : "}"
     }
-    c = substr(line, k, 1)
-    next_char = substr(line, k + 1, 1)
-    if (c == "$" && (next_char == "(" || next_char == "{")) {
-      end = parser_reference_end(line, k)
-      out = out repeated_string("_", end - k + 1)
-      k = end + 1
-    } else if ((c == "$" && next_char != "") ||
-               (c == "\\" && next_char != "" && index("\\#:;", next_char) > 0)) {
-      out = out "__"
-      k += 2
+    out = out "_" # the $ that starts the reference, or a $ inside it
+    # the piece up to the bracket that closes the reference, if it is in the piece
+    len = length(piece)
+    for (j = 1; j <= len; j++) {
+      c = substr(piece, j, 1)
+      if (c == opening) {
+        depth++
+      } else if (c == closing) {
+        depth--
+        if (depth == 0) {
+          break
+        }
+      }
+    }
+    if (j <= len) {
+      out = out repeated_string("_", j) parser_mask_escapes(substr(piece, j + 1))
     } else {
-      out = out c
-      k++
+      out = out repeated_string("_", len) # not closed yet (or ever: masked to the end)
     }
   }
   return out
 }
 
-# Return the position of the bracket that closes the reference whose $ is at position k of line.
-#
-# It is the length of line if the reference is not closed. The characters are read one by one,
-# because nested brackets must be counted, which a regex cannot do. A reference is short anyway.
-function parser_reference_end(line, k,
-                              n, opening, closing, depth, c) { #locals
-  n = length(line)
-  opening = substr(line, k + 1, 1)
-  closing = opening == "(" ? ")" : "}"
-  depth = 0
-  for (k = k + 1; k <= n; k++) {
-    c = substr(line, k, 1)
-    if (c == opening) {
-      depth++
-    } else if (c == closing) {
-      depth--
-      if (depth == 0) {
-        return k
-      }
-    }
-  }
-  return n
+# Return text, which has no $, with its escape pairs (\\ \# \: \;) replaced by __.
+function parser_mask_escapes(text) {
+  gsub(/\\[\\#:;]/, "__", text)
+  return text
 }
 
 # Set the initial state [note: eq:x0] and memory [note: eq:memory0].
