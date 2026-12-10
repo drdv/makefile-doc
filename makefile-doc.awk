@@ -113,10 +113,6 @@ function max(x, y) {
   return (x >= y) ? x : y
 }
 
-function min(x, y) {
-  return (x <= y) ? x : y
-}
-
 # Return string repeated n times ("" if n <= 0).
 #
 # A loop is used rather than gsub, whose replacement would need & and \ escaped.
@@ -181,7 +177,7 @@ function join(array, n, delimiter,
 # Return text with every occurrence of string replaced with replacement, without using a regex.
 #
 # With gsub, string would be a regex, and & and \ are special in its replacement. Here string
-# comes from the user (DSUB), and replacement contains & and \ (the HTML and LaTeX escapes).
+# comes from the user (SUBST), and replacement contains & and \ (the HTML and LaTeX escapes).
 function string_replace(string, replacement, text,
                         k, len, result) { #locals
   if (string == "") { # not `if (!string)`: a string that looks like 0 is false
@@ -271,7 +267,7 @@ function is_hex_color(value) {
 
 # Return the readable name of an anchor from its key in ANCHORS (see parser_form_target_name).
 #
-# It is the name in the warnings, and the name that SUB and DSUB match.
+# It is the name in the warnings, and the name in which SUBST replaces references.
 function anchor_display_name(key,
                              fields) { #locals
   if (split(key, fields, SUBSEP) == 1) {
@@ -293,7 +289,7 @@ function color_name(label) {
 #
 # It is called from BEGIN. Unit tests call it too, e.g., to reset the state between tests.
 function init_globals() {
-  # The options (COLOR, HIDE_VARS, SUB, ...) are not set here. -v sets them before BEGIN, and
+  # The options (COLOR, HIDE_VARS, SUBST, ...) are not set here. -v sets them before BEGIN, and
   # opt_process gives them their defaults.
 
   # ---------------------------------------------------------------------------------------
@@ -326,8 +322,7 @@ function init_globals() {
   TAG_REGEX = "^(##!|##%|##)"
 
   # A character that stands in for another during a split or a replacement, e.g., in
-  # opt_split_into_items, opt_split_params and fmt_init_latex. It is assumed absent from
-  # options and docs.
+  # opt_split_into_items and fmt_init_latex. It is assumed absent from options and docs.
   # It is not SUBSEP, although it has the same default value.
   PLACEHOLDER = "\034"
 
@@ -359,22 +354,16 @@ function init_globals() {
   #     fmt_add_escape)
   fmt_reset()
 
-  # SUB and DSUB, filled by opt_add_sub and opt_add_dsub (see opt_process_sub and opt_process_dsub):
-  #   SUB_PARAM[name, key]   the parameters L, M, N, S, P, I and T of a SUB substitution
-  #   SUB_LABELS[name]       its label (only for a name with a label)
-  #   SUB_VALUES[name]       its values
-  #   DSUB_PARAM[name, key]  the parameters A and D of a DSUB substitution
-  #   DSUB_VALUES[name]      its value
-  #   DSUB_NAMES[k]          the names, k = 1..DSUB_COUNT, in the order given
-  # The row "" of SUB_PARAM and DSUB_PARAM holds the defaults, which are copied to the row
-  # of each substitution. No name is empty, so this row never clashes with a name.
-  set_sub_param_defaults()
-  split("", SUB_LABELS)
-  split("", SUB_VALUES)
-  set_dsub_param_defaults()
-  split("", DSUB_VALUES)
-  split("", DSUB_NAMES)
-  DSUB_COUNT = 0
+  # SUBST, filled by opt_add_subst:
+  #   SUBST_NAMES[k]       the reference of substitution k, k = 1..SUBST_COUNT, longest first
+  #   SUBST_VALUES[k]      its value
+  #   SUBST_SCOPES[k]      its scope, letters of tvd (target names, variable names, docs)
+  #   SUBST_SEEN[name, s]  1 if the reference name is given for the scope letter s
+  split("", SUBST_NAMES)
+  split("", SUBST_VALUES)
+  split("", SUBST_SCOPES)
+  split("", SUBST_SEEN)
+  SUBST_COUNT = 0
 
   # ---------------------------------------------------------------------------------------
   # The parser
@@ -438,34 +427,13 @@ function init_globals() {
   # the anchors to display, in order (the targets, then the variables): DISPLAY[k, field],
   # k = 1..DISPLAY_COUNT, with the fields
   #   kind, tag  as in ANCHORS (of the last definition)
-  #   name       the displayed name (see render_display_name)
+  #   name       the displayed name, after SUBST
   #   label      the text of the name column: name, with " (fixed)" after it if override is 1
-  #   doc        the doc after DSUB
-  #   section    the section above it after DSUB (only if there is one, see render_place_sections)
+  #   doc        the doc after SUBST
+  #   section    the section above it after SUBST (only if there is one, see render_place_sections)
   #   section_id the number of that section (only if there is one)
-  #   sub_row    the name from anchor_display_name if it has a SUB, "" otherwise: its key in
-  #              SUB_VALUES (none for "") and its row in SUB_PARAM ("" is the row of defaults)
   split("", DISPLAY)
   DISPLAY_COUNT = 0
-}
-
-# Empty SUB_PARAM, then set its row of defaults, "" (see init_globals).
-function set_sub_param_defaults() {
-  split("", SUB_PARAM)
-  SUB_PARAM["", "L"] = 1 # 0: start display on current line, 1: start display on next line
-  SUB_PARAM["", "M"] = 1 # 1: multi-line display, 0: single-line display
-  SUB_PARAM["", "N"] = -1 # max number of values to display (-1 means no limit)
-  SUB_PARAM["", "S"] = "" # separator
-  SUB_PARAM["", "P"] = "" # prefix
-  SUB_PARAM["", "I"] = "" # initial string, e.g., (
-  SUB_PARAM["", "T"] = "" # termination string, e.g., )
-}
-
-# Empty DSUB_PARAM, then set its row of defaults, "" (see init_globals).
-function set_dsub_param_defaults() {
-  split("", DSUB_PARAM)
-  DSUB_PARAM["", "A"] = 0 # 1: replace in the names of anchors
-  DSUB_PARAM["", "D"] = 1 # 1: replace in the docs and sections
 }
 
 #### Options
@@ -517,8 +485,7 @@ function opt_process() {
   }
 
   # (with "", gawk --lint does not warn when the option is not set)
-  opt_process_sub(SUB "")
-  opt_process_dsub(DSUB "")
+  opt_process_subst(SUBST "")
 
   opt_report_assignment_operands()
   return OPTION_ERRORS
@@ -560,7 +527,7 @@ function opt_report_assignment_operands(k) { #locals
   }
 }
 
-# Split spec, the value of SUB or DSUB, into items, and return their number n.
+# Split spec, the value of SUBST, into items, and return their number n.
 #
 # The items are separated by ; (\; is a ; inside an item). Empty items are skipped.
 #
@@ -571,7 +538,9 @@ function opt_split_into_items(spec,
                               parts, n_parts, n, k) { #locals
   split("", items)
   gsub(/\\;/, PLACEHOLDER, spec)
-  n_parts = split(spec, parts, ";")
+  # a regex, not ";": the one true awk also splits at the newlines of a value (see
+  # misc/onetrue_awk_bug_20261211.awk)
+  n_parts = split(spec, parts, /;/)
   n = 0
   for (k = 1; k <= n_parts; k++) {
     gsub(PLACEHOLDER, ";", parts[k])
@@ -582,189 +551,98 @@ function opt_split_into_items(spec,
   return n
 }
 
-# Cut item, <p1:v1,...>NAME:REST, at the first colon after the optional parameters.
-#
-# A colon escaped as \: does not cut the item, so that NAME can contain a colon, e.g.,
-# $(SRCS\:.c=.o).
-#
-# Blanks before the item are ignored, so that the parameters can follow a blank (e.g., after
-# "; "). Blanks at its end are not: they are part of REST (e.g., of a DSUB value).
-#
-# Return 0 if there is no such colon, 1 otherwise.
-#
-# Fill:
-#   parts["params"]: p1:v1,... ("" without parameters)
-#   parts["name"]:   NAME, without blanks around it, each \: replaced with : (it can be "")
-#   parts["rest"]:   REST (a \: in it is kept as written)
-function opt_split_item_into_parts(item,
-                                   parts, #fill
-                                   colon) { #locals
-  split("", parts)
-  parts["params"] = ""
-  sub(/^[ \t]+/, "", item) # not strip_blanks: the blanks at the end are part of REST
-  if (match(item, /^<[^>]*>/)) {
-    parts["params"] = substr(item, 2, RLENGTH - 2)
-    item = substr(item, RLENGTH + 1)
+# Add each item of spec, the value of SUBST, with opt_add_subst.
+function opt_process_subst(spec,
+                           items, n, k) { #locals
+  n = opt_split_into_items(spec, items)
+  for (k = 1; k <= n; k++) {
+    opt_add_subst(items[k])
   }
-  gsub(/\\:/, PLACEHOLDER, item) # an escaped colon does not cut the item
-  colon = index(item, ":")
-  if (colon == 0) {
+}
+
+# Add item, [SCOPE]NAME:VALUE, to the SUBST substitutions, or report it if it is invalid.
+#
+# SCOPE is the text before NAME, its letters t, v and d (all three if it is empty). NAME is a
+# reference, so it ends at its closing bracket, and VALUE is the rest after the colon.
+#
+# The substitutions are kept longest NAME first (in the order given for equal lengths), so that a
+# reference is replaced before the references inside it.
+function opt_add_subst(item,
+                       dollar, scope, len, name, rest, value, k) { #locals
+  dollar = index(item, "$")
+  if (!dollar) {
+    opt_error(sprintf("SUBST: '%s' should be [SCOPE]NAME:VALUE", item))
+    return
+  }
+  scope = strip_blanks(substr(item, 1, dollar - 1))
+  scope = scope == "" ? "tvd" : scope
+  if (scope !~ /^[tvd]+$/) {
+    opt_error(sprintf("SUBST: '%s' has an invalid scope (use the letters t, v and d)", item))
+    return
+  }
+  rest = substr(item, dollar)
+  len = opt_reference_length(rest)
+  if (!len) {
+    opt_error(sprintf("SUBST: '%s' should have a reference as NAME, e.g., $(X)", item))
+    return
+  }
+  name = substr(rest, 1, len)
+  rest = substr(rest, len + 1)
+  sub(/^[ \t]+/, "", rest)
+  if (substr(rest, 1, 1) != ":") {
+    opt_error(sprintf("SUBST: '%s' should be [SCOPE]NAME:VALUE", item))
+    return
+  }
+  value = substr(rest, 2)
+  if (index(value, "\n") && scope ~ /[tv]/) {
+    opt_error(sprintf("SUBST: the value of %s has a newline, which is only for the scope d", name))
+    return
+  }
+  for (k = 1; k <= length(scope); k++) {
+    if ((name, substr(scope, k, 1)) in SUBST_SEEN) {
+      opt_error(sprintf("SUBST: %s is given more than once for the scope %s",
+                        name, substr(scope, k, 1)))
+      return
+    }
+  }
+  for (k = 1; k <= length(scope); k++) {
+    SUBST_SEEN[name, substr(scope, k, 1)] = 1
+  }
+  for (k = ++SUBST_COUNT; k > 1 && length(SUBST_NAMES[k - 1]) < length(name); k--) {
+    SUBST_NAMES[k] = SUBST_NAMES[k - 1]
+    SUBST_VALUES[k] = SUBST_VALUES[k - 1]
+    SUBST_SCOPES[k] = SUBST_SCOPES[k - 1]
+  }
+  SUBST_NAMES[k] = name
+  SUBST_VALUES[k] = value
+  SUBST_SCOPES[k] = scope
+}
+
+# Return the length of the reference at the start of text, or 0 if there is none.
+#
+# A reference is $(...) or ${...}, up to its matching bracket, or $c. As in GNU Make, only the
+# brackets of its own kind are counted, and $$ is an escaped $, not a reference.
+function opt_reference_length(text,
+                              opening, closing, depth, n, k, c) { #locals
+  opening = substr(text, 2, 1)
+  if (substr(text, 1, 1) != "$" || opening ~ /^[ \t$]?$/) {
     return 0
   }
-  parts["name"] = string_replace(PLACEHOLDER, ":", strip_blanks(substr(item, 1, colon - 1)))
-  parts["rest"] = string_replace(PLACEHOLDER, "\\:", substr(item, colon + 1))
-  return 1
-}
-
-# Add each item of spec, the value of SUB, with opt_add_sub.
-#
-# An item without a colon or a name, or whose name is given twice, is reported and skipped.
-function opt_process_sub(spec,
-                         items, n, k, parts) { #locals
-  n = opt_split_into_items(spec, items)
-  for (k = 1; k <= n; k++) {
-    if (!opt_split_item_into_parts(items[k], parts)) {
-      opt_error(sprintf("SUB: '%s' should be NAME:[[LABEL]:][VALUES]", items[k]))
-    } else if (parts["name"] == "") {
-      opt_error(sprintf("SUB: '%s' has an empty NAME", items[k]))
-    } else if (parts["name"] in SUB_VALUES) {
-      opt_error(sprintf("SUB: '%s' is given more than once", parts["name"]))
-    } else {
-      opt_add_sub(parts["name"], parts["params"], parts["rest"])
+  if (opening != "(" && opening != "{") {
+    return 2
+  }
+  closing = opening == "(" ? ")" : "}"
+  depth = 0
+  n = length(text)
+  for (k = 2; k <= n; k++) {
+    c = substr(text, k, 1)
+    if (c == opening) {
+      depth++
+    } else if (c == closing && --depth == 0) {
+      return k
     }
   }
-}
-
-# Add each item of spec, the value of DSUB, with opt_add_dsub.
-#
-# An item without a colon or a name, or whose name is given twice, is reported and skipped.
-#
-# This is nearly identical to opt_process_sub, but a shared function would have to branch on various
-# things and, in the end, the code becomes less easy to read.
-function opt_process_dsub(spec,
-                          items, n, k, parts) { #locals
-  n = opt_split_into_items(spec, items)
-  for (k = 1; k <= n; k++) {
-    if (!opt_split_item_into_parts(items[k], parts)) {
-      opt_error(sprintf("DSUB: '%s' should be NAME:VALUE", items[k]))
-    } else if (parts["name"] == "") {
-      opt_error(sprintf("DSUB: '%s' has an empty NAME", items[k]))
-    } else if (parts["name"] in DSUB_VALUES) {
-      opt_error(sprintf("DSUB: '%s' is given more than once", parts["name"]))
-    } else {
-      opt_add_dsub(parts["name"], parts["params"], parts["rest"])
-    }
-  }
-}
-
-# Split string, the parameters of the substitution name in option, and return their number n.
-#
-# The parameters are "k1:v1,k2:v2,...". In a pair, only the first colon is a separator, and a
-# comma in a value is written \,. Empty pairs are skipped, and a repeated key is reported and
-# skipped.
-#
-# Fill:
-#   keys[1..n]:   the keys in the order given
-#   values[key]:  their values
-function opt_split_params(option, name, string,
-                          keys, values, #fill
-                          pairs, n_pairs, n, k, colon, key) { #locals
-  split("", keys)
-  split("", values)
-  gsub(/\\,/, PLACEHOLDER, string)
-  n_pairs = split(string, pairs, ",")
-  n = 0
-  for (k = 1; k <= n_pairs; k++) {
-    if (pairs[k] ~ /^[ \t]*$/) {
-      continue # an empty pair, e.g., after a trailing comma
-    }
-    gsub(PLACEHOLDER, ",", pairs[k])
-    colon = index(pairs[k], ":")
-    key = strip_blanks(colon ? substr(pairs[k], 1, colon - 1) : pairs[k])
-    if (key in values) {
-      opt_error(sprintf("%s: parameter %s of %s is given more than once", option, key, name))
-      continue
-    }
-    keys[++n] = key
-    values[key] = colon ? substr(pairs[k], colon + 1) : ""
-  }
-  return n
-}
-
-# Add the SUB substitution of name, from its parameters params and rest, [[LABEL]:]VALUES.
-#
-#   - The row name of SUB_PARAM starts with the defaults (the row ""), and each valid
-#     parameter replaces its default. An invalid parameter is reported.
-#   - A blank label is no label.
-function opt_add_sub(name, params, rest,
-                     keys, values, n, k, key, value, colon, label) { #locals
-  SUB_PARAM[name, "L"] = SUB_PARAM["", "L"]
-  SUB_PARAM[name, "M"] = SUB_PARAM["", "M"]
-  SUB_PARAM[name, "N"] = SUB_PARAM["", "N"]
-  SUB_PARAM[name, "S"] = SUB_PARAM["", "S"]
-  SUB_PARAM[name, "P"] = SUB_PARAM["", "P"]
-  SUB_PARAM[name, "I"] = SUB_PARAM["", "I"]
-  SUB_PARAM[name, "T"] = SUB_PARAM["", "T"]
-
-  n = opt_split_params("SUB", name, params, keys, values)
-  for (k = 1; k <= n; k++) {
-    key = keys[k]
-    value = strip_blanks(values[key])
-    if (key == "L" || key == "M") {
-      if (is_bool(value)) {
-        SUB_PARAM[name, key] = value + 0
-      } else {
-        opt_error(sprintf("SUB: parameter %s of %s should be 0 or 1", key, name))
-      }
-    } else if (key == "N") {
-      if (value ~ /^(-1|[0-9]+)$/) {
-        SUB_PARAM[name, key] = value + 0
-      } else {
-        opt_error(sprintf("SUB: parameter N of %s should be -1 or a non-negative integer", name))
-      }
-    } else if (key == "S" || key == "P" || key == "I" || key == "T") {
-      SUB_PARAM[name, key] = values[key] # not stripped: blanks are part of the text
-    } else {
-      opt_error(sprintf("SUB: unknown parameter %s of %s (use L, M, N, S, P, I or T)", key, name))
-    }
-  }
-
-  colon = index(rest, ":")
-  if (colon > 0) {
-    label = strip_blanks(substr(rest, 1, colon - 1))
-    rest = substr(rest, colon + 1)
-    if (label != "") {
-      SUB_LABELS[name] = label
-    }
-  }
-  SUB_VALUES[name] = rest
-}
-
-# Add the DSUB substitution of name, from its parameters params and its value.
-#
-#   - The row name of DSUB_PARAM starts with the defaults (the row ""), and each valid
-#     parameter replaces its default. An invalid parameter is reported.
-#   - A and D cannot both be 0 (the value would be replaced nowhere).
-function opt_add_dsub(name, params, value,
-                      keys, values, n, k, key) { #locals
-  DSUB_PARAM[name, "A"] = DSUB_PARAM["", "A"]
-  DSUB_PARAM[name, "D"] = DSUB_PARAM["", "D"]
-  n = opt_split_params("DSUB", name, params, keys, values)
-  for (k = 1; k <= n; k++) {
-    key = keys[k]
-    if (key != "A" && key != "D") {
-      opt_error(sprintf("DSUB: unknown parameter %s of %s (use A or D)", key, name))
-    } else if (!is_bool(strip_blanks(values[key]))) {
-      opt_error(sprintf("DSUB: parameter %s of %s should be 0 or 1", key, name))
-    } else {
-      DSUB_PARAM[name, key] = strip_blanks(values[key]) + 0
-    }
-  }
-  if (!DSUB_PARAM[name, "A"] && !DSUB_PARAM[name, "D"]) {
-    opt_error(sprintf("DSUB: %s is replaced nowhere (A and D are both 0)", name))
-  }
-  DSUB_NAMES[++DSUB_COUNT] = name
-  DSUB_VALUES[name] = value
+  return 0
 }
 
 # Print the help: the usage, then the options with their current values.
@@ -783,10 +661,9 @@ function opt_print_help() {
   opt_print_option("COLOR", "use colors (0 or 1)", COLOR)
   opt_print_option("INPUT_FORMAT", or_list(INPUT_FORMATS), INPUT_FORMAT)
   opt_print_option("OUTPUT_FORMAT", or_list(OUTPUT_FORMATS), OUTPUT_FORMAT)
-  # (PALETTE, SUB and DSUB have no default: with "", gawk --lint does not warn about them)
+  # (PALETTE and SUBST have no default: with "", gawk --lint does not warn about them)
   opt_print_option("PALETTE", "colors of the HTML and LaTeX output", PALETTE "")
-  opt_print_option("SUB", "rename anchors and list values", SUB "")
-  opt_print_option("DSUB", "replace text in docs and names", DSUB "")
+  opt_print_option("SUBST", "replace references in names and docs", SUBST "")
   opt_print_option("BLANK_ENDS_DOC", "a blank line drops the doc (0 or 1)", BLANK_ENDS_DOC)
   opt_print_option("RECIPEPREFIX", "the .RECIPEPREFIX of the Makefile",
                    RECIPEPREFIX == "\t" ? "\\t" : RECIPEPREFIX)
@@ -2187,7 +2064,7 @@ INPUT_FORMAT == "MAKEFILE" {
 # writes the DISPLAY records. render_documentation then lays them out in the output format.
 # render_print_documentation runs both and prints the result.
 
-# Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB.
+# Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUBST.
 function render_prepare(k, last, sections, section_ids) { #locals
   split("", last)
 
@@ -2277,11 +2154,12 @@ function render_add_display_record(k, key, sections, section_ids,
   name = anchor_display_name(ANCHORS[k, "name"])
   DISPLAY_COUNT++
   DISPLAY[DISPLAY_COUNT, "kind"] = ANCHORS[k, "kind"]
-  DISPLAY[DISPLAY_COUNT, "name"] = render_display_name(name)
+  DISPLAY[DISPLAY_COUNT, "name"] = render_apply_subst(name,
+                                                      ANCHORS[k, "kind"] == "target" ? "t" : "v")
   DISPLAY[DISPLAY_COUNT, "tag"] = ANCHORS[k, "tag"]
-  DISPLAY[DISPLAY_COUNT, "doc"] = render_apply_dsub(ANCHORS[k, "doc"], "D")
+  DISPLAY[DISPLAY_COUNT, "doc"] = render_apply_subst(ANCHORS[k, "doc"], "d")
   if (key in sections) {
-    DISPLAY[DISPLAY_COUNT, "section"] = render_apply_dsub(sections[key], "D")
+    DISPLAY[DISPLAY_COUNT, "section"] = render_apply_subst(sections[key], "d")
     DISPLAY[DISPLAY_COUNT, "section_id"] = section_ids[key]
   }
 
@@ -2290,26 +2168,40 @@ function render_add_display_record(k, key, sections, section_ids,
   if (ANCHORS[k, "override"]) {
     DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "label"] " (fixed)"
   }
-  DISPLAY[DISPLAY_COUNT, "sub_row"] = (name in SUB_VALUES) ? name : ""
 }
 
-function render_display_name(anchor) {
-  if (anchor in SUB_LABELS) {
-    return SUB_LABELS[anchor]
-  }
-  return render_apply_dsub(anchor, "A")
-}
-
-# Return text after the DSUB substitutions whose parameter param is 1, in the order given.
-function render_apply_dsub(text, param,
-                           k, name) { #locals
-  for (k = 1; k <= DSUB_COUNT; k++) {
-    name = DSUB_NAMES[k]
-    if (DSUB_PARAM[name, param]) {
-      text = string_replace(name, DSUB_VALUES[name], text)
+# Return text after the SUBST substitutions whose scope has the letter scope, longest NAME first.
+function render_apply_subst(text, scope,
+                            k) { #locals
+  for (k = 1; k <= SUBST_COUNT; k++) {
+    if (index(SUBST_SCOPES[k], scope)) {
+      text = string_replace(SUBST_NAMES[k], SUBST_VALUES[k], text)
     }
   }
   return text
+}
+
+# Warn about each SUBST substitution whose reference is in no name, doc or section of its scope.
+#
+# Every record of ANCHORS is searched, displayed or not, so that the warning does not depend
+# on HIDE_VARS and HIDE_DEPRECATED.
+function render_warn_unmatched_subst(k, j, scope, text, found) { #locals
+  for (k = 1; k <= SUBST_COUNT; k++) {
+    scope = SUBST_SCOPES[k]
+    found = 0
+    for (j = 1; j <= ANCHOR_COUNT && !found; j++) {
+      # the texts of the scope, separated by newlines, which a reference cannot contain
+      text = index(scope, ANCHORS[j, "kind"] == "target" ? "t" : "v") ? \
+             anchor_display_name(ANCHORS[j, "name"]) : ""
+      if (index(scope, "d")) {
+        text = text "\n" ANCHORS[j, "doc"] "\n" array_get(ANCHORS, j SUBSEP "section")
+      }
+      found = index(text, SUBST_NAMES[k]) > 0
+    }
+    if (!found) {
+      print_warning("", sprintf("SUBST: %s matches nothing in the scope %s", SUBST_NAMES[k], scope))
+    }
+  }
 }
 
 # Return the line made of character that frames the headers and ends the documentation.
@@ -2323,8 +2215,7 @@ function render_separator(character, len_anchors) {
 
 # Return string with the text of each region in backticks colored with color_code.
 #
-# The backticks are removed. With color_code "", only the backticks are removed (see
-# render_doc_width).
+# The backticks are removed.
 function render_substitute_backticks(string, color_code,
                                      before_match, inside_match, after_match) { #locals
   # (gensub with a back-reference would do this in one call, but it is only in gawk)
@@ -2344,18 +2235,6 @@ function render_backticks(doc) {
     return render_substitute_backticks(doc, COLOR_BACKTICKS_CODE)
   }
   return doc
-}
-
-# Return the width of the last line of doc, as it is displayed.
-#
-# The backticks that render_backticks removes are not counted.
-function render_doc_width(doc,
-                          n, lines) { #locals
-  if (COLOR_BACKTICKS_CODE != "") {
-    doc = render_substitute_backticks(doc, "")
-  }
-  n = split(doc, lines, "\n")
-  return n > 0 ? text_length(lines[n]) : 0
 }
 
 # Return the color code of an anchor, given by the tag of its doc.
@@ -2386,64 +2265,6 @@ function render_section(section) {
   return render_backticks(fmt_escape(section))
 }
 
-# Return the SUB values of an anchor after a column of names of width len_anchors.
-function render_sub_values(sub_row, len_anchors, doc_width) {
-  return render_sub_values_at(sub_row, len_anchors + OFFSET, doc_width)
-}
-
-# Return the SUB values of an anchor, which follow its doc, then a newline.
-#
-#   - The values are SUB_VALUES[sub_row], space-separated, and their parameters are in the
-#     row sub_row of SUB_PARAM. The row "" has no values.
-#   - The items are on one line (M=0) or one per line (M=1). They start on the next line (L=1),
-#     or after the doc (L=0), where the doc starts if it is empty.
-#   - doc_column is the column where the doc starts (0 for the DISPLAY format), and doc_width
-#     is the width of the last line of the doc (see render_doc_width).
-function render_sub_values_at(sub_row, doc_column, doc_width,
-                              values, n, k, items, initial, prefix, separator, termination, #locals
-                              start, column, delimiter) { #locals
-  n = split(array_get(SUB_VALUES, sub_row), values, " ")
-  if (SUB_PARAM[sub_row, "N"] >= 0) {
-    n = min(n, SUB_PARAM[sub_row, "N"])
-  }
-  if (n == 0) {
-    return "\n"
-  }
-
-  initial = SUB_PARAM[sub_row, "I"]
-  prefix = SUB_PARAM[sub_row, "P"]
-  separator = SUB_PARAM[sub_row, "S"]
-  termination = SUB_PARAM[sub_row, "T"]
-
-  # the items
-  for (k = 1; k < n; k++) {
-    items[k] = prefix values[k] separator
-  }
-  items[n] = prefix values[n] termination
-  items[1] = initial items[1]
-  for (k = 1; k <= n; k++) {
-    items[k] = render_backticks(fmt_escape(items[k]))
-  }
-
-  # the layout: start is what comes before the first value, and column is where it starts
-  if (SUB_PARAM[sub_row, "L"]) {
-    start = "\n" spaces(doc_column)
-    column = doc_column
-  } else if (doc_width > 0) {
-    start = " "
-    column = doc_column + doc_width + 1
-  } else {
-    start = ""
-    column = doc_column
-  }
-  if (SUB_PARAM[sub_row, "M"]) {
-    delimiter = "\n" spaces(column + text_length(initial)) # aligned with the first value
-  } else {
-    delimiter = " "
-  }
-  return start join(items, n, delimiter) "\n"
-}
-
 # Return the text of one displayed anchor, as it appears in the documentation.
 #
 # len_anchors is the width of the column of names.
@@ -2462,9 +2283,7 @@ function render_anchor(k, len_anchors,
   padding = fmt_escape(repeated_string(PADDING, len_anchors - text_length(label)))
   formatted_anchor = fmt_color(formatted_anchor padding, render_anchor_color(DISPLAY[k, "tag"]))
 
-  output = output formatted_anchor render_doc(DISPLAY[k, "doc"], len_anchors) \
-           render_sub_values(DISPLAY[k, "sub_row"], len_anchors,
-                             render_doc_width(DISPLAY[k, "doc"]))
+  output = output formatted_anchor render_doc(DISPLAY[k, "doc"], len_anchors) "\n"
   return strip_trailing_blanks(output)
 }
 
@@ -2506,9 +2325,11 @@ function render_block(kind, header, separator, len_anchors,
   return block == "" ? "" : separator "\n" header "\n" separator "\n" block
 }
 
-# Print the documentation on stdout, after a warning on stderr if nothing is displayed.
+# Print the documentation on stdout, after the warnings on stderr (unmatched SUBST, nothing
+# displayed).
 function render_print_documentation(document) { #locals
   render_prepare()
+  render_warn_unmatched_subst()
   document = render_documentation()
   if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
     print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
@@ -2516,7 +2337,8 @@ function render_print_documentation(document) { #locals
   printf("%s", document)
 }
 
-# Print DISPLAY in the DISPLAY format, after a warning on stderr if nothing is displayed.
+# Print DISPLAY in the DISPLAY format, after the warnings on stderr (unmatched SUBST, nothing
+# displayed).
 #
 # Format: the syntax of the RECORDS format (see Records), with the header
 #   format    makefile-doc-display DISPLAY_VERSION
@@ -2529,15 +2351,16 @@ function render_print_documentation(document) { #locals
 #   section_id the number of the section that the anchor falls under: the section_id of the
 #             last section above it in the list of its kind, 0 if none (the targets and the
 #             variables of a section have the same number)
-#   doc       one key per line of the column of docs, with the SUB values, at least one
+#   doc       one key per line of the column of docs, at least one
 #   section   one key per line of the section above the anchor, only if there is one
 #
-# The text is ready to display: HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB and the placement of the
+# The text is ready to display: HIDE_VARS, HIDE_DEPRECATED, SUBST and the placement of the
 # sections are applied. The lines of a doc keep the blanks that align them, counted from the
 # start of the column of docs. The text has no escapes and keeps its backticks, and PADDING,
 # OFFSET and the colors are ignored.
 function render_print_display(k, current) { #locals
   render_prepare()
+  render_warn_unmatched_subst()
   if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
     print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
   }
@@ -2556,9 +2379,7 @@ function render_print_display(k, current) { #locals
 # DISPLAY format.
 function render_display_block(k, section_id,
                               doc, block) { #locals
-  doc = DISPLAY[k, "doc"] render_sub_values_at(DISPLAY[k, "sub_row"], 0,
-                                               render_doc_width(DISPLAY[k, "doc"]))
-  doc = strip_trailing_blanks(substr(doc, 1, length(doc) - 1)) # without the last newline
+  doc = strip_trailing_blanks(DISPLAY[k, "doc"])
 
   block = "kind:" DISPLAY[k, "kind"] "\n" "name:" DISPLAY[k, "label"] "\n" \
           "tag:" render_display_tag(DISPLAY[k, "tag"]) "\n" "section_id:" section_id "\n" \
@@ -2601,7 +2422,7 @@ function render_display_tag(tag) {
 #   doc        one key per line of the doc, at least one
 #   section    one key per line of the section, only if there is a section
 #
-# Writing: the options of the display (HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB, PADDING, OFFSET and
+# Writing: the options of the display (HIDE_VARS, HIDE_DEPRECATED, SUBST, PADDING, OFFSET and
 # the colors) are ignored, so the records hold every anchor, as parsed.
 #
 # Reading:

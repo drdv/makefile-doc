@@ -1,0 +1,9 @@
+#: desc: A substitution in a hidden deprecated anchor is not printed, and not reported as unmatched
+#: issue: 69
+-v COLOR=0 -v HIDE_DEPRECATED=1 -v SUBST='$(NEW):t1' test/fixtures/Makefile.subst-deprecated
+#: stdout
+------------------
+Available targets:
+------------------
+t1   Visible target
+------------------

@@ -1,0 +1,12 @@
+#: desc: The parser state after each line of Makefile.subst-sections
+#: trace: state
+test/fixtures/Makefile.subst-sections
+#: stdout
+== test/fixtures/Makefile.subst-sections
+   1 0 0  0  1 \t | ##@
+   2 0 0  0  2 \t | ##@ --- Files in $(OUT_DIR) ---   
+   3 0 0  0  3 \t | ##@
+   4 0 0  0  3 \t |
+   5 0 0  1  3 \t | ## Write $(OUT_DIR)/a
+   6 0 1  0  0 \t | $(OUT_DIR)/a:
+   6 ============ => target:[$(OUT_DIR)/a] +section

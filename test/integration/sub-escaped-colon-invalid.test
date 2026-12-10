@@ -1,5 +1,0 @@
-#: desc: An escaped colon does not separate NAME: without another colon, the item is invalid
--v COLOR=0 -v 'SUB=$(SRCS\\:.c=.o)' test/fixtures/Makefile.sub-escaped-colon
-#: stderr
-makefile-doc: error: SUB: '$(SRCS\:.c=.o)' should be NAME:[[LABEL]:][VALUES]
-#: exit: 1

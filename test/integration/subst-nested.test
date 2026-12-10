@@ -1,0 +1,8 @@
+#: desc: A reference is replaced before the references inside it, whatever the order given
+-v COLOR=0 -v SUBST='$(NOTES):a b;$(addprefix open-,$(NOTES)):open-<note>' test/fixtures/Makefile.subst-nested
+#: stdout
+------------------
+Available targets:
+------------------
+open-<note>   Open a note: a b
+------------------

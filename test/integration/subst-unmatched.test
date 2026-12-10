@@ -1,0 +1,11 @@
+#: desc: A substitution whose reference is in no name, doc or section of its scope is reported (here a typo, and a reference only outside the scope)
+-v COLOR=0 -v SUBST='$(SRC):x;v$(SRCS:.c=.o):objects;t$(SRCS:.c=.o):a.o b.o' test/fixtures/Makefile.subst-colon
+#: stderr
+makefile-doc: warning: SUBST: $(SRCS:.c=.o) matches nothing in the scope v
+makefile-doc: warning: SUBST: $(SRC) matches nothing in the scope tvd
+#: stdout
+------------------
+Available targets:
+------------------
+a.o b.o   Compile $(SRCS:.c=.o)
+------------------

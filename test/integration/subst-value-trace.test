@@ -1,0 +1,8 @@
+#: desc: The parser state after each line of Makefile.subst-value
+#: trace: state
+test/fixtures/Makefile.subst-value
+#: stdout
+== test/fixtures/Makefile.subst-value
+   1 0 0  1  0 \t | ## v=$(X)Y
+   2 0 1  0  0 \t | t:
+   2 ============ => target:[t]

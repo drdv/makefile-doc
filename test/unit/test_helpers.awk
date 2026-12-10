@@ -1,10 +1,8 @@
 # Check the helpers of the script (its section Helpers): pure functions.
 
-function test_max_min() {
+function test_max() {
   check("max: second is larger", max(1, 2), 2)
   check("max: first is larger", max(1, -3), 1)
-  check("min: first is smaller", min(1, 2), 1)
-  check("min: second is smaller", min(1, -3), -3)
 }
 
 function test_text_length() {
@@ -177,7 +175,7 @@ function test_is_one_of(list) { #locals
 
 BEGIN {
   test_or_list()
-  test_max_min()
+  test_max()
   test_text_length()
   test_repeated_string()
   test_anchor_display_name()

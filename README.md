@@ -209,7 +209,7 @@ help: ## Show this help
 | `INPUT_FORMAT`    | (`MAKEFILE`), `RECORDS`                         | format of the input                      |
 | `OUTPUT_FORMAT`   | (`ANSI`), `HTML`, `LATEX`, `DISPLAY`, `RECORDS` | format of the output                     |
 | `PALETTE`         | see [export](#export-to-html-and-latex)         | colors of the HTML and LaTeX output      |
-| `SUB`, `DSUB`     | see [Substitutions](#substitutions)             | substitutions in names and docs          |
+| `SUBST`           | see [Substitutions](#substitutions)             | values of references in names and docs   |
 | `BLANK_ENDS_DOC`  | (`0`), `1`                                      | a blank line drops the doc above it      |
 | `RECIPEPREFIX`    | one character (tab)                             | the recipe prefix at the start           |
 
@@ -262,129 +262,13 @@ cannot tell[^tty]. In that case, run `NO_COLOR=1 make help`.
 
 ## Substitutions
 
-makefile-doc does not expand Make variables: a target written `$(OPEN_NOTES):` is displayed as
-`$(OPEN_NOTES)`, and a doc that mentions `$(DEPS)` shows `$(DEPS)`. Substitutions, passed on the
-command line, fill this gap: `SUB` changes how an anchor is displayed (a new name and a list of
-values), and `DSUB` replaces text inside docs and section titles and, optionally, in the names of
-anchors.
+makefile-doc does not expand Make variables: a target written `$(OUT_DIR)/report:` is displayed as
+`$(OUT_DIR)/report`, and a doc that mentions `$(DEPS)` shows `$(DEPS)`. `SUBST`, passed on the
+command line, fills this gap: it replaces references with values in the names of targets and
+variables, in the docs and in the section titles.
 
-### `SUB`: rename an anchor and list its values
-
-The format of `SUB` is `NAME:[[LABEL]:][VALUES]`: the anchor `NAME` is displayed as `LABEL` (or
-unchanged without a label), and the space-separated `VALUES` are added to its doc. Several
-substitutions are separated by `;`, and a name can appear only once. For example, running `make`
-with
-
-```Makefile
-NOTES := my-budget trip-info misc
-OPEN_NOTES := $(addprefix open-,$(NOTES))
-
-help: VFLAG := -v SUB='$$(OPEN_NOTES):open-:$(NOTES)'
-help: ## Show this help
-	@awk $(VFLAG) -f makefile-doc.awk $(MAKEFILE_LIST)
-
-## Notes:
-$(OPEN_NOTES):
-```
-
-prints
-
-```
-------------------
-Available targets:
-------------------
-help    Show this help
-open-   Notes:
-        my-budget
-        trip-info
-        misc
-------------------
-```
-
-Variables can be substituted in the same way. `NAME` is the name of the anchor as it is displayed
-without substitutions, e.g., `t~1` for the first rule of a double-colon target `t`, or `t1 t2&` for
-grouped targets.
-
-Only the first two colons are separators, so values can contain colons (e.g., URLs). With two or
-more colons, the text between the first two is always the label:
-
-| `SUB`       | Displayed name | Values |
-|-------------|----------------|--------|
-| `t:a b`     | `t`            | `a b`  |
-| `t:new:a b` | `new`          | `a b`  |
-| `t::/a:b`   | `t`            | `/a:b` |
-| `t:/a:b`    | `/a`           | `b`    |
-
-An empty label does not rename the anchor: use it to give a value with a colon (third row). A colon
-in `NAME` is written `\\:` in the `-v` option, e.g., `-v SUB='$$(SRCS\\:.c=.o):objects:'` for the
-target `$(SRCS:.c=.o):`.
-
-### `SUB` parameters
-
-A substitution can start with parameters that control how the values are displayed:
-`<p1:v1,...>NAME:[[LABEL]:][VALUES]`.
-
-| Parameter | Meaning                                                    | Default |
-|-----------|------------------------------------------------------------|---------|
-| `L`       | `0`: values start on the line of the doc, `1`: on the next | `1`     |
-| `M`       | `0`: all values on one line, `1`: one value per line       | `1`     |
-| `N`       | maximum number of values to display (`-1`: no limit)       | `-1`    |
-| `S`       | separator added after each value but the last              | none    |
-| `P`       | prefix added to each value                                 | none    |
-| `I`       | initial string, e.g., `{`                                  | none    |
-| `T`       | termination string, e.g., `}`                              | none    |
-
-For example, `-v SUB='<L:0,M:0,I:{,T:},S:\\,>t:a b c'` displays `t doc {a, b, c}`. With `M:1`, the
-values after the first are aligned under it (after `I`), also when they follow the doc (`L:0`).
-
-- In a parameter, only the first colon is a separator: `S::` sets the separator to a colon and
-  `P:x:y` the prefix to `x:y`.
-- To put a comma in a parameter value, write `\\,` in the `-v` option, e.g., `-v SUB='<S:\\,>t:a
-  b'`, also inside single quotes. awk turns `\\` into `\` in `-v` values, so the script receives
-  `\,`.
-- A parameter value cannot contain `>`, which ends the parameters.
-- A parameter can be given only once.
-- A `NAME` that starts with `<...>` would be read as parameters: put parameters before it, empty
-  ones if needed, e.g., `<><t>:label:`.
-- Blanks before the parameters are ignored, e.g., `-v SUB='a:x; <L:0>b:y'`.
-
-See `test/integration/sub-*.test` for more examples.
-
-### `DSUB`: replace text in docs and names
-
-`DSUB` replaces text in the docs and section titles. Its format is `NAME:VALUE`; everything after
-the first colon is the value, so it can contain colons. For example, with `-v
-DSUB='$$(DEPS):$(DEPS)'`, the target
-
-```Makefile
-DEPS := x y
-## Prerequisites: $(DEPS)
-t: $(DEPS)
-```
-
-is documented as
-
-```
-t   Prerequisites: x y
-```
-
-Several substitutions are separated by `;` and applied in the order given, and a name can appear
-only once. Blanks around `NAME` are ignored. Values cannot contain newlines. A `;` in a value (of
-`SUB` too) is written `\\;` in the `-v` option, as for the comma. For a value that comes from Make,
-e.g., `SETUP := cd build; cmake ..`, use `-v DSUB='$$(SETUP):$(subst ;,\\;,$(SETUP))'`. A colon in
-`NAME` is written `\\:`, as for `SUB`.
-
-A substitution can start with parameters, `<p1:v1,...>NAME:VALUE`, that say where the text is
-replaced:
-
-| Parameter | Meaning                                                           | Default |
-|-----------|-------------------------------------------------------------------|---------|
-| `A`       | `1`: also replace in the displayed names of targets and variables | `0`     |
-| `D`       | `0`: do not replace in the docs and section titles                | `1`     |
-
-As with `SUB`, a parameter can be given only once.
-
-For example, with `-v DSUB='<A:1>$$(OUT_DIR):$(OUT_DIR)'`,
+Its format is `[SCOPE]NAME:VALUE`, and several substitutions are separated by `;`. For example, with
+`-v SUBST='$$(OUT_DIR):$(OUT_DIR)'`,
 
 ```Makefile
 OUT_DIR := out
@@ -398,11 +282,23 @@ is documented as
 out/report   Write the report (after out/data)
 ```
 
-and with `<A:1,D:0>` only the name is changed. As with `SUB`, a `NAME` that starts with `<...>`
-needs parameters before it, empty ones if needed, e.g., `-v DSUB='<><b>:B'` replaces `<b>`.
+- `NAME` is a reference as written: `$(...)`, `${...}` or `$c`, e.g., `$(OUT_DIR)` or
+  `$(SRCS:.c=.o)`. It ends at its closing bracket, so it can contain colons, and blanks around it
+  are ignored. Every occurrence is replaced, also inside a longer name such as `$(OUT_DIR)/report`.
+- `VALUE` is the rest after the colon. A `;` in it is written `\\;` in the `-v` option (awk turns
+  `\\` into `\` in `-v` values, so the script receives `\;`). For a value that comes from
+  Make, e.g., `SETUP := cd build; cmake ..`, use `-v SUBST='$$(SETUP):$(subst ;,\\;,$(SETUP))'`.
+- `SCOPE` says where the reference is replaced: `t` in the names of targets, `v` in the names of
+  variables and `d` in the docs and section titles, e.g., `-v SUBST='d$$(OUT_DIR):out'`. Without a
+  scope, it is replaced everywhere (`tvd`). A reference can be given once for each letter, e.g.,
+  `-v SUBST='t$$(X):a;v$$(X):b'`.
+- A newline in a value (`\n` in the `-v` option) starts a new line of the doc, aligned with its
+  first line. It is only for the scope `d`.
 
-`DSUB` changes only the docs, the section titles and, optionally, the names of anchors that `SUB`
-has not renamed: it never changes `SUB` labels and values.
+The substitutions are applied longest `NAME` first, so a reference is replaced before the
+references inside it, e.g., `$(addprefix open-,$(NOTES))` before `$(NOTES)`. A substitution whose
+reference is in no name, doc or section of its scope is reported with a warning, e.g., for a typo in
+`NAME`.
 
 ## Export to HTML and LaTeX
 
@@ -465,8 +361,8 @@ block with the keys:
 | `doc`        | a line of the doc (one key per line, at least one)                |
 | `section`    | a line of the section above it (one key per line, only if any)    |
 
-With `OUTPUT_FORMAT=records`, the options of the display (`HIDE_VARS`, `HIDE_DEPRECATED`, `SUB`,
-`DSUB`, `PADDING`, `OFFSET` and the colors) are ignored, and the warnings are printed as usual. With
+With `OUTPUT_FORMAT=records`, the options of the display (`HIDE_VARS`, `HIDE_DEPRECATED`, `SUBST`,
+`PADDING`, `OFFSET` and the colors) are ignored, and the warnings are printed as usual. With
 `INPUT_FORMAT=records`, a key that is not known is ignored, and so is a block whose kind is not
 `target` or `variable`. `grouped`, `rule` or `assignment` on a variable, and `override` on a
 target, are errors. `files` and `doc` are required (`doc` can be empty), and the blanks around a
@@ -497,20 +393,19 @@ display (the targets, then the variables), as a block with the keys:
 | Key          | Value                                                                    |
 |--------------|--------------------------------------------------------------------------|
 | `kind`       | `target` or `variable`                                                   |
-| `name`       | the name as displayed, e.g., `t~2`, a `SUB` label or `CC (fixed)`        |
+| `name`       | the name as displayed, e.g., `t~2` or `CC (fixed)`                       |
 | `tag`        | `default`, `attention` or `deprecated` (for `##`, `##!` and `##%`)       |
 | `section_id` | the number of the section it falls under (`0` before the first section)  |
-| `doc`        | a line of the doc with its `SUB` values (one key per line, at least one) |
+| `doc`        | a line of the doc (one key per line, at least one)                       |
 | `section`    | a line of the section displayed above it (one key per line, only if any) |
 
-`HIDE_VARS`, `HIDE_DEPRECATED`, `SUB`, `DSUB` and the placement of the sections are applied, and
-the lines of a doc keep the blanks that align them, counted from the start of the column of docs.
-For example, `-v SUB='<L:0,I:{,T:},S:\\,>t:a b c'` on `t` documented with `## Run the tests` gives:
+`HIDE_VARS`, `HIDE_DEPRECATED`, `SUBST` and the placement of the sections are applied, and the
+lines of a doc keep the blanks that align them, counted from the start of the column of docs. For
+example, `t` documented with `## Run the tests` and `##   (in parallel)` gives:
 
 ```
-doc:Run the tests {a,
-doc:               b,
-doc:               c}
+doc:Run the tests
+doc:  (in parallel)
 ```
 
 A section has the same `section_id` in the list of targets and in the list of variables, and the
@@ -542,9 +437,7 @@ makefile-doc reads the Makefiles line by line, following the syntax of GNU Make 
 - **References are not expanded.** Names are displayed as written, e.g., `$(OBJS):` as `$(OBJS)` and
   `$(PREFIX)_FLAGS := -O2` as `$(PREFIX)_FLAGS`, and an assignment to `.RECIPEPREFIX` whose value is
   not written on the line is not followed (see [Options](#options)). To display a name differently,
-  use [`SUB`](#sub-rename-an-anchor-and-list-its-values) for one anchor, e.g., `-v
-  SUB='$$(PREFIX)_FLAGS:MY_FLAGS:'`, or [`DSUB`](#dsub-replace-text-in-docs-and-names) with `A:1`
-  for every name at once, e.g., `-v DSUB='<A:1>$$(PREFIX):MY'`.
+  use [`SUBST`](#substitutions), e.g., `-v SUBST='$$(PREFIX):MY'`.
 - **The rules of a double-colon target are counted per target list, as written.** A rule of `a b::`
   or `$(T)::` is not counted for `a`, while GNU Make counts it. So a displayed index can be too low,
   and a target-specific assignment can document the wrong rule. See

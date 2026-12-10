@@ -1,0 +1,16 @@
+#: desc: SUBST replaces references in the docs
+-v COLOR=0 -v SUBST='$(Y):S~y;$(VAR):S~var' test/fixtures/Makefile.subst
+#: stdout
+------------------
+Available targets:
+------------------
+t1   Description with a reference: S~var
+t2   This description refers to S~var as well
+t3   A reference without a substitution, $(complement), is kept (S~y)
+
+------------------
+Variables:
+------------------
+X    S~var and
+     S~y will both be replaced
+------------------

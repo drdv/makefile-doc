@@ -1,0 +1,11 @@
+#: desc: Without d in the scope, SUBST leaves section titles as they are (their trailing blanks are still removed)
+-v COLOR=0 -v SUBST='tv$(OUT_DIR):out' test/fixtures/Makefile.subst-sections
+#: stdout
+------------------
+Available targets:
+------------------
+
+--- Files in $(OUT_DIR) ---
+
+out/a   Write $(OUT_DIR)/a
+------------------

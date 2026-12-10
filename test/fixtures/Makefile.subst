@@ -1,0 +1,11 @@
+## Description with a reference: $(VAR)
+t1:
+
+t2: ## This description refers to $(VAR) as well
+
+## $(VAR) and
+## $(Y) will both be replaced
+X :=
+
+## A reference without a substitution, $(complement), is kept ($(Y))
+t3:

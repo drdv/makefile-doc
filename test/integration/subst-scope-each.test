@@ -1,0 +1,15 @@
+#: desc: A reference can be given once for each scope letter, with a different value
+-v COLOR=0 -v SUBST='t$(OUT_DIR):out;v$(OUT_DIR):OUT;d $(OUT_DIR):o' test/fixtures/Makefile.subst-names
+#: stdout
+------------------
+Available targets:
+------------------
+out/a       Write o/a
+out/b       Write b (after o/a)
+plain       A target without the variable in its name
+
+------------------
+Variables:
+------------------
+OUT_FLAGS   Flags used for the files in o
+------------------

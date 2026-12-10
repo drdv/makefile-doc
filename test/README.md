@@ -31,7 +31,7 @@ each case is a file `test/integration/<name>.test` with the following format:
 ```
 #: desc: what this case checks (the expected behavior)
 #: issue: 123
--v COLOR=0 -v SUB='...' test/fixtures/Makefile.sub
+-v COLOR=0 -v SUBST='...' test/fixtures/Makefile.subst
 #: stderr
 <expected stderr>
 #: stdout
@@ -381,7 +381,7 @@ flowchart TD
 
     interface --> content
     interface -- "RECORDS" --> records_out["Records"]
-    settings -- "HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB" --> content
+    settings -- "HIDE_VARS, HIDE_DEPRECATED, SUBST" --> content
     settings -- "PADDING, OFFSET" --> layout
     settings -- "colors, OUTPUT_FORMAT" --> formats
     formats -- "ANSI" --> ansi["Terminal text"]

@@ -1,0 +1,29 @@
+#: desc: DISPLAY output with SUBST: the names are given after the substitutions
+-v OUTPUT_FORMAT=display -v SUBST='$(OUT_DIR):out' test/fixtures/Makefile.subst-names
+#: stdout
+format:makefile-doc-display 1
+files:test/fixtures/Makefile.subst-names
+
+kind:target
+name:out/a
+tag:default
+section_id:0
+doc:Write out/a
+
+kind:target
+name:out/b
+tag:default
+section_id:0
+doc:Write b (after out/a)
+
+kind:target
+name:plain
+tag:default
+section_id:0
+doc:A target without the variable in its name
+
+kind:variable
+name:out_FLAGS
+tag:default
+section_id:0
+doc:Flags used for the files in out
