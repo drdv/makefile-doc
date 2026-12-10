@@ -466,9 +466,9 @@ block with the keys:
 With `OUTPUT_FORMAT=records`, the options of the display (`HIDE_VARS`, `HIDE_DEPRECATED`, `SUB`,
 `DSUB`, `PADDING`, `OFFSET` and the colors) are ignored, and the warnings are printed as usual. With
 `INPUT_FORMAT=records`, a key that is not known is ignored, and so is a block whose kind is not
-`target` or `variable`. `grouped` or `rule` on a variable, and `override` on a target, are errors.
-`files` and `doc` are required (`doc` can be empty), and the blanks around a `name` are ignored. An
-invalid block is an error: nothing is printed, and the exit status is 1.
+`target` or `variable`. `grouped`, `rule` or `assignment` on a variable, and `override` on a
+target, are errors. `files` and `doc` are required (`doc` can be empty), and the blanks around a
+`name` are ignored. An invalid block is an error: nothing is printed, and the exit status is 1.
 
 The records have LF line endings: CRLF line endings are an error, unless awk turns them into LF when
 it reads, as gawk does on Windows. Remove the CRs first, e.g., with `tr -d '\r'`:
@@ -569,8 +569,7 @@ to the right.
 
 ## Development
 
-The tests are run by pytest through [uv](https://docs.astral.sh/uv), which is the only thing to
-install: `uv run` sets up Python and the test dependencies on first use. `make help` lists the
+The tests are run using pytest through [uv](https://docs.astral.sh/uv). `make help` lists the
 targets, e.g., `make check` lints the code and runs all the tests with the system's awk.
 
 See [test/README.md](test/README.md) for how the tests work, how to write new ones, and how known
