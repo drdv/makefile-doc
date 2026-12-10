@@ -212,6 +212,7 @@ Table~\ref{tab:obs} lists them.
   $\Obs{line\_kind}$ & the kind of the line as if no rule were open: the first question of
                        table~\ref{tab:questions} answered yes, \kind{other} if none \\
   $\Obs{first\_char}$ & the first character of $L_i$ (empty for an empty line) \\
+  $\Obs{blank}$ & 1 if $L_i$ is blank: empty, or only blanks \\
   $\Obs{anchor\_kind}$ & the kind of the anchor of $L_i$: \code{variable} for an assignment
                          whose operator comes before any separating colon, or a
                          \code{define}; \code{target} for a rule or a target-specific
@@ -414,7 +415,8 @@ only for the kinds of lines that are not \kind{recipe}.
     1 & \text{if } k_i = \kind{doc}\\
     0 & \text{if } k_i \in \{\kind{recipe}, \kind{banner}, \kind{rule}, \kind{assignment},
                               \kind{other}\}\\
-    \bar d_{i-1} & \text{if } k_i \in \{\kind{neutral}, \kind{section},
+    0 & \text{if } \Obs{blank} = 1 \text{ and the option \code{BLANK\_ENDS\_DOC} is 1}\\
+    \bar d_{i-1} & \text{otherwise: } k_i \in \{\kind{neutral}, \kind{section},
                    \kind{special rule}\}
   \end{cases}
   \eqlabel{eq:d}\\[6pt]

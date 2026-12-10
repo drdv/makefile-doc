@@ -1,0 +1,8 @@
+#: desc: With BLANK_ENDS_DOC=1, lines with only spaces and tabs are blank lines too
+-v COLOR=0 -v BLANK_ENDS_DOC=1 test/fixtures/Makefile.docs-blank-lines
+#: stdout
+------------------
+Available targets:
+------------------
+t5   between their lines
+------------------

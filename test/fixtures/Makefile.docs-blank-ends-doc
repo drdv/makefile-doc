@@ -1,0 +1,18 @@
+##@ Build
+
+## A heading written as a doc
+
+## Build the app
+build:
+
+## Run each recipe in one shell
+.ONESHELL:
+
+## Run the tests
+##
+## (an empty doc line is not a blank line)
+test:
+
+## Dropped by the blank line below
+
+install: ## Inline docs are kept

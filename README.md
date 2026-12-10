@@ -137,7 +137,8 @@ line after an anchor (`build: ##@ Build`), which is not a section either: it is 
 list is in the kinds of lines of [misc/docs/parser-model.tex](misc/docs/parser-model.tex).
 
 All the doc lines above an anchor form its doc, even across blank lines and comments, so write a
-heading as a plain comment (`#`) or a banner (`###`), not as a doc.
+heading as a plain comment (`#`) or a banner (`###`), not as a doc. With `-v BLANK_ENDS_DOC=1`, a
+blank line drops the doc lines above it (but not a section).
 
 The remaining details:
 
@@ -209,6 +210,7 @@ help: ## Show this help
 | `OUTPUT_FORMAT`   | (`ANSI`), `HTML`, `LATEX`, `DISPLAY`, `RECORDS` | format of the output                     |
 | `PALETTE`         | see [export](#export-to-html-and-latex)         | colors of the HTML and LaTeX output      |
 | `SUB`, `DSUB`     | see [Substitutions](#substitutions)             | substitutions in names and docs          |
+| `BLANK_ENDS_DOC`  | (`0`), `1`                                      | a blank line drops the doc above it      |
 | `RECIPEPREFIX`    | one character (tab)                             | the recipe prefix at the start           |
 
 Warnings, e.g., about redefined docs, are printed on stderr in the GNU format
