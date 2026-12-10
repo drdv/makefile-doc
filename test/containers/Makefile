@@ -25,10 +25,11 @@ make-trace: | $(BIN_DIR)
 		--build-arg SHA256=$(SHA256) \
 		--output type=local,dest=$(BUILD_DIR) .
 	mv $(BUILD_DIR)/make-trace $(BIN_DIR)/make-trace
+	cp make-$(VERSION)-trace.patch $(BIN_DIR)/.make-trace.patch
 	rm -rf $(BUILD_DIR)
 
 $(BIN_DIR):
 	mkdir -p $@
 
 clean-make-trace:  ## Delete make-trace binary
-	@rm -f $(BIN_DIR)/make-trace
+	@rm -f $(BIN_DIR)/make-trace $(BIN_DIR)/.make-trace.patch

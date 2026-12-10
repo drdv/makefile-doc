@@ -18,6 +18,9 @@ from pathlib import Path
 from tools.platforms import ROOT
 
 MAKE_TRACE = ROOT / "test/bin/make-trace"
+# the patch of make-trace, and the copy of it that make-trace was built with
+TRACE_PATCH = ROOT / "test/containers/make-4.4.1-trace.patch"
+BUILT_PATCH = ROOT / "test/bin/.make-trace.patch"
 
 # the keys that both views have
 KEYS = ("line_kind", "anchor_kind", "anchor_name", "comment")
@@ -87,6 +90,8 @@ def parser_file_views(makefile: str, text: str = "") -> list[dict[str, str]]:
 
 def make_file_run(makefile: str, text: str = "") -> subprocess.CompletedProcess[str]:
     """Run make-trace on makefile (- for text, read on stdin): its stdout is the trace."""
+    if not BUILT_PATCH.exists() or BUILT_PATCH.read_bytes() != TRACE_PATCH.read_bytes():
+        raise RuntimeError("make-trace is stale: run make -C test/containers make-trace")
     # The trace goes to descriptor 3, and what the Makefile prints on stdout (e.g., with $(info))
     # to /dev/null. -s and SHELL=false keep make from echoing and running any command: a recipe
     # line that starts with + runs even with -q, and != runs its value (a command-line variable
