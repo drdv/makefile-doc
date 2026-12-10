@@ -45,7 +45,7 @@ ignore = [
   'substr: (length \S+ is not >= 1|start index \S+ is past end of string|source string is zero length)',
   'no explicit close of file',
   # options passed with -v
-  "makefile-doc.awk: reference to uninitialized variable `((IN|OUT)PUT_FORMAT|PALETTE|D?SUB|WARN|HIDE_VARS|PADDING|HIDE_DEPRECATED|OFFSET|RECIPEPREFIX|BLANK_ENDS_DOC|COLOR(_\\w+)?|LIBRARY)'",
+  "makefile-doc.awk: reference to uninitialized variable `((IN|OUT)PUT_FORMAT|PALETTE|SUBST|WARN|HIDE_VARS|PADDING|HIDE_DEPRECATED|OFFSET|RECIPEPREFIX|BLANK_ENDS_DOC|COLOR(_\\w+)?|LIBRARY)'",
   # harness helpers that not every unit test file uses
   "function `(check_bug|check_true|stderr_text|array_length)' defined but never called directly",
   "(close: `STDERR' is not an open file|data file `STDERR' is empty)",

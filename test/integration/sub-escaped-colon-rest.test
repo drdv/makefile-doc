@@ -1,8 +1,0 @@
-#: desc: A \\: after the first unescaped colon is kept as written (here in the value of DSUB)
--v COLOR=0 -v 'DSUB=$(SRCS\\:.c=.o):a\\:b' test/fixtures/Makefile.sub-escaped-colon
-#: stdout
-------------------
-Available targets:
-------------------
-$(SRCS:.c=.o)   Compile a\:b
-------------------

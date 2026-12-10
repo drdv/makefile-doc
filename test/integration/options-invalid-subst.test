@@ -1,0 +1,11 @@
+#: desc: Invalid items of SUBST (also repeated ones) are reported
+-v COLOR=0 -v SUBST='no-reference;x$(A):v;$(A:v;$$(A):v;$(B)v;$(C):a;d$(C):b;t$(D):a\nb' test/fixtures/Makefile.options
+#: stderr
+makefile-doc: error: SUBST: 'no-reference' should be [SCOPE]NAME:VALUE
+makefile-doc: error: SUBST: 'x$(A):v' has an invalid scope (use the letters t, v and d)
+makefile-doc: error: SUBST: '$(A:v' should have a reference as NAME, e.g., $(X)
+makefile-doc: error: SUBST: '$$(A):v' should have a reference as NAME, e.g., $(X)
+makefile-doc: error: SUBST: '$(B)v' should be [SCOPE]NAME:VALUE
+makefile-doc: error: SUBST: $(C) is given more than once for the scope d
+makefile-doc: error: SUBST: the value of $(D) has a newline, which is only for the scope d
+#: exit: 1

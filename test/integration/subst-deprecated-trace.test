@@ -1,0 +1,12 @@
+#: desc: The parser state after each line of Makefile.subst-deprecated
+#: trace: state
+test/fixtures/Makefile.subst-deprecated
+#: stdout
+== test/fixtures/Makefile.subst-deprecated
+   1 0 0  1  0 \t | ## Visible target
+   2 0 1  0  0 \t | t1:
+   2 ============ => target:[t1]
+   3 0 1  0  0 \t |
+   4 0 1  1  0 \t | ##% Deprecated target (use $(NEW))
+   5 0 1  0  0 \t | t2:
+   5 ============ => target:[t2]

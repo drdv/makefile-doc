@@ -1,0 +1,17 @@
+#: desc: SUBST renames a target defined by an expression (here with an empty value)
+-v COLOR=0 -v SUBST='t$(I):' test/fixtures/Makefile.subst-expression
+#: stdout
+------------------
+Available targets:
+------------------
+help     Show this help
+target   A target that demonstrates the two-phase approach. It would be nice
+         to optionally disable the newline in the $(info) function's output.
+         Execute `make target` to see the full output:
+
+------------------
+Variables:
+------------------
+I        This is an instrumented variable (used for introspection)
+X        Set value of X to be used during the first pass.
+------------------

@@ -1,0 +1,30 @@
+#: desc: DISPLAY output with SUBST: the docs are given after the substitutions
+-v OUTPUT_FORMAT=display -v SUBST='$(Y):S~y;$(VAR):S~var' test/fixtures/Makefile.subst
+#: stdout
+format:makefile-doc-display 1
+files:test/fixtures/Makefile.subst
+
+kind:target
+name:t1
+tag:default
+section_id:0
+doc:Description with a reference: S~var
+
+kind:target
+name:t2
+tag:default
+section_id:0
+doc:This description refers to S~var as well
+
+kind:target
+name:t3
+tag:default
+section_id:0
+doc:A reference without a substitution, $(complement), is kept (S~y)
+
+kind:variable
+name:X
+tag:default
+section_id:0
+doc:S~var and
+doc:S~y will both be replaced

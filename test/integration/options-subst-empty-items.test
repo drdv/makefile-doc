@@ -1,0 +1,8 @@
+#: desc: Empty items of SUBST (e.g., after a trailing ;) are skipped
+-v COLOR=0 -v SUBST=';$(SETUP):x;;' test/fixtures/Makefile.subst-semicolon
+#: stdout
+------------------
+Available targets:
+------------------
+configure   Configure (runs: x)
+------------------

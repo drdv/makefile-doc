@@ -1,0 +1,15 @@
+#: desc: Without a scope, SUBST replaces the reference in the names of targets and variables, and in the docs
+-v COLOR=0 -v SUBST='$(OUT_DIR):out' test/fixtures/Makefile.subst-names
+#: stdout
+------------------
+Available targets:
+------------------
+out/a       Write out/a
+out/b       Write b (after out/a)
+plain       A target without the variable in its name
+
+------------------
+Variables:
+------------------
+out_FLAGS   Flags used for the files in out
+------------------

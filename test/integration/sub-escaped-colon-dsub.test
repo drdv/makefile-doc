@@ -1,8 +1,0 @@
-#: desc: A colon in the NAME of DSUB is written \\: (replaced in the doc and, with A:1, in the name)
--v COLOR=0 -v 'DSUB=<A:1>$(SRCS\\:.c=.o):a.o b.o' test/fixtures/Makefile.sub-escaped-colon
-#: stdout
-------------------
-Available targets:
-------------------
-a.o b.o   Compile a.o b.o
-------------------

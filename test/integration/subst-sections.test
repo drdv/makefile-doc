@@ -1,0 +1,11 @@
+#: desc: SUBST replaces the reference in section titles too; their trailing blanks are removed
+-v COLOR=0 -v SUBST='$(OUT_DIR):out' test/fixtures/Makefile.subst-sections
+#: stdout
+------------------
+Available targets:
+------------------
+
+--- Files in out ---
+
+out/a   Write out/a
+------------------

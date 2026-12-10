@@ -27,7 +27,7 @@ fixture: Makefile.state-recipe-conditional
 lines:   43-45
 reason:  CFLAGS (line 42) is in a false branch: GNU Make skips it, so the rule before stays open
 
-fixture: Makefile.sub
+fixture: Makefile.subst-percent
 lines:   2
 reason:  $(TARGET) expands to nothing: GNU Make reads a rule without targets
 

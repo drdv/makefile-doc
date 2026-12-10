@@ -1,0 +1,8 @@
+#: desc: A colon inside the reference of NAME needs no escape (replaced in the name and the doc)
+-v COLOR=0 -v 'SUBST=$(SRCS:.c=.o):a.o b.o' test/fixtures/Makefile.subst-colon
+#: stdout
+------------------
+Available targets:
+------------------
+a.o b.o   Compile a.o b.o
+------------------

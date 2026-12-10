@@ -1,0 +1,8 @@
+#: desc: A colon in a value is kept (the value is what follows the colon after NAME)
+-v COLOR=0 -v SUBST='$(X):/a:b' test/fixtures/Makefile.subst-value
+#: stdout
+------------------
+Available targets:
+------------------
+t   v=/a:bY
+------------------

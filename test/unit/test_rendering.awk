@@ -10,7 +10,7 @@
 function default_settings() {
   init_globals()
   HIDE_VARS = HIDE_DEPRECATED = PADDING = OFFSET = WARN = OUTPUT_FORMAT = PALETTE = ""
-  SUB = DSUB = RECIPEPREFIX = ""
+  SUBST = RECIPEPREFIX = ""
   COLOR_DEFAULT = COLOR_ATTENTION = COLOR_DEPRECATED = COLOR_SECTION = COLOR_BACKTICKS = ""
   COLOR = 0
   opt_process()
@@ -88,12 +88,9 @@ function test_render_prepare() {
         "test build| S1| S2")
 
   default_settings()
-  SUB_LABELS["t"] = "T"
-  SUB_VALUES["t"] = "a b"
-  add_anchor("target", "t", "##", " doc", "")
+  opt_process_subst("$(T):T")
+  add_anchor("target", "$(T)", "##", " doc", "")
   render_prepare()
-  check("render_prepare: the displayed name and the SUB row",
-        DISPLAY[1, "name"] " " DISPLAY[1, "sub_row"], "T t")
   check("render_prepare: the label is the displayed name", DISPLAY[1, "label"], "T")
 
   default_settings()
@@ -103,14 +100,29 @@ function test_render_prepare() {
         DISPLAY[1, "name"] "|" DISPLAY[1, "label"], "V|V (fixed)")
 }
 
-function test_render_display_name() {
+function test_render_apply_subst() {
   default_settings()
-  opt_process_dsub("<A:1>$(D):out;<A:1>out/:o/;/a:/X")
-  check("render_display_name: replaced in the order given", render_display_name("$(D)/a"), "o/a")
-  check("render_display_name: every occurrence", render_display_name("$(D)/a $(D)/b"), "o/a o/b")
-  check("render_display_name: a name without the text", render_display_name("plain"), "plain")
-  SUB_LABELS["$(D)/a"] = "label"
-  check("render_display_name: a SUB label wins", render_display_name("$(D)/a"), "label")
+  opt_process_subst("t$(D):out;d$(D):doc;$(A):$(B);$(B):b")
+  check("render_apply_subst: every occurrence", render_apply_subst("$(D)/a $(D)/b", "t"),
+        "out/a out/b")
+  check("render_apply_subst: the value of the scope", render_apply_subst("$(D)/a", "d"), "doc/a")
+  check("render_apply_subst: not in the scope", render_apply_subst("$(D)/a", "v"), "$(D)/a")
+  check("render_apply_subst: an equal length keeps the order given",
+        render_apply_subst("$(A)", "v"), "b")
+}
+
+function test_render_warn_unmatched_subst() {
+  default_settings()
+  HIDE_VARS = 1
+  add_anchor("target", "$(T)", "##", " doc", "")
+  add_anchor("variable", "V", "##", " uses $(D)", " section $(S)")
+  opt_process_subst("t$(T):t;v$(T):x;d$(D):d;t$(D):x;d$(S):s;$(N):n")
+  render_warn_unmatched_subst()
+  check("render_warn_unmatched_subst: a reference outside its scope or nowhere (also if hidden)",
+        stderr_text(),
+        "makefile-doc: warning: SUBST: $(T) matches nothing in the scope v\n" \
+        "makefile-doc: warning: SUBST: $(D) matches nothing in the scope t\n" \
+        "makefile-doc: warning: SUBST: $(N) matches nothing in the scope tvd\n")
 }
 
 # ---------------------------------------------------------------------------------------
@@ -137,50 +149,6 @@ function test_render_substitute_backticks() {
   check("render_substitute_backticks: empty region is left as is",
         render_substitute_backticks("empty `` region", ">>>"),
         "empty `` region")
-  check("render_substitute_backticks: no color removes the backticks",
-        render_substitute_backticks("a `b` c", ""), "a b c")
-}
-
-# render_doc_width: the width of the last line of a doc, as it is displayed
-function test_render_doc_width() {
-  default_settings()
-  check("render_doc_width: an empty doc", render_doc_width(""), 0)
-  check("render_doc_width: the last line", render_doc_width("line 1\nend"), 3)
-  check("render_doc_width: backticks are counted without colors", render_doc_width("`a` b"), 5)
-  COLOR_BACKTICKS_CODE = ">>>"
-  check("render_doc_width: backticks are not counted with colors", render_doc_width("`a` b"), 3)
-  check("render_doc_width: a region across lines", render_doc_width("`a\nb` c"), 3)
-}
-
-# render_sub_values: the values of a SUB, with the parameters of its row of SUB_PARAM
-function test_render_sub_values() {
-  default_settings()
-  check("render_sub_values: no values", render_sub_values("", 1), "\n")
-  opt_process_sub("d:a b;<L:0,M:0,I:{,T:},S:\\,>t:a b c;<N:2>u:a b c")
-  check("render_sub_values: the defaults (one value per line, on the next lines)",
-        render_sub_values("d", 1), "\n    a\n    b\n")
-  check("render_sub_values: L:0, M:0, I, T and S", render_sub_values("t", 1, 3), " {a, b, c}\n")
-  check("render_sub_values: L:0 and an empty doc", render_sub_values("t", 1, 0), "{a, b, c}\n")
-  check("render_sub_values: N", render_sub_values("u", 1), "\n    a\n    b\n")
-  default_settings()
-  opt_process_sub("<L:0,I:(>t:a b")
-  check("render_sub_values: L:0, M:1, the next values under the first one",
-        render_sub_values("t", 1, 3), " (a\n         b\n")
-  check("render_sub_values: L:0, M:1 and an empty doc",
-        render_sub_values("t", 1, 0), "(a\n     b\n")
-}
-
-# render_sub_values_at: the same layout, from the column where the doc starts
-function test_render_sub_values_at() {
-  default_settings()
-  opt_process_sub("d:a b;<L:0,I:(>t:a b")
-  check("render_sub_values_at: column 0, on the next lines", render_sub_values_at("d", 0),
-        "\na\nb\n")
-  check("render_sub_values_at: column 0, after the doc, the next values under the first one",
-        render_sub_values_at("t", 0, 3), " (a\n     b\n")
-  check("render_sub_values_at: render_sub_values adds OFFSET to the width of the names",
-        render_sub_values_at("d", 4) "|" render_sub_values("d", 1),
-        "\n    a\n    b\n|\n    a\n    b\n")
 }
 
 # render_display_block and render_display_tag: the blocks of the DISPLAY format
@@ -192,13 +160,11 @@ function test_render_display() {
   default_settings()
   OUTPUT_FORMAT = "DISPLAY"
   fmt_init()
-  opt_process_sub("<L:0,I:(>t:a b")
   add_anchor("target", "t", "##!", "x <y>", " S ")
   render_prepare()
-  check("render_display_block: kind, name, tag, the doc with its SUB values, the section",
+  check("render_display_block: kind, name, tag, the doc, the section",
         render_display_block(1, 1),
-        "kind:target\nname:t\ntag:attention\nsection_id:1\ndoc:x <y> (a\ndoc:       b\n" \
-        "section: S\n")
+        "kind:target\nname:t\ntag:attention\nsection_id:1\ndoc:x <y>\nsection: S\n")
 
   default_settings()
   add_anchor("variable", "V", "##", "", "")
@@ -218,13 +184,12 @@ function test_render_doc() {
         render_doc("see `foo\nbar` here", 1), "   see <b>foo</b>\n    <b>bar</b> here")
 }
 
-# one DISPLAY record (no section, no SUB values)
+# one DISPLAY record (no section)
 function display_record(label, tag, doc) {
   DISPLAY_COUNT = 1
   DISPLAY[1, "label"] = label
   DISPLAY[1, "tag"] = tag
   DISPLAY[1, "doc"] = doc
-  DISPLAY[1, "sub_row"] = ""
 }
 
 # render_anchor: one DISPLAY record in, its text out (no colors)
@@ -243,11 +208,6 @@ function test_render_anchor() {
   DISPLAY[1, "section"] = ""
   check("render_anchor: an empty section is a blank line", render_anchor(1, 3),
         "\nt..   doc\n")
-  opt_process_sub("t:a b")
-  DISPLAY[1, "sub_row"] = "t"
-  delete DISPLAY[1, "section"]
-  check("render_anchor: the SUB values after the doc", render_anchor(1, 3),
-        "t..   doc\n      a\n      b\n")
 }
 
 function test_render_documentation() {
@@ -278,14 +238,12 @@ function test_render_documentation() {
 BEGIN {
   # interface -> DISPLAY: what is displayed (render_prepare)
   test_render_prepare()
-  test_render_display_name()
+  test_render_apply_subst()
+  test_render_warn_unmatched_subst()
 
   # DISPLAY -> text: the layout (render_documentation)
   test_render_substitute_backticks()
   test_render_doc()
-  test_render_doc_width()
-  test_render_sub_values()
-  test_render_sub_values_at()
   test_render_display()
   test_render_anchor()
   test_render_documentation()

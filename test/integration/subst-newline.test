@@ -1,0 +1,9 @@
+#: desc: A newline in a value of the scope d starts a new line of the doc (\n on the command line)
+-v COLOR=0 -v SUBST='d$(SETUP):cd build\ncmake ..' test/fixtures/Makefile.subst-semicolon
+#: stdout
+------------------
+Available targets:
+------------------
+configure   Configure (runs: cd build
+            cmake ..)
+------------------

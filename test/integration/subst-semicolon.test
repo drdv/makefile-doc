@@ -1,0 +1,10 @@
+#: desc: An escaped ; in a value is part of the value (\\; on the command line)
+-v COLOR=0 -v SUBST='$(SETUP):cd build\\; cmake ..;$(X):x' test/fixtures/Makefile.subst-semicolon
+#: stderr
+makefile-doc: warning: SUBST: $(X) matches nothing in the scope tvd
+#: stdout
+------------------
+Available targets:
+------------------
+configure   Configure (runs: cd build; cmake ..)
+------------------
