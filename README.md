@@ -516,6 +516,13 @@ numbers follow the order of the Makefiles, so a program can show the targets and
 section together. The text has no escapes and keeps its backticks, and `PADDING`, `OFFSET` and the
 colors are ignored. `INPUT_FORMAT=records` does not read this stream.
 
+The stream can be rendered by your own program, e.g., `misc/render/tree.awk` shows the anchors as a
+tree in plain awk:
+
+    awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile | awk -f misc/render/tree.awk
+
+and `misc/render/render.py` does the same using Jinja2 templates (`misc/render/*.j2`).
+
 ## Limitations
 
 makefile-doc reads the Makefiles line by line, following the syntax of GNU Make (see
