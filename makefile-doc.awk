@@ -2180,41 +2180,33 @@ INPUT_FORMAT == "MAKEFILE" {
 # writes the DISPLAY records. render_documentation then lays them out in the output format.
 # render_print_documentation runs both and prints the result.
 
-# Fill DISPLAY from ANCHORS (parser's output) and HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB (the
-# settings).
-function render_prepare(k, key, n, order, last, sections, section_ids) { #locals
-  split("", order)
+# Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUB, DSUB.
+function render_prepare(k, last, sections, section_ids) { #locals
   split("", last)
 
-  n = 0
   for (k = 1; k <= ANCHOR_COUNT; k++) {
-    key = ANCHORS[k, "kind"] SUBSEP ANCHORS[k, "name"]
-    if (!(key in last)) {
-      order[++n] = key
-    }
-    last[key] = k
+    last[ANCHORS[k, "kind"] SUBSEP ANCHORS[k, "name"]] = k
   }
-  # order[1..n]  the key of each distinct anchor, in the order of its first definition
-  # last[key]    the index in ANCHORS of the last definition of the anchor
+  # last[key]  the index in ANCHORS of the last definition of the anchor
 
   render_place_sections(last, sections, section_ids)
-  # Together (order, last, sections) give the following rule: the last definition of an anchor
+  # Together (last, sections) give the following rule: the last definition of an anchor
   # decides whether it is displayed and a displayed anchor appears once:
-  #   - at the position of its first definition, the targets first, then the variables
+  #   - at the position of its last definition, the targets first, then the variables
   #   - with the doc and tag of its last definition
-  #   - with the last section given to any of its definitions
+  #   - with the section given to its last definition, if any
 
-  render_add_anchor_kind("target", order, n, last, sections, section_ids)
-  render_add_anchor_kind("variable", order, n, last, sections, section_ids)
+  render_add_anchor_kind("target", last, sections, section_ids)
+  render_add_anchor_kind("variable", last, sections, section_ids)
 }
 
-# Add to DISPLAY the displayed anchors of kind, in the order of their first definition.
-function render_add_anchor_kind(kind, order, n, last, sections, section_ids,
+# Add to DISPLAY the displayed anchors of kind, in the order of their last definition.
+function render_add_anchor_kind(kind, last, sections, section_ids,
                                 k, key) { #locals
-  for (k = 1; k <= n; k++) {
-    key = order[k]
-    if (ANCHORS[last[key], "kind"] == kind && render_is_displayed(last[key])) {
-      render_add_display_record(last[key], key, sections, section_ids)
+  for (k = 1; k <= ANCHOR_COUNT; k++) {
+    key = ANCHORS[k, "kind"] SUBSEP ANCHORS[k, "name"]
+    if (last[key] == k && ANCHORS[k, "kind"] == kind && render_is_displayed(k)) {
+      render_add_display_record(k, key, sections, section_ids)
     }
   }
 }
@@ -2237,8 +2229,9 @@ function render_is_displayed(k) {
 
 # Give each section to a displayed anchor, by the rule in Docs.
 #
-# Sections with no documented anchor between them are already merged by the parser. A later
-# section of the same anchor replaces an earlier one. last is as in render_prepare.
+# Sections with no documented anchor between them are already merged by the parser. Only the
+# last definition of an anchor takes a section: an earlier one is skipped, like a hidden anchor.
+# last is as in render_prepare.
 #
 # Fill:
 #   sections[key]:    the section displayed above the anchor
@@ -2261,7 +2254,7 @@ function render_place_sections(last,
     }
 
     key = kind SUBSEP ANCHORS[k, "name"]
-    if (waiting[kind] && render_is_displayed(last[key])) {
+    if (waiting[kind] && last[key] == k && render_is_displayed(k)) {
       sections[key] = section
       section_ids[key] = count
       waiting[kind] = 0

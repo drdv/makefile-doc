@@ -1,0 +1,16 @@
+##@ === Build
+
+## Build the app
+build:
+	@echo 1
+
+## Run the tests
+test:
+
+##@ === CI only
+
+## Build with coverage
+build:
+	@echo 2
+
+t: ## Other
