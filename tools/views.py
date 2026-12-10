@@ -18,26 +18,25 @@ from pathlib import Path
 from tools.platforms import ROOT
 
 MAKE_TRACE = ROOT / "test/bin/make-trace"
-# the patch of make-trace, and the copy of it that make-trace was built with
+# The patch of make-trace, and the copy of it that make-trace was built with.
 TRACE_PATCH = ROOT / "test/containers/make-4.4.1-trace.patch"
 BUILT_PATCH = ROOT / "test/bin/.make-trace.patch"
 
-# the keys that both views have
+# The keys that both views have.
 KEYS = ("line_kind", "anchor_kind", "anchor_name", "comment")
 
-# the keys of the state before a line, compared only in the views of a whole file: for a single
-# line, they are always 0 and a tab, and test/parser.spec does not have them
+# The keys of the state before a line, compared only in the views of a whole file: for a single
+# line, they are always 0 and a tab, and test/parser.spec does not have them.
 STATE_KEYS = ("rule_open", "prefix")
 
-# the kinds of the lines that GNU Make does not read as Makefile lines, which the parser reads
-# as ordinary lines (the lines of a define, and of a false branch of a conditional)
+# The kinds of the lines that GNU Make does not read as Makefile lines, which the parser reads
+# as ordinary lines (the lines of a define, and of a false branch of a conditional).
 SKIPPED_KINDS = ("define body", "ignored")
 
-# errors about lines that should follow the line, which itself is valid, so they are not a
-# rejection:
+# Errors that GNU Make reports at a valid line because the lines it needs after it are missing
+# (a single line is checked alone), so they are not a rejection. For example:
 #   a b &: c       grouped targets must provide a recipe
 #   define V       missing 'endef', unterminated 'define'
-# These are the only such errors found so far (with tools/fuzz-spec.py).
 CONTEXT_ERRORS = ("grouped targets must provide a recipe", "unterminated 'define'")
 
 

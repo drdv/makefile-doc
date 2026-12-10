@@ -60,9 +60,12 @@ def normalized(
     """
     parser = {key: parser[key] for key in keys if key in parser}
     make = {key: make[key] for key in keys if key in make}
-    if "anchor_name" in parser and "anchor_name" in make:
-        if same_name(line, parser["anchor_name"], make["anchor_name"]):
-            parser["anchor_name"] = make["anchor_name"]
+    if (
+        "anchor_name" in parser
+        and "anchor_name" in make
+        and same_name(line, parser["anchor_name"], make["anchor_name"])
+    ):
+        parser["anchor_name"] = make["anchor_name"]
     if parser.get("line_kind") == "special rule":
         parser["line_kind"] = "rule"
         make.pop("anchor_kind", None)

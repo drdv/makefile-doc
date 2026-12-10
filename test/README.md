@@ -70,8 +70,9 @@ the cases (one per `.test` file) and the platforms. The reference output can be 
 `--update` to pytest (instead of writing it by hand)[^1].
 
 The cases of `INPUT_FORMAT=RECORDS` read the files `test/fixtures/records.*` instead of Makefiles.
-`test_records_round_trip` checks, for each fixture and platform, that the documentation displayed
-from the `OUTPUT_FORMAT=RECORDS` output of the fixture is the documentation of the fixture.
+`test_records_round_trip` checks, for each fixture and platform, that writing its records
+(`OUTPUT_FORMAT=RECORDS`) and reading them back (`INPUT_FORMAT=RECORDS`) displays the same
+documentation as reading the fixture itself.
 
 ## Unit tests
 
@@ -392,6 +393,6 @@ Parsing reads no option except `RECIPEPREFIX`, the recipe prefix at the start. A
 therefore always parsed the same way, whatever the display options, and gives the same interface
 variables. Rendering then runs in two stages: `render_prepare` decides what is displayed (which
 anchors, under which names, with which docs and sections) and writes the `DISPLAY` records, and the
-layout prints them in the output format. The output goes to stdout in all three formats.
+layout prints them in the output format (the output always goes to stdout).
 
 [^1]: `--update` takes one platform only and never rewrites a known-bug case.

@@ -32,7 +32,7 @@ verbosity_subtests = 0
 [tool.ruff]
 line-length = 100
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B"] # later: "PT", "SIM", "RUF"
+select = ["E", "F", "W", "I", "UP", "B", "PT", "SIM", "RUF"]
 
 [[tool.mypy.overrides]]
 module = ["tap.*"]
