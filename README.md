@@ -522,6 +522,7 @@ tree in plain awk:
     awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile | awk -f misc/render/tree.awk
 
 and `misc/render/render.py` does the same using Jinja2 templates (`misc/render/*.j2`).
+`misc/render/json.jq` converts the stream to JSON.
 
 ## Limitations
 
