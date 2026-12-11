@@ -1,0 +1,17 @@
+#: desc: With DOC_COLUMN, the docs start at that column, and a name too long for it has its doc on the next line
+-v COLOR=0 -v DOC_COLUMN=9 -v PADDING=. test/fixtures/Makefile.doc-column
+#: stdout
+------------------
+Available targets:
+------------------
+build.   Build everything
+list-installed-packages
+         List the files of an installed package,
+         one per line
+test..   Run the tests
+
+------------------
+Variables:
+------------------
+CC....   The C compiler
+------------------

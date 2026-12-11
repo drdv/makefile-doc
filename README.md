@@ -204,6 +204,7 @@ help: ## Show this help
 | `HIDE_DEPRECATED` | (`0`), `1`                                      | hide deprecated anchors                  |
 | `PADDING`         | one character (space)                           | fills the gap between anchors and docs   |
 | `OFFSET`          | `0`, `1`, `2`, (`3`), ...                       | spaces between the longest name and docs |
+| `DOC_COLUMN`      | (after the longest name), `0`, `1`, `2`, ...    | column where the docs start              |
 | `WARN`            | `0`, (`1`)                                      | print warnings on stderr                 |
 | `COLOR`           | `0`, (`1`)                                      | `0` turns off all colors                 |
 | `INPUT_FORMAT`    | (`MAKEFILE`), `RECORDS`                         | format of the input                      |
@@ -212,6 +213,9 @@ help: ## Show this help
 | `SUBST`           | see [Substitutions](#substitutions)             | values of references in names and docs   |
 | `BLANK_ENDS_DOC`  | (`0`), `1`                                      | a blank line drops the doc above it      |
 | `RECIPEPREFIX`    | one character (tab)                             | the recipe prefix at the start           |
+
+With `DOC_COLUMN`, the docs start after `DOC_COLUMN` characters (but not before `OFFSET`), and a
+name too long for its doc to start there, after `OFFSET` spaces, has its doc on the next line.
 
 Warnings, e.g., about redefined docs, are printed on stderr in the GNU format
 `makefile-doc:FILE:LINE: warning: MESSAGE` (`WARN=0` turns them off).
@@ -362,9 +366,9 @@ block with the keys:
 | `section`    | a line of the section above it (one key per line, only if any)    |
 
 With `OUTPUT_FORMAT=records`, the options of the display (`HIDE_VARS`, `HIDE_DEPRECATED`, `SUBST`,
-`PADDING`, `OFFSET` and the colors) are ignored, and the warnings are printed as usual. With
-`INPUT_FORMAT=records`, a key that is not known is ignored, and so is a block whose kind is not
-`target` or `variable`. `grouped`, `rule` or `assignment` on a variable, and `override` on a
+`PADDING`, `OFFSET`, `DOC_COLUMN` and the colors) are ignored, and the warnings are printed as
+usual. With `INPUT_FORMAT=records`, a key that is not known is ignored, and so is a block whose kind
+is not `target` or `variable`. `grouped`, `rule` or `assignment` on a variable, and `override` on a
 target, are errors. `files` and `doc` are required (`doc` can be empty), and the blanks around a
 `name` are ignored. An invalid block is an error: nothing is printed, and the exit status is 1.
 
@@ -410,8 +414,8 @@ doc:  (in parallel)
 
 A section has the same `section_id` in the list of targets and in the list of variables, and the
 numbers follow the order of the Makefiles, so a program can show the targets and the variables of a
-section together. The text has no escapes and keeps its backticks, and `PADDING`, `OFFSET` and the
-colors are ignored. `INPUT_FORMAT=records` does not read this stream.
+section together. The text has no escapes and keeps its backticks, and `PADDING`, `OFFSET`,
+`DOC_COLUMN` and the colors are ignored. `INPUT_FORMAT=records` does not read this stream.
 
 The stream can be rendered by your own program, e.g., `misc/render/tree.awk` shows the anchors as a
 tree in plain awk:

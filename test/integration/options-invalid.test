@@ -1,5 +1,5 @@
 #: desc: All the invalid options are reported, then the script exits without other output
--v OUTPUT_FORMAT=htlm -v COLOR=2 -v COLOR_DEFAULT='1;34' -v COLOR_SECTION=FG -v HIDE_VARS=no -v PADDING=ab -v HIDE_DEPRECATED=2 -v OFFSET=-1 -v WARN=x -v BLANK_ENDS_DOC=2 test/fixtures/Makefile.options
+-v OUTPUT_FORMAT=htlm -v COLOR=2 -v COLOR_DEFAULT='1;34' -v COLOR_SECTION=FG -v HIDE_VARS=no -v PADDING=ab -v HIDE_DEPRECATED=2 -v OFFSET=-1 -v DOC_COLUMN=x -v WARN=x -v BLANK_ENDS_DOC=2 test/fixtures/Makefile.options
 #: stderr
 makefile-doc: error: OUTPUT_FORMAT should be ANSI, HTML, LATEX, DISPLAY or RECORDS
 makefile-doc: error: COLOR should be 0 or 1
@@ -9,6 +9,7 @@ makefile-doc: error: HIDE_VARS should be 0 or 1
 makefile-doc: error: PADDING should have length 1
 makefile-doc: error: HIDE_DEPRECATED should be 0 or 1
 makefile-doc: error: OFFSET should be a non-negative integer
+makefile-doc: error: DOC_COLUMN should be empty or a non-negative integer
 makefile-doc: error: WARN should be 0 or 1
 makefile-doc: error: BLANK_ENDS_DOC should be 0 or 1
 #: exit: 1
