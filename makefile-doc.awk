@@ -681,8 +681,10 @@ function opt_print_help() {
 }
 
 # Print one line of the help: an option, its description and its value.
+#
+# The column of descriptions fits the longest one (OUTPUT_FORMAT).
 function opt_print_option(name, description, value) {
-  printf("  %-16s  %-35s  \"%s\"\n", name, description, value)
+  printf("  %-16s  %-37s  \"%s\"\n", name, description, value)
 }
 
 # Check COLOR, PALETTE and the COLOR_* options.
