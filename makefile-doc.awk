@@ -2676,7 +2676,7 @@ INPUT_FORMAT == "RECORDS" {
 #### Flow
 # BEGIN: the initialization and the options; END: the rendering or the records (or the help).
 
-# Initialize the global variables and, unless LIBRARY is 1 (see README.md), process the options.
+# Initialize the global variables and, unless LIBRARY is 1, process the options.
 BEGIN {
   init_globals()
   if (!LIBRARY) {
@@ -2713,7 +2713,7 @@ END {
       parser_finish(PARSER_CONTEXT)
       parser_list_files()
     }
-    if (ANCHOR_COUNT == 0) { # FILES_PROCESSED is "" only for records without a header
+    if (ANCHOR_COUNT == 0) { # FILES_PROCESSED is "" only for empty records (e.g., /dev/null)
       print_warning("", "no documented targets/variables in " \
                         (FILES_PROCESSED != "" ? FILES_PROCESSED : "the records"))
     }

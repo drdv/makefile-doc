@@ -31,12 +31,14 @@ AWK := awk
 
 ## {ansi, html, latex, records, display}
 OUTPUT_FORMAT :=
+
+## Colors of the HTML and LaTeX output, e.g., FG:F7F7F7,BG:000000
 PALETTE :=
 
 .PHONY: help
 ## Show this help
 help: VFLAGS := \
-	-v PALETTE=$(PALETTE) \
+	-v PALETTE='$(PALETTE)' \
 	-v OUTPUT_FORMAT=$(OUTPUT_FORMAT)
 help:
 	@$(AWK) $(VFLAGS) -f $(MAKEFILE_DOC) $(MAKEFILE_LIST)
