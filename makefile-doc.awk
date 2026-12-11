@@ -177,7 +177,8 @@ function join(array, n, delimiter,
 # Return text with every occurrence of string replaced with replacement, without using a regex.
 #
 # With gsub, string would be a regex, and & and \ are special in its replacement. Here string
-# comes from the user (SUBST), and replacement contains & and \ (the HTML and LaTeX escapes).
+# contains characters special in a regex (\, and the [ of the ANSI codes), and replacement
+# contains & and \ (the HTML and LaTeX escapes).
 function string_replace(string, replacement, text,
                         k, len, result) { #locals
   if (string == "") { # not `if (!string)`: a string that looks like 0 is false
@@ -2175,36 +2176,73 @@ function render_add_display_record(k, key, sections, section_ids,
   }
 }
 
-# Return text after the SUBST substitutions whose scope has the letter scope, longest NAME first.
+# Return text after the SUBST substitutions whose scope has the letter scope.
+#
+# See render_scan_subst.
 function render_apply_subst(text, scope,
-                            k) { #locals
-  for (k = 1; k <= SUBST_COUNT; k++) {
-    if (index(SUBST_SCOPES[k], scope)) {
-      text = string_replace(SUBST_NAMES[k], SUBST_VALUES[k], text)
-    }
-  }
-  return text
+                            matched) { #locals
+  split("", matched)
+  return render_scan_subst(text, scope, matched)
 }
 
-# Warn about each SUBST substitution whose reference is in no name, doc or section of its scope.
+# Return text after the SUBST substitutions whose scope has the letter scope, in one pass.
 #
-# Every record of ANCHORS is searched, displayed or not, so that the warning does not depend
-# on HIDE_VARS and HIDE_DEPRECATED.
-function render_warn_unmatched_subst(k, j, scope, text, found) { #locals
-  for (k = 1; k <= SUBST_COUNT; k++) {
-    scope = SUBST_SCOPES[k]
-    found = 0
-    for (j = 1; j <= ANCHOR_COUNT && !found; j++) {
-      # the texts of the scope, separated by newlines, which a reference cannot contain
-      text = index(scope, ANCHORS[j, "kind"] == "target" ? "t" : "v") ? \
-             anchor_display_name(ANCHORS[j, "name"]) : ""
-      if (index(scope, "d")) {
-        text = text "\n" ANCHORS[j, "doc"] "\n" array_get(ANCHORS, j SUBSEP "section")
-      }
-      found = index(text, SUBST_NAMES[k]) > 0
+# The text is read from left to right. At each $:
+#   - $$ is an escaped $: both are kept, and the scan goes on after them
+#   - the first NAME of the scope that starts there (the longest: SUBST_NAMES is sorted) is
+#     replaced with its VALUE, and the scan goes on after it: a VALUE is not scanned again
+#   - with no such NAME, the $ is kept and the scan goes on after it, so that the references
+#     inside a longer one are found, e.g., $(B) in $(A_$(B))
+#
+# Update:
+#   matched[k] = 1   for each substitution k that is applied
+function render_scan_subst(text, scope,
+                           matched, #update
+                           result, rest, p, k) { #locals
+  result = ""
+  while ((p = index(text, "$")) > 0) {
+    result = result substr(text, 1, p - 1)
+    rest = substr(text, p)
+    if (substr(rest, 2, 1) == "$") {
+      result = result "$$"
+      text = substr(rest, 3)
+      continue
     }
-    if (!found) {
-      print_warning("", sprintf("SUBST: %s matches nothing in the scope %s", SUBST_NAMES[k], scope))
+    for (k = 1; k <= SUBST_COUNT; k++) {
+      if (index(SUBST_SCOPES[k], scope) && length(SUBST_NAMES[k]) <= length(rest) &&
+          substr(rest, 1, length(SUBST_NAMES[k])) == SUBST_NAMES[k]) {
+        break
+      }
+    }
+    if (k <= SUBST_COUNT) {
+      result = result SUBST_VALUES[k]
+      text = substr(rest, length(SUBST_NAMES[k]) + 1)
+      matched[k] = 1
+    } else {
+      result = result "$"
+      text = substr(rest, 2)
+    }
+  }
+  return result text
+}
+
+# Warn about each SUBST substitution that is applied to no name, doc or section of its scope.
+#
+# Every record of ANCHORS is scanned, displayed or not, so that the warning does not depend
+# on HIDE_VARS and HIDE_DEPRECATED. The scan is the one of render_apply_subst, so the warning
+# agrees with what is replaced.
+function render_warn_unmatched_subst(matched, j, k) { #locals
+  split("", matched)
+  for (j = 1; j <= ANCHOR_COUNT; j++) {
+    render_scan_subst(anchor_display_name(ANCHORS[j, "name"]),
+                      ANCHORS[j, "kind"] == "target" ? "t" : "v", matched)
+    render_scan_subst(ANCHORS[j, "doc"], "d", matched)
+    render_scan_subst(array_get(ANCHORS, j SUBSEP "section"), "d", matched)
+  }
+  for (k = 1; k <= SUBST_COUNT; k++) {
+    if (!(k in matched)) {
+      print_warning("", sprintf("SUBST: %s matches nothing in the scope %s", SUBST_NAMES[k],
+                                SUBST_SCOPES[k]))
     }
   }
 }

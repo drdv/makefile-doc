@@ -108,8 +108,13 @@ function test_render_apply_subst() {
         "out/a out/b")
   check("render_apply_subst: the value of the scope", render_apply_subst("$(D)/a", "d"), "doc/a")
   check("render_apply_subst: not in the scope", render_apply_subst("$(D)/a", "v"), "$(D)/a")
-  check("render_apply_subst: an equal length keeps the order given",
-        render_apply_subst("$(A)", "v"), "b")
+  check("render_apply_subst: a value is not substituted again",
+        render_apply_subst("$(A) $(B)", "v"), "$(B) b")
+  check("render_apply_subst: a reference inside a longer one",
+        render_apply_subst("$(X_$(B))", "v"), "$(X_b)")
+  check("render_apply_subst: $$ is an escaped $",
+        render_apply_subst("$$(D) $$$(D) $$", "t"), "$$(D) $$out $$")
+  check("render_apply_subst: a $ at the end", render_apply_subst("a$", "t"), "a$")
 }
 
 function test_render_warn_unmatched_subst() {
@@ -124,6 +129,16 @@ function test_render_warn_unmatched_subst() {
         "makefile-doc: warning: SUBST: $(T) matches nothing in the scope v\n" \
         "makefile-doc: warning: SUBST: $(D) matches nothing in the scope t\n" \
         "makefile-doc: warning: SUBST: $(N) matches nothing in the scope tvd\n")
+
+  default_settings()
+  add_anchor("target", "t", "##", " uses $(A), $$(E) and $(P_$(Q))", "")
+  opt_process_subst("$(A):$(B);$(B):b;$(E):e;$(P_$(Q)):p;$(Q):q")
+  render_warn_unmatched_subst()
+  check("render_warn_unmatched_subst: only the references that are replaced match",
+        stderr_text(),
+        "makefile-doc: warning: SUBST: $(B) matches nothing in the scope tvd\n" \
+        "makefile-doc: warning: SUBST: $(E) matches nothing in the scope tvd\n" \
+        "makefile-doc: warning: SUBST: $(Q) matches nothing in the scope tvd\n")
 }
 
 # ---------------------------------------------------------------------------------------
