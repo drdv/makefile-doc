@@ -156,9 +156,57 @@ not as a doc. Most other lines discard the doc, e.g., `include` or `$(info ...)`
 
 ### Sections
 
-A section is one or more lines that start with `##@`. It is displayed above the first displayed
-target and above the first displayed variable after it, before the next section, so a section with
-both appears in both lists. Section lines with no documented anchor between them form one section.
+A section is one or more lines that start with `##@`. It titles the targets and the variables
+documented after it, up to the next section. For example,
+
+```Makefile
+##@
+##@ --- Build ---
+##@
+
+## Compiler
+CC := gcc
+
+## Compile the project
+build:
+
+##@
+##@ --- Release ---
+##@
+
+## Publish the release
+publish:
+```
+
+is displayed as
+
+```
+------------------
+Available targets:
+------------------
+
+--- Build ---
+
+build     Compile the project
+
+--- Release ---
+
+publish   Publish the release
+
+------------------
+Variables:
+------------------
+
+--- Build ---
+
+CC        Compiler
+------------------
+```
+
+The targets and the variables are displayed in separate lists, so a section with both, like `Build`,
+appears in each list, above its first target and above its first variable. `Release` has only a
+target, so it appears only in the list of targets. Section lines with no documented anchor between
+them form one section.
 
 <details>
 <summary>Details</summary>
@@ -225,7 +273,7 @@ help: ## Show this help
 | `PALETTE`         | see [Export](#export-to-html-and-latex)         | colors of the HTML and LaTeX output    |
 | `SUBST`           | see [Substitutions](#substitutions)             | values of references in names and docs |
 | `BLANK_ENDS_DOC`  | (`0`), `1`                                      | a blank line drops the doc above it    |
-| `RECIPEPREFIX`    | one character (tab)                             | the recipe prefix at the start         |
+| `RECIPEPREFIX`    | one character (tab)                             | the initial recipe prefix              |
 
 With `DOC_COLUMN`, the docs start after `DOC_COLUMN` characters (but not before `OFFSET`), and a
 name too long for its doc to start there, after `OFFSET` spaces, has its doc on the next line.
