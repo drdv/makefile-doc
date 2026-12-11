@@ -324,8 +324,11 @@ A reference that matches nothing is reported with a warning, e.g., for a typo in
 - A newline in a value (`\n` in the `-v` option) starts a new line of the doc, aligned with its
   first line. It is only for the scope `d`.
 - A reference can be given once for each scope letter, e.g., `t$$(X):a;v$$(X):b`.
-- The substitutions are applied longest `NAME` first, so a reference is replaced before the
-  references inside it, e.g., `$(addprefix open-,$(NOTES))` before `$(NOTES)`.
+- The text is read once, from left to right. At each reference, the longest `NAME` is tried
+  first, so a reference is replaced before the references inside it, e.g.,
+  `$(addprefix open-,$(NOTES))` before `$(NOTES)`.
+- A `VALUE` is not substituted again: with `$(A):$(B);$(B):b`, `$(A)` gives `$(B)`.
+- `$$` is an escaped `$`, as in Make: `$$(X)` is not replaced.
 
 </details>
 

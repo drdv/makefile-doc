@@ -1,0 +1,17 @@
+#: desc: A value is not substituted again, so a reference that only a value contains matches nothing
+-v COLOR=0 -v SUBST='$(OUT_DIR):$(X);$(X):x' test/fixtures/Makefile.subst-names
+#: stderr
+makefile-doc: warning: SUBST: $(X) matches nothing in the scope tvd
+#: stdout
+------------------
+Available targets:
+------------------
+$(X)/a       Write $(X)/a
+$(X)/b       Write b (after $(X)/a)
+plain        A target without the variable in its name
+
+------------------
+Variables:
+------------------
+$(X)_FLAGS   Flags used for the files in $(X)
+------------------
