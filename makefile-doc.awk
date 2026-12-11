@@ -503,7 +503,7 @@ function opt_error(message) {
   OPTION_ERRORS++
 }
 
-# Print a warning on stderr unless WARN is 0, in the GNU format.
+# Print a warning to stderr unless WARN is 0, in the GNU format.
 #
 # The format is "program:location: warning: message", or "program: warning: message" when
 # location is "".
@@ -658,9 +658,9 @@ function opt_print_help() {
   print "Options (current values):"
   opt_print_option("HIDE_VARS", "hide documented variables (0 or 1)", HIDE_VARS)
   opt_print_option("HIDE_DEPRECATED", "hide deprecated anchors (0 or 1)", HIDE_DEPRECATED)
-  opt_print_option("PADDING", "character between anchors and docs", PADDING)
-  opt_print_option("OFFSET", "spaces after the longest name", OFFSET)
-  opt_print_option("WARN", "print warnings on stderr (0 or 1)", WARN)
+  opt_print_option("PADDING", "fills the column of names", PADDING)
+  opt_print_option("OFFSET", "spaces between the names and docs", OFFSET)
+  opt_print_option("WARN", "print warnings to stderr (0 or 1)", WARN)
   opt_print_option("COLOR", "use colors (0 or 1)", COLOR)
   opt_print_option("INPUT_FORMAT", or_list(INPUT_FORMATS), INPUT_FORMAT)
   opt_print_option("OUTPUT_FORMAT", or_list(OUTPUT_FORMATS), OUTPUT_FORMAT)
@@ -2340,8 +2340,7 @@ function render_block(kind, header, separator, len_anchors,
   return block == "" ? "" : separator "\n" header "\n" separator "\n" block
 }
 
-# Print the documentation on stdout, after the warnings on stderr (unmatched SUBST, nothing
-# displayed).
+# Print the warnings to stderr, then the documentation to stdout.
 function render_print_documentation(document) { #locals
   render_prepare()
   render_warn_unmatched_subst()
@@ -2352,27 +2351,29 @@ function render_print_documentation(document) { #locals
   printf("%s", document)
 }
 
-# Print DISPLAY in the DISPLAY format, after the warnings on stderr (unmatched SUBST, nothing
-# displayed).
+# Print the warnings to stderr, then DISPLAY to stdout in the DISPLAY format.
 #
-# Format: the syntax of the RECORDS format (see Records), with the header
-#   format    makefile-doc-display DISPLAY_VERSION
-#   files     FILES_PROCESSED
-# and a block for each displayed anchor, in the order of the display (the targets, then the
-# variables):
-#   kind      target or variable
-#   name      the text of the column of names (DISPLAY label)
-#   tag       default, attention or deprecated (the tag ##, ##! or ##%)
-#   section_id the number of the section that the anchor falls under: the section_id of the
-#             last section above it in the list of its kind, 0 if none (the targets and the
-#             variables of a section have the same number)
-#   doc       one key per line of the column of docs, at least one
-#   section   one key per line of the section above the anchor, only if there is one
+# The DISPLAY format is the content of the display, without its layout, in the syntax of the
+# RECORDS format (see Records): a header with the keys
+#   format      makefile-doc-display DISPLAY_VERSION
+#   files       FILES_PROCESSED
 #
-# The text is ready to display: HIDE_VARS, HIDE_DEPRECATED, SUBST and the placement of the
-# sections are applied. The lines of a doc keep the blanks that align them, counted from the
-# start of the column of docs. The text has no escapes and keeps its backticks, and PADDING,
-# OFFSET, DOC_COLUMN and the colors are ignored.
+# then each displayed anchor, in the order of the display (the targets, then the variables), as
+# a block with the keys:
+#
+#   kind        anchor kind: target or variable
+#   name        anchor name as displayed, e.g., t~2 or CC (fixed)
+#   tag         default, attention or deprecated (for ##, ##! and ##%)
+#   section_id  the number of the section it falls under (0 before the first section)
+#   doc         a line of the doc (one key per line, at least one, can be empty)
+#   section     a line of the section displayed above it (one key per line, only if any)
+#
+# HIDE_VARS, HIDE_DEPRECATED, SUBST and the placement of the sections are applied, while PADDING,
+# OFFSET, DOC_COLUMN and the colors are ignored. The values have no escapes and keep their
+# backticks, and the lines of a doc keep the blanks that align them, counted from the start of the
+# column of docs. A section has the same section_id in the list of targets and in the list of
+# variables, and the numbers follow the order of the Makefiles. The numbers can have gaps: a
+# section with no displayed anchor still takes one.
 function render_print_display(k, current) { #locals
   render_prepare()
   render_warn_unmatched_subst()
@@ -2416,8 +2417,8 @@ function render_display_tag(tag) {
 }
 
 #### Records
-# OUTPUT_FORMAT=RECORDS prints the interface (see init_globals) as text, and INPUT_FORMAT=RECORDS
-# reads that text instead of Makefiles.
+# OUTPUT_FORMAT=RECORDS prints the output of the parser, the interface (see init_globals), as
+# records, and INPUT_FORMAT=RECORDS reads records instead of Makefiles.
 #
 # Format: blocks separated by a blank line, with one KEY:VALUE per line (the value is the rest of
 # the line after the first colon).
@@ -2433,7 +2434,7 @@ function render_display_tag(tag) {
 #   rule       N, only for the Nth rule of a double-colon target
 #   assignment 1, only for a target documented by a target-specific assignment
 #   tag        ##, ##! or ##%
-#   override   1, only for variables that the command line cannot change (0 if the key is missing)
+#   override   1, only for a variable that the command line cannot change
 #   doc        one key per line of the doc, at least one
 #   section    one key per line of the section, only if there is a section
 #
@@ -2447,7 +2448,8 @@ function render_display_tag(tag) {
 #     empty, so the blocks would not be separated.
 #   - A key that is not known is ignored, and so is a block whose kind is not target or variable.
 #   - Grouped, rule or assignment on a variable, and override on a target, are errors.
-#   - Files and doc are required (doc can be empty), and the blanks around a name are ignored.
+#   - format and files are required in the header, and kind, name, tag and doc (which can be
+#     empty) in each block. The blanks around a name are ignored.
 #   - An invalid block is an error: makefile-doc stops without output (exit status 1).
 #   - The warnings about the Makefiles are not repeated: they were printed with the records.
 

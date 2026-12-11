@@ -9,8 +9,8 @@ makefile-doc:test/fixtures/Makefile.vars:33: warning: redefined docs of variable
    2 0 0  0  0 \t | # WARNING
    3 0 0  0  0 \t | # ======================================================================================
    4 0 0  0  0 \t | # Using inline comments for variables is not a good idea because the variable value
-   5 0 0  0  0 \t | # would contain any extra space(s) between the value and the comment. For example,
-   6 0 0  0  0 \t | # consider the following Makefile:
+   5 0 0  0  0 \t | # would contain any extra space(s) between the value and the comment. For example, the
+   6 0 0  0  0 \t | # value of VAR2_1 below is "1    ", with the blanks before the ##.
    7 0 0  0  0 \t | #
    8 0 0  0  0 \t | # The formatting of comments in this file is only for testing purposes.
    9 0 0  0  0 \t | # ======================================================================================
