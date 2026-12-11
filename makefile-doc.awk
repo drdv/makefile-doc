@@ -1069,6 +1069,7 @@ function fmt_latex_header(header) { #locals
   header = header "\\fi\n"
   header = header "\\usepackage{xcolor}\n"
   header = header "\\usepackage{alltt}\n"
+  header = header "\\usepackage{upquote}\n" # ' and ` as typed, not curly (pdflatex)
   header = header "\\usepackage[top=0cm, bottom=0cm, left=0cm, right=0cm]{geometry}\n"
   header = header "\\usepackage{varwidth}\n"
   header = header "\\usepackage[active,tightpage]{preview}\n"
