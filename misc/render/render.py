@@ -8,7 +8,7 @@
     awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile |
       uv run misc/render/render.py [-t TEMPLATE]
 
-The default template is ansi.j2, next to this script.
+The default template is tree.j2, next to this script.
 
 The template receives:
   files      the files processed (the header key `files`)

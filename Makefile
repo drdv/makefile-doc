@@ -29,7 +29,7 @@ PYTEST_FLAGS :=
 # The awk that runs `help`
 AWK := awk
 
-## {ansi, html, latex, records}
+## {ansi, html, latex, records, display}
 OUTPUT_FORMAT :=
 PALETTE :=
 
@@ -107,11 +107,11 @@ bump:
 ##@------ Clean ------
 ##@
 
-## Remove caches, coverage reports and the demo files
+## Remove caches, coverage reports, and the demo and benchmark files
 .PHONY: clean
 clean:
-	@rm -rf $(COVER_DIR) $(OUT_DIR)/demo .ruff_cache .mypy_cache .pytest_cache
-	@find $(TEST_DIR) -type d -name __pycache__ -prune -exec rm -rf {} +
+	@rm -rf $(COVER_DIR) $(OUT_DIR)/demo $(BENCH_DIR) .ruff_cache .mypy_cache
+	@find $(TEST_DIR) tools -type d -name __pycache__ -prune -exec rm -rf {} +
 
 ## Remove the binaries of the host platforms
 .PHONY: clean-bin
