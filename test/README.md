@@ -171,7 +171,7 @@ END {
   ...
   if (!LIBRARY) {
     ...
-    render_print_documentation()       # skipped
+    render_print()                     # skipped
   }
 }
 

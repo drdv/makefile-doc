@@ -308,7 +308,7 @@ function init_globals() {
   OUTPUT_FORMATS = "ANSI HTML LATEX DISPLAY RECORDS" # the values of OUTPUT_FORMAT (see fmt_init)
   INPUT_FORMATS = "MAKEFILE RECORDS" # the values of INPUT_FORMAT
   RECORDS_VERSION = 1 # the version of the RECORDS format (see records_print)
-  DISPLAY_VERSION = 1 # the version of the DISPLAY format (see render_print_display)
+  DISPLAY_VERSION = 1 # the version of the DISPLAY format (see render_display)
   PROGRAM = "makefile-doc" # the name at the start of the warnings and the errors
 
   # The special built-in targets of GNU Make (see parser_all_special). Suffix rules, which
@@ -790,7 +790,7 @@ function opt_define_ansi_params(k) { #locals
 # Rendering calls fmt_escape, fmt_color and fmt_document, and uses the color codes. RECORDS is
 # not rendered (see Records), so fmt_init has no branch for it. Neither has DISPLAY: it keeps the
 # defaults of fmt_reset (no escapes, no colors), so the text is written as it is (see
-# render_print_display).
+# render_display).
 #
 # To add a format:
 #   - add its name to OUTPUT_FORMATS (the checks of OUTPUT_FORMAT and the help use it)
@@ -2070,8 +2070,8 @@ INPUT_FORMAT == "MAKEFILE" {
 
 #### Rendering
 # The documentation is displayed in two stages. render_prepare decides what is displayed and
-# writes the DISPLAY records. render_documentation then lays them out in the output format.
-# render_print_documentation runs both and prints the result.
+# writes the DISPLAY records. render_documentation then lays them out in the output format, or
+# render_display writes them in the DISPLAY format. render_print runs both and prints the result.
 
 # Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUBST.
 function render_prepare(k, last, sections, section_ids) { #locals
@@ -2381,18 +2381,18 @@ function render_block(kind, header, separator, len_anchors,
   return block == "" ? "" : separator "\n" header "\n" separator "\n" block
 }
 
-# Print the warnings to stderr, then the documentation to stdout.
-function render_print_documentation(document) { #locals
+# Print the warnings to stderr, then the documentation or the DISPLAY format to stdout.
+function render_print(document) { #locals
   render_prepare()
   render_warn_unmatched_subst()
-  document = render_documentation()
   if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
     print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
   }
+  document = OUTPUT_FORMAT == "DISPLAY" ? render_display() : render_documentation()
   printf("%s", document)
 }
 
-# Print the warnings to stderr, then DISPLAY to stdout in the DISPLAY format.
+# Return DISPLAY in the DISPLAY format.
 #
 # The DISPLAY format is the content of the display, without its layout, in the syntax of the
 # RECORDS format (see Records): a header with the keys
@@ -2415,21 +2415,17 @@ function render_print_documentation(document) { #locals
 # column of docs. A section has the same section_id in the list of targets and in the list of
 # variables, and the numbers follow the order of the Makefiles. The numbers can have gaps: a
 # section with no displayed anchor still takes one.
-function render_print_display(k, current) { #locals
-  render_prepare()
-  render_warn_unmatched_subst()
-  if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
-    print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
-  }
-  printf("format:makefile-doc-display %d\nfiles:%s\n", DISPLAY_VERSION, FILES_PROCESSED)
+function render_display(k, current, text) { #locals
+  text = sprintf("format:makefile-doc-display %d\nfiles:%s\n", DISPLAY_VERSION, FILES_PROCESSED)
   # current[kind]: the section_id of the last section in the list of kind so far
   current["target"] = current["variable"] = 0
   for (k = 1; k <= DISPLAY_COUNT; k++) {
     if ((k, "section_id") in DISPLAY) {
       current[DISPLAY[k, "kind"]] = DISPLAY[k, "section_id"]
     }
-    printf("\n%s", render_display_block(k, current[DISPLAY[k, "kind"]]))
+    text = text "\n" render_display_block(k, current[DISPLAY[k, "kind"]])
   }
+  return text
 }
 
 # Return the record k of DISPLAY, under the section numbered section_id, as a block of the
@@ -2720,10 +2716,8 @@ END {
 
     if (OUTPUT_FORMAT == "RECORDS") {
       records_print()
-    } else if (OUTPUT_FORMAT == "DISPLAY") {
-      render_print_display()
     } else {
-      render_print_documentation()
+      render_print()
     }
   }
 }
