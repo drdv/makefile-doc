@@ -1,0 +1,16 @@
+#: desc: With DOC_COLUMN beyond the longest name, the names are padded up to it
+-v COLOR=0 -v DOC_COLUMN=30 test/fixtures/Makefile.doc-column
+#: stdout
+---------------------------
+Available targets:
+---------------------------
+build                         Build everything
+list-installed-packages       List the files of an installed package,
+                              one per line
+test                          Run the tests
+
+---------------------------
+Variables:
+---------------------------
+CC                            The C compiler
+---------------------------

@@ -9,7 +9,8 @@
 # defaults of opt_process and fmt_init. The options set by a previous check are cleared.
 function default_settings() {
   init_globals()
-  HIDE_VARS = HIDE_DEPRECATED = PADDING = OFFSET = WARN = OUTPUT_FORMAT = PALETTE = ""
+  HIDE_VARS = HIDE_DEPRECATED = PADDING = OFFSET = DOC_COLUMN = WARN = ""
+  OUTPUT_FORMAT = PALETTE = ""
   SUBST = RECIPEPREFIX = ""
   COLOR_DEFAULT = COLOR_ATTENTION = COLOR_DEPRECATED = COLOR_SECTION = COLOR_BACKTICKS = ""
   COLOR = 0
@@ -208,6 +209,10 @@ function test_render_anchor() {
   DISPLAY[1, "section"] = ""
   check("render_anchor: an empty section is a blank line", render_anchor(1, 3),
         "\nt..   doc\n")
+  delete DISPLAY[1, "section"]
+  display_record("long", "##", "line 1\nline 2")
+  check("render_anchor: a label wider than the column, its doc on the next line",
+        render_anchor(1, 2), "long\n     line 1\n     line 2\n")
 }
 
 function test_render_documentation() {

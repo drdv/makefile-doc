@@ -1,0 +1,20 @@
+#: desc: With DOC_COLUMN smaller than OFFSET, every doc starts on the next line, after OFFSET spaces
+-v COLOR=0 -v DOC_COLUMN=1 test/fixtures/Makefile.doc-column
+#: stdout
+------------------
+Available targets:
+------------------
+build
+   Build everything
+list-installed-packages
+   List the files of an installed package,
+   one per line
+test
+   Run the tests
+
+------------------
+Variables:
+------------------
+CC
+   The C compiler
+------------------

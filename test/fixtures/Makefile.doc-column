@@ -1,0 +1,12 @@
+## Build everything
+build:
+
+## List the files of an installed package,
+## one per line
+list-installed-packages:
+
+## Run the tests
+test:
+
+## The C compiler
+CC := gcc

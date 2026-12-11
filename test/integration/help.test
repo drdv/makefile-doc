@@ -13,6 +13,7 @@ Options (current values):
   COLOR             use colors (0 or 1)                  "1"
   INPUT_FORMAT      MAKEFILE or RECORDS                  "MAKEFILE"
   OUTPUT_FORMAT     ANSI, HTML, LATEX, DISPLAY or RECORDS  "ANSI"
+  DOC_COLUMN        column where the docs start          ""
   PALETTE           colors of the HTML and LaTeX output  ""
   SUBST             replace references in names and docs  ""
   BLANK_ENDS_DOC    a blank line drops the doc (0 or 1)  "0"

@@ -477,6 +477,9 @@ function opt_process() {
   if (OFFSET !~ /^[0-9]+$/) {
     opt_error("OFFSET should be a non-negative integer")
   }
+  if (DOC_COLUMN !~ /^([0-9]+)?$/) {
+    opt_error("DOC_COLUMN should be empty or a non-negative integer")
+  }
   if (!is_bool(WARN)) {
     opt_error("WARN should be 0 or 1")
   }
@@ -661,7 +664,9 @@ function opt_print_help() {
   opt_print_option("COLOR", "use colors (0 or 1)", COLOR)
   opt_print_option("INPUT_FORMAT", or_list(INPUT_FORMATS), INPUT_FORMAT)
   opt_print_option("OUTPUT_FORMAT", or_list(OUTPUT_FORMATS), OUTPUT_FORMAT)
-  # (PALETTE and SUBST have no default: with "", gawk --lint does not warn about them)
+  # (DOC_COLUMN, PALETTE and SUBST have no default: with "", gawk --lint does not warn
+  # about them)
+  opt_print_option("DOC_COLUMN", "column where the docs start", DOC_COLUMN "")
   opt_print_option("PALETTE", "colors of the HTML and LaTeX output", PALETTE "")
   opt_print_option("SUBST", "replace references in names and docs", SUBST "")
   opt_print_option("BLANK_ENDS_DOC", "a blank line drops the doc (0 or 1)", BLANK_ENDS_DOC)
@@ -2282,16 +2287,26 @@ function render_anchor(k, len_anchors,
   # character. It is escaped too, because PADDING can be any character.
   padding = fmt_escape(repeated_string(PADDING, len_anchors - text_length(label)))
   formatted_anchor = fmt_color(formatted_anchor padding, render_anchor_color(DISPLAY[k, "tag"]))
+  if (text_length(label) > len_anchors) { # (see DOC_COLUMN)
+    formatted_anchor = formatted_anchor "\n" spaces(len_anchors)
+  }
 
   output = output formatted_anchor render_doc(DISPLAY[k, "doc"], len_anchors) "\n"
   return strip_trailing_blanks(output)
 }
 
 # Return the documentation of the DISPLAY records in the output format.
+#
+# The column of names is as wide as the longest name or, with DOC_COLUMN, as wide as needed for
+# the docs to start at that column after the OFFSET spaces (OFFSET wins if DOC_COLUMN is smaller).
 function render_documentation(k, len_anchors, separator, targets, variables, body) { #locals
   len_anchors = 0
-  for (k = 1; k <= DISPLAY_COUNT; k++) {
-    len_anchors = max(len_anchors, text_length(DISPLAY[k, "label"]))
+  if (DOC_COLUMN != "") {
+    len_anchors = max(DOC_COLUMN - OFFSET, 0)
+  } else {
+    for (k = 1; k <= DISPLAY_COUNT; k++) {
+      len_anchors = max(len_anchors, text_length(DISPLAY[k, "label"]))
+    }
   }
   separator = render_separator("-", len_anchors)
 
@@ -2357,7 +2372,7 @@ function render_print_documentation(document) { #locals
 # The text is ready to display: HIDE_VARS, HIDE_DEPRECATED, SUBST and the placement of the
 # sections are applied. The lines of a doc keep the blanks that align them, counted from the
 # start of the column of docs. The text has no escapes and keeps its backticks, and PADDING,
-# OFFSET and the colors are ignored.
+# OFFSET, DOC_COLUMN and the colors are ignored.
 function render_print_display(k, current) { #locals
   render_prepare()
   render_warn_unmatched_subst()
@@ -2422,8 +2437,8 @@ function render_display_tag(tag) {
 #   doc        one key per line of the doc, at least one
 #   section    one key per line of the section, only if there is a section
 #
-# Writing: the options of the display (HIDE_VARS, HIDE_DEPRECATED, SUBST, PADDING, OFFSET and
-# the colors) are ignored, so the records hold every anchor, as parsed.
+# Writing: the options of the display (HIDE_VARS, HIDE_DEPRECATED, SUBST, PADDING, OFFSET,
+# DOC_COLUMN and the colors) are ignored, so the records hold every anchor, as parsed.
 #
 # Reading:
 #   - Each file starts with a header.
