@@ -1,12 +1,12 @@
 help: ## Show this help
 	@awk -f makefile-doc.awk $(MAKEFILE_LIST)
 
-## Number of parallel jobs
-JOBS := 4
-
 ##@
 ##@ --- Build ---
 ##@
+
+## Number of parallel jobs
+JOBS := 4
 
 ## Compile the project
 build:
@@ -22,5 +22,5 @@ test: build
 ##! Publish the release (cannot be undone)
 publish: test
 
-##% Use `publish` instead
+##% Upload the release (deprecated, use `publish`)
 upload:

@@ -12,12 +12,12 @@ export to HTML and LaTeX.
 help: ## Show this help
 	@awk -f makefile-doc.awk $(MAKEFILE_LIST)
 
-## Number of parallel jobs
-JOBS := 4
-
 ##@
 ##@ --- Build ---
 ##@
+
+## Number of parallel jobs
+JOBS := 4
 
 ## Compile the project
 build:
@@ -33,7 +33,7 @@ test: build
 ##! Publish the release (cannot be undone)
 publish: test
 
-##% Use `publish` instead
+##% Upload the release (deprecated, use `publish`)
 upload:
 ```
 
@@ -157,60 +157,14 @@ not as a doc. Most other lines discard the doc, e.g., `include` or `$(info ...)`
 ### Sections
 
 A section is one or more lines that start with `##@`. It titles the targets and the variables
-documented after it, up to the next section. For example,
-
-```Makefile
-##@
-##@ --- Build ---
-##@
-
-## Compiler
-CC := gcc
-
-## Compile the project
-build:
-
-##@
-##@ --- Release ---
-##@
-
-## Publish the release
-publish:
-```
-
-is displayed as
-
-```
-------------------
-Available targets:
-------------------
-
---- Build ---
-
-build     Compile the project
-
---- Release ---
-
-publish   Publish the release
-
-------------------
-Variables:
-------------------
-
---- Build ---
-
-CC        Compiler
-------------------
-```
-
-The targets and the variables are displayed in separate lists, so a section with both, like `Build`,
-appears in each list, above its first target and above its first variable. `Release` has only a
-target, so it appears only in the list of targets. Section lines with no documented anchor between
-them form one section.
+documented after it, up to the next section. In the example at the top, `JOBS`, `build` and `test`
+are under `--- Build ---`, and `publish` and `upload` under `--- Release ---`. The targets and the
+variables are displayed in separate lists, so a section with both appears in each list.
 
 <details>
 <summary>Details</summary>
 
+- Section lines with no documented anchor between them form one section.
 - An empty `##@` line displays a blank line, e.g., to separate the section from the anchors around
   it. Every line of a multi-line section needs the tag.
 - Hidden anchors (variables with `HIDE_VARS=1`, deprecated anchors with `HIDE_DEPRECATED=1`) are

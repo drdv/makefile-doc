@@ -652,6 +652,7 @@ function opt_reference_length(text,
 # Print the help: the usage, then the options with their current values.
 #
 # The values are in double quotes, so that empty values and blanks show.
+# (DOC_COLUMN, PALETTE and SUBST have no default: with "", gawk --lint does not warn about them)
 function opt_print_help() {
   print "Usage: awk [-v option=value] -f makefile-doc.awk [Makefile ...] (default: stdin)"
   print "Description: Generate docs for Makefile variables and targets"
@@ -661,13 +662,11 @@ function opt_print_help() {
   opt_print_option("HIDE_DEPRECATED", "hide deprecated anchors (0 or 1)", HIDE_DEPRECATED)
   opt_print_option("PADDING", "fills the column of names", PADDING)
   opt_print_option("OFFSET", "spaces between the names and docs", OFFSET)
+  opt_print_option("DOC_COLUMN", "column where the docs start", DOC_COLUMN "")
   opt_print_option("WARN", "print warnings to stderr (0 or 1)", WARN)
   opt_print_option("COLOR", "use colors (0 or 1)", COLOR)
   opt_print_option("INPUT_FORMAT", or_list(INPUT_FORMATS), INPUT_FORMAT)
   opt_print_option("OUTPUT_FORMAT", or_list(OUTPUT_FORMATS), OUTPUT_FORMAT)
-  # (DOC_COLUMN, PALETTE and SUBST have no default: with "", gawk --lint does not warn
-  # about them)
-  opt_print_option("DOC_COLUMN", "column where the docs start", DOC_COLUMN "")
   opt_print_option("PALETTE", "colors of the HTML and LaTeX output", PALETTE "")
   opt_print_option("SUBST", "replace references in names and docs", SUBST "")
   opt_print_option("BLANK_ENDS_DOC", "a blank line drops the doc (0 or 1)", BLANK_ENDS_DOC)
