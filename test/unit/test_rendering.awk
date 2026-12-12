@@ -189,6 +189,16 @@ function test_layout_substitute_backticks() {
         "empty `` region")
 }
 
+# layout_section: the section in the output format
+function test_layout_section() {
+  default_settings()
+  COLOR_SECTION_CODE = "<s>"
+  COLOR_RESET_CODE = "</s>"
+  check("layout_section: without its trailing blanks, in the section color",
+        layout_section("S  "), "<s>S</s>")
+  check("layout_section: an empty line is not colored", layout_section(""), "")
+}
+
 # layout_doc: the doc in the output format, its lines kept
 function test_layout_doc() {
   default_settings()
@@ -275,6 +285,7 @@ BEGIN {
 
   # DISPLAY -> text: the default layout (layout_default_document)
   test_layout_substitute_backticks()
+  test_layout_section()
   test_layout_doc()
   test_layout_default_doc()
   test_layout_default_anchor()

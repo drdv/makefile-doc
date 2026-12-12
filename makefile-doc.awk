@@ -2362,10 +2362,11 @@ function layout_anchor_color(tag) {
   return COLOR_DEFAULT_CODE # ## (a doc starts with one of the three tags)
 }
 
-# Return a section with the escapes of the output format and the colors of the text in backticks.
+# Return a section in the output format: escaped, in the section color, with its text in
+# backticks colored.
 function layout_section(section) {
   section = strip_trailing_blanks(section)
-  return layout_backticks(fmt_escape(section))
+  return fmt_color(layout_backticks(fmt_escape(section)), COLOR_SECTION_CODE)
 }
 
 # Return a doc with the escapes of the output format and the colors of the text in backticks.
@@ -2428,11 +2429,10 @@ function layout_default_block(kind, header, separator, len_anchors,
 #
 # len_anchors is the width of the column of names.
 function layout_default_anchor(k, len_anchors,
-                               section, label, formatted_anchor, padding, output) { #locals
+                               label, formatted_anchor, padding, output) { #locals
   output = ""
   if ((k, "section") in DISPLAY) { # (an empty section is a blank line)
-    section = layout_section(DISPLAY[k, "section"])
-    output = fmt_color(section, COLOR_SECTION_CODE) "\n"
+    output = layout_section(DISPLAY[k, "section"]) "\n"
   }
 
   label = DISPLAY[k, "label"]
