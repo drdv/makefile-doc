@@ -2368,6 +2368,13 @@ function layout_section(section) {
   return layout_backticks(fmt_escape(section))
 }
 
+# Return a doc with the escapes of the output format and the colors of the text in backticks.
+#
+# Its lines are kept as they are: each layout aligns them.
+function layout_doc(doc) {
+  return layout_backticks(fmt_escape(doc))
+}
+
 # ---------------------------------------------------------------------------------------
 # The default layout: the targets, then the variables, each under a header between separators
 # ---------------------------------------------------------------------------------------
@@ -2449,7 +2456,7 @@ function layout_default_doc(doc, len_anchors,
                             n, lines) { #locals
   # colored before the lines are indented: a span in backticks that continues on the next
   # line does not color the indentation
-  doc = layout_backticks(fmt_escape(doc))
+  doc = layout_doc(doc)
   n = split(doc, lines, "\n")
   return spaces(OFFSET) join(lines, n, "\n" spaces(OFFSET + len_anchors))
 }

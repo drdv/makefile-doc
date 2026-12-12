@@ -189,6 +189,17 @@ function test_layout_substitute_backticks() {
         "empty `` region")
 }
 
+# layout_doc: the doc in the output format, its lines kept
+function test_layout_doc() {
+  default_settings()
+  OUTPUT_FORMAT = "HTML"
+  fmt_init()
+  COLOR_BACKTICKS_CODE = "<b>"
+  COLOR_RESET_CODE = "</b>"
+  check("layout_doc: escaped, then the text in backticks colored",
+        layout_doc("a < `b`\nc"), "a &lt; <b>b</b>\nc")
+}
+
 # layout_default_doc: the doc after the name, its lines aligned
 function test_layout_default_doc() {
   default_settings()
@@ -264,6 +275,7 @@ BEGIN {
 
   # DISPLAY -> text: the default layout (layout_default_document)
   test_layout_substitute_backticks()
+  test_layout_doc()
   test_layout_default_doc()
   test_layout_default_anchor()
   test_layout_default_document()
