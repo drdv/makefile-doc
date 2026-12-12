@@ -22,10 +22,7 @@ BEGIN {
   if (!is_one_of(OUTPUT_FORMAT, "ANSI HTML LATEX")) {
     opt_error("OUTPUT_FORMAT should be " or_list("ANSI HTML LATEX") " with the tree layout")
   }
-  if (OPTION_ERRORS > 0) {
-    ABORT = 1 # the END of the script exits without printing, and this END does not run
-    exit 1
-  }
+  opt_exit_on_errors()
 
   if (OUTPUT_FORMAT == "LATEX") {
     layout_tree_latex_packages()

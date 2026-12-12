@@ -502,11 +502,21 @@ function opt_process() {
 
 # Report an invalid value of an option.
 #
-# The script goes on, so that all the invalid options are reported, and stops after opt_process
-# (see BEGIN).
+# The script goes on, so that all the invalid options are reported, and stops at
+# opt_exit_on_errors.
 function opt_error(message) {
   printf("%s: error: %s\n", PROGRAM, message) > STDERR
   OPTION_ERRORS++
+}
+
+# Exit with status 1 if an option is invalid (see opt_error).
+#
+# For BEGIN, after the options are checked: ABORT makes END exit before it prints anything.
+function opt_exit_on_errors() {
+  if (OPTION_ERRORS > 0) {
+    ABORT = 1
+    exit 1
+  }
 }
 
 # Print a warning to stderr unless WARN is 0, in the GNU format.
@@ -2708,10 +2718,8 @@ INPUT_FORMAT == "RECORDS" {
 BEGIN {
   init_globals()
   if (!LIBRARY) {
-    if (opt_process() > 0) {
-      ABORT = 1
-      exit 1
-    }
+    opt_process()
+    opt_exit_on_errors()
     fmt_init()
     parser_init(RECIPEPREFIX, PARSER_STATE, PARSER_MEMORY)
     if (INPUT_FORMAT == "RECORDS") {
