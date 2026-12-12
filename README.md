@@ -39,8 +39,17 @@ upload:
 
 Running `make` prints:
 
-<img src="misc/demo.svg" alt="The help of the example above, as displayed in a terminal"
-width="600">
+<details open>
+<summary>Default layout</summary>
+
+<img src="misc/demo.svg" alt="The example with the default layout" width="600">
+</details>
+
+<details>
+<summary>Tree layout</summary>
+
+<img src="misc/demo-tree.svg" alt="The example with the tree layout" width="600">
+</details>
 
 The script started as a more elaborate version of [this
 one-liner](https://gist.github.com/prwhite/8168133).
