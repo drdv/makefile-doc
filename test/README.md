@@ -402,7 +402,7 @@ flowchart TD
 
     subgraph end_ ["END"]
         content["Content"] --> display[("DISPLAY")]
-        display --> layout["Layout"]
+        display --> layout["Layout (default, or LAYOUT)"]
         layout --> formats["Output formats"]
     end
 
@@ -411,6 +411,7 @@ flowchart TD
     display -- "DISPLAY" --> display_stream["Display stream"]
     settings -- "HIDE_VARS, HIDE_DEPRECATED, SUBST" --> content
     settings -- "PADDING, OFFSET, DOC_COLUMN" --> layout
+    layout_files["Layout files (-f, misc/layouts)"] -.-> layout
     settings -- "colors, OUTPUT_FORMAT" --> formats
     formats -- "ANSI" --> ansi["Terminal text"]
     formats -- "HTML" --> html["HTML fragment"]
@@ -421,6 +422,8 @@ Parsing reads no option except `RECIPEPREFIX` (the recipe prefix at the start) a
 A Makefile is therefore always parsed the same way, whatever the display options, and gives the same
 interface variables. Rendering then runs in two stages: `render_prepare` decides what is displayed
 (which anchors, under which names, with which docs and sections) and writes the `DISPLAY` records,
-and the layout prints them in the output format (the output always goes to stdout).
+and a layout prints them in the output format: the default layout of the script, or a layout file
+loaded after it that sets `LAYOUT` (see the section Layout of the script). The output always goes to
+stdout.
 
 [^update]: `--update` takes one platform only and never rewrites a known-bug case.
