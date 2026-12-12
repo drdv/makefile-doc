@@ -65,15 +65,17 @@
 #   Options                the options: defaults, checks and derived settings
 #   Output formats         everything that depends on OUTPUT_FORMAT
 #   Parsing                the parser that reads the Makefiles, and its helpers
-#   Rendering              what is displayed (the array DISPLAY), then its layout in ANSI,
-#                          HTML or LATEX, or its blocks of KEY:VALUE lines (OUTPUT_FORMAT=DISPLAY)
+#   Rendering              what is displayed (the array DISPLAY), and its blocks of KEY:VALUE
+#                          lines (OUTPUT_FORMAT=DISPLAY)
+#   Layout                 the arrangement of DISPLAY in ANSI, HTML or LATEX
 #   Records                the interface as text (OUTPUT_FORMAT and INPUT_FORMAT=RECORDS)
 #   Flow                   BEGIN and END
 # A function is in the section that owns the variables it writes. Options and Output formats
 # write the settings (opt_process, then fmt_init). Parsing, or Records with
 # INPUT_FORMAT=RECORDS, writes the interface, which Rendering or Records reads (see
-# init_globals). Rendering uses the section Output formats only through the functions fmt_*
-# and the color codes. Parsing and Records do not use it.
+# init_globals), and Layout reads DISPLAY, which Rendering writes. Layout uses the section
+# Output formats only through the functions fmt_* and the color codes. The other sections do
+# not use it.
 
 #### Terminology
 #   * A Makefile rule (without patterns) has the form
@@ -2069,7 +2071,7 @@ INPUT_FORMAT == "MAKEFILE" {
 
 #### Rendering
 # The documentation is displayed in two stages. render_prepare decides what is displayed and
-# writes the DISPLAY records. render_documentation then lays them out in the output format, or
+# writes the DISPLAY records. A layout (see Layout) then arranges them in the output format, or
 # render_display writes them in the DISPLAY format. render_print runs both and prints the result.
 
 # Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUBST.
@@ -2249,137 +2251,6 @@ function render_warn_unmatched_subst(matched, j, k) { #locals
   }
 }
 
-# Return the line made of character that frames the headers and ends the documentation.
-#
-# len_anchors is the width of the column of names.
-function render_separator(character, len_anchors) {
-  return repeated_string(character, max(len_anchors,
-                                        max(length(HEADER_TARGETS),
-                                            length(HEADER_VARIABLES))))
-}
-
-# Return string with the text of each region in backticks colored with color_code.
-#
-# The backticks are removed.
-function render_substitute_backticks(string, color_code,
-                                     before_match, inside_match, after_match) { #locals
-  # (gensub with a back-reference would do this in one call, but it is only in gawk)
-  while (match(string, /`([^`]+)`/)) {
-    before_match = substr(string, 1, RSTART - 1)
-    inside_match = substr(string, RSTART + 1, RLENGTH - 2)
-    after_match = substr(string, RSTART + RLENGTH)
-
-    string = before_match fmt_color(inside_match, color_code) after_match
-  }
-  return string
-}
-
-# Return doc with its text in backticks colored, if COLOR_BACKTICKS_CODE is set.
-function render_backticks(doc) {
-  if (COLOR_BACKTICKS_CODE != "") {
-    return render_substitute_backticks(doc, COLOR_BACKTICKS_CODE)
-  }
-  return doc
-}
-
-# Return the color code of an anchor, given by the tag of its doc.
-function render_anchor_color(tag) {
-  if (tag == "##!") {
-    return COLOR_ATTENTION_CODE
-  } else if (tag == "##%") {
-    return COLOR_DEPRECATED_CODE
-  }
-  return COLOR_DEFAULT_CODE # ## (a doc starts with one of the three tags)
-}
-
-# Return the doc as it follows the column of names.
-#
-# len_anchors is the width of the column of names.
-function render_doc(doc, len_anchors,
-                    n, lines) { #locals
-  # colored before the lines are indented: a span in backticks that continues on the next
-  # line does not color the indentation
-  doc = render_backticks(fmt_escape(doc))
-  n = split(doc, lines, "\n")
-  return spaces(OFFSET) join(lines, n, "\n" spaces(OFFSET + len_anchors))
-}
-
-# Return a section with the escapes of the output format and the colors of the text in backticks.
-function render_section(section) {
-  section = strip_trailing_blanks(section)
-  return render_backticks(fmt_escape(section))
-}
-
-# Return the text of one displayed anchor, as it appears in the documentation.
-#
-# len_anchors is the width of the column of names.
-function render_anchor(k, len_anchors,
-                       section, label, formatted_anchor, padding, output) { #locals
-  output = ""
-  if ((k, "section") in DISPLAY) { # (an empty section is a blank line)
-    section = render_section(DISPLAY[k, "section"])
-    output = fmt_color(section, COLOR_SECTION_CODE) "\n"
-  }
-
-  label = DISPLAY[k, "label"]
-  formatted_anchor = fmt_escape(label)
-  # The padding is measured on the label, because an HTML or LaTeX escape is longer than its
-  # character. It is escaped too, because PADDING can be any character.
-  padding = fmt_escape(repeated_string(PADDING, len_anchors - text_length(label)))
-  formatted_anchor = fmt_color(formatted_anchor padding, render_anchor_color(DISPLAY[k, "tag"]))
-  if (text_length(label) > len_anchors) { # (see DOC_COLUMN)
-    formatted_anchor = formatted_anchor "\n" spaces(len_anchors)
-  }
-
-  output = output formatted_anchor render_doc(DISPLAY[k, "doc"], len_anchors) "\n"
-  return strip_trailing_blanks(output)
-}
-
-# Return the documentation of the DISPLAY records in the output format.
-#
-# The column of names is as wide as the longest name or, with DOC_COLUMN, as wide as needed for
-# the docs to start at that column after the OFFSET spaces (OFFSET wins if DOC_COLUMN is smaller).
-function render_documentation(k, len_anchors, separator, targets, variables, body) { #locals
-  len_anchors = 0
-  if (DOC_COLUMN != "") {
-    len_anchors = max(DOC_COLUMN - OFFSET, 0)
-  } else {
-    for (k = 1; k <= DISPLAY_COUNT; k++) {
-      len_anchors = max(len_anchors, text_length(DISPLAY[k, "label"]))
-    }
-  }
-  separator = render_separator("-", len_anchors)
-
-  targets = render_block("target", HEADER_TARGETS, separator, len_anchors)
-  variables = render_block("variable", HEADER_VARIABLES, separator, len_anchors)
-
-  body = targets
-  if (targets != "" && variables != "") {
-    body = body "\n"
-  }
-
-  body = body variables
-  if (body != "") {
-    body = body separator "\n"
-  }
-
-  return fmt_document(body)
-}
-
-# Return the anchors of kind under header, between two separators, or "" if there are none.
-#
-# len_anchors is the width of the column of names.
-function render_block(kind, header, separator, len_anchors,
-                      k, block) { #locals
-  block = ""
-  for (k = 1; k <= DISPLAY_COUNT; k++) {
-    if (DISPLAY[k, "kind"] == kind) {
-      block = block render_anchor(k, len_anchors)
-    }
-  }
-  return block == "" ? "" : separator "\n" header "\n" separator "\n" block
-}
-
 # Print the warnings to stderr, then the documentation or the DISPLAY format to stdout.
 function render_print(document) { #locals
   render_prepare()
@@ -2387,7 +2258,7 @@ function render_print(document) { #locals
   if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
     print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
   }
-  document = OUTPUT_FORMAT == "DISPLAY" ? render_display() : render_documentation()
+  document = OUTPUT_FORMAT == "DISPLAY" ? render_display() : layout_default_document()
   printf("%s", document)
 }
 
@@ -2450,6 +2321,146 @@ function render_display_tag(tag) {
     return "deprecated"
   }
   return "default"
+}
+
+#### Layout
+# A layout arranges the DISPLAY records in the output format. The functions layout_* are shared
+# by all layouts, and layout_<type>_* belong to the layout <type>, so that the functions of
+# different layouts do not clash.
+
+# Return string with the text of each region in backticks colored with color_code.
+#
+# The backticks are removed.
+function layout_substitute_backticks(string, color_code,
+                                     before_match, inside_match, after_match) { #locals
+  # (gensub with a back-reference would do this in one call, but it is only in gawk)
+  while (match(string, /`([^`]+)`/)) {
+    before_match = substr(string, 1, RSTART - 1)
+    inside_match = substr(string, RSTART + 1, RLENGTH - 2)
+    after_match = substr(string, RSTART + RLENGTH)
+
+    string = before_match fmt_color(inside_match, color_code) after_match
+  }
+  return string
+}
+
+# Return doc with its text in backticks colored, if COLOR_BACKTICKS_CODE is set.
+function layout_backticks(doc) {
+  if (COLOR_BACKTICKS_CODE != "") {
+    return layout_substitute_backticks(doc, COLOR_BACKTICKS_CODE)
+  }
+  return doc
+}
+
+# Return the color code of an anchor, given by the tag of its doc.
+function layout_anchor_color(tag) {
+  if (tag == "##!") {
+    return COLOR_ATTENTION_CODE
+  } else if (tag == "##%") {
+    return COLOR_DEPRECATED_CODE
+  }
+  return COLOR_DEFAULT_CODE # ## (a doc starts with one of the three tags)
+}
+
+# Return a section with the escapes of the output format and the colors of the text in backticks.
+function layout_section(section) {
+  section = strip_trailing_blanks(section)
+  return layout_backticks(fmt_escape(section))
+}
+
+# ---------------------------------------------------------------------------------------
+# The default layout: the targets, then the variables, each under a header between separators
+# ---------------------------------------------------------------------------------------
+
+# Return the documentation of the DISPLAY records in the output format.
+#
+# The column of names is as wide as the longest name or, with DOC_COLUMN, as wide as needed for
+# the docs to start at that column after the OFFSET spaces (OFFSET wins if DOC_COLUMN is smaller).
+function layout_default_document(k, len_anchors, separator, targets, variables, body) { #locals
+  len_anchors = 0
+  if (DOC_COLUMN != "") {
+    len_anchors = max(DOC_COLUMN - OFFSET, 0)
+  } else {
+    for (k = 1; k <= DISPLAY_COUNT; k++) {
+      len_anchors = max(len_anchors, text_length(DISPLAY[k, "label"]))
+    }
+  }
+  separator = layout_default_separator("-", len_anchors)
+
+  targets = layout_default_block("target", HEADER_TARGETS, separator, len_anchors)
+  variables = layout_default_block("variable", HEADER_VARIABLES, separator, len_anchors)
+
+  body = targets
+  if (targets != "" && variables != "") {
+    body = body "\n"
+  }
+
+  body = body variables
+  if (body != "") {
+    body = body separator "\n"
+  }
+
+  return fmt_document(body)
+}
+
+# Return the anchors of kind under header, between two separators, or "" if there are none.
+#
+# len_anchors is the width of the column of names.
+function layout_default_block(kind, header, separator, len_anchors,
+                              k, block) { #locals
+  block = ""
+  for (k = 1; k <= DISPLAY_COUNT; k++) {
+    if (DISPLAY[k, "kind"] == kind) {
+      block = block layout_default_anchor(k, len_anchors)
+    }
+  }
+  return block == "" ? "" : separator "\n" header "\n" separator "\n" block
+}
+
+# Return the text of one displayed anchor, as it appears in the documentation.
+#
+# len_anchors is the width of the column of names.
+function layout_default_anchor(k, len_anchors,
+                               section, label, formatted_anchor, padding, output) { #locals
+  output = ""
+  if ((k, "section") in DISPLAY) { # (an empty section is a blank line)
+    section = layout_section(DISPLAY[k, "section"])
+    output = fmt_color(section, COLOR_SECTION_CODE) "\n"
+  }
+
+  label = DISPLAY[k, "label"]
+  formatted_anchor = fmt_escape(label)
+  # The padding is measured on the label, because an HTML or LaTeX escape is longer than its
+  # character. It is escaped too, because PADDING can be any character.
+  padding = fmt_escape(repeated_string(PADDING, len_anchors - text_length(label)))
+  formatted_anchor = fmt_color(formatted_anchor padding, layout_anchor_color(DISPLAY[k, "tag"]))
+  if (text_length(label) > len_anchors) { # (see DOC_COLUMN)
+    formatted_anchor = formatted_anchor "\n" spaces(len_anchors)
+  }
+
+  output = output formatted_anchor layout_default_doc(DISPLAY[k, "doc"], len_anchors) "\n"
+  return strip_trailing_blanks(output)
+}
+
+# Return the doc as it follows the column of names.
+#
+# len_anchors is the width of the column of names.
+function layout_default_doc(doc, len_anchors,
+                            n, lines) { #locals
+  # colored before the lines are indented: a span in backticks that continues on the next
+  # line does not color the indentation
+  doc = layout_backticks(fmt_escape(doc))
+  n = split(doc, lines, "\n")
+  return spaces(OFFSET) join(lines, n, "\n" spaces(OFFSET + len_anchors))
+}
+
+# Return the line made of character that frames the headers and ends the documentation.
+#
+# len_anchors is the width of the column of names.
+function layout_default_separator(character, len_anchors) {
+  return repeated_string(character, max(len_anchors,
+                                        max(length(HEADER_TARGETS),
+                                            length(HEADER_VARIABLES))))
 }
 
 #### Records
