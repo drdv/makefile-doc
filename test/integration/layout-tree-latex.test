@@ -1,0 +1,65 @@
+#: desc: Tree layout in LaTeX: pmboxdraw draws the branches
+#: layout: tree
+-v OUTPUT_FORMAT=latex test/fixtures/Makefile.layout-tree
+#: stdout
+\documentclass{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage{xcolor}
+\usepackage{alltt}
+\usepackage{upquote}
+\usepackage[top=0cm, bottom=0cm, left=0cm, right=0cm]{geometry}
+\usepackage{varwidth}
+\usepackage[active,tightpage]{preview}
+\usepackage[normalem]{ulem}
+
+\setlength{\fboxsep}{0pt}
+
+\newcommand{\bgcolor}[2]{\colorbox{#1}{\vphantom{Ay}#2}}
+
+\PreviewEnvironment{varwidth}
+
+\definecolor{makefile-doc-attention}{HTML}{dc322f}
+\definecolor{makefile-doc-section}{HTML}{859900}
+\definecolor{makefile-doc-deprecated}{HTML}{b58900}
+\definecolor{makefile-doc-default}{HTML}{268bd2}
+\definecolor{makefile-doc-backticks}{HTML}{b58900}
+
+\pagestyle{empty}
+\usepackage{pmboxdraw}
+\ifPDFTeX\else
+  \usepackage{newunicodechar}
+  \newunicodechar{├}{\textSFviii}
+  \newunicodechar{└}{\textSFii}
+  \newunicodechar{│}{\textSFxi}
+  \newunicodechar{─}{\textSFx}
+\fi
+\begin{document}
+
+\begin{varwidth}{\linewidth}
+
+\begin{alltt}
+Targets
+├── \textcolor{makefile-doc-default}{help}               Show this help
+├── \textcolor{makefile-doc-section}{Build}
+│   \textcolor{makefile-doc-section}{(\textcolor{makefile-doc-backticks}{make build} first)}
+│   ├── \textcolor{makefile-doc-default}{build}          Compile the project
+│   └── \textcolor{makefile-doc-default}{test}           Run the tests
+│                        (set \textcolor{makefile-doc-backticks}{JOBS} to run them in parallel)
+└── \textcolor{makefile-doc-section}{Release}
+    ├── \textcolor{makefile-doc-attention}{publish}        Publish the release
+    └── \textcolor{makefile-doc-deprecated}{upload}         Upload the release (deprecated, use \textcolor{makefile-doc-backticks}{publish})
+Variables
+├── \textcolor{makefile-doc-section}{Build}
+│   \textcolor{makefile-doc-section}{(\textcolor{makefile-doc-backticks}{make build} first)}
+│   └── \textcolor{makefile-doc-default}{JOBS}           Number of parallel jobs
+└── \textcolor{makefile-doc-section}{Release}
+    └── \textcolor{makefile-doc-default}{DEST (fixed)}   Where to publish (a <dir>)
+\end{alltt}
+\end{varwidth}
+\end{document}

@@ -27,6 +27,10 @@ BEGIN {
     exit 1
   }
 
+  if (OUTPUT_FORMAT == "LATEX") {
+    layout_tree_latex_packages()
+  }
+
   LAYOUT_TREE_BRANCH = "├── "
   LAYOUT_TREE_LAST_BRANCH = "└── "
   LAYOUT_TREE_PIPE = "│   "
@@ -36,6 +40,24 @@ BEGIN {
 
 END {
   printf("%s", layout_tree_document())
+}
+
+# Add to the LaTeX preamble the packages that draw the branches.
+#
+# The fonts have no box-drawing characters: pmboxdraw draws them. \ifPDFTeX comes from the
+# iftex that the script loads.
+function layout_tree_latex_packages(i) { #locals
+  i = index(OUTPUT_HEADER, "\\begin{document}")
+  OUTPUT_HEADER = substr(OUTPUT_HEADER, 1, i - 1) \
+                  "\\usepackage{pmboxdraw}\n" \
+                  "\\ifPDFTeX\\else\n" \
+                  "  \\usepackage{newunicodechar}\n" \
+                  "  \\newunicodechar{├}{\\textSFviii}\n" \
+                  "  \\newunicodechar{└}{\\textSFii}\n" \
+                  "  \\newunicodechar{│}{\\textSFxi}\n" \
+                  "  \\newunicodechar{─}{\\textSFx}\n" \
+                  "\\fi\n" \
+                  substr(OUTPUT_HEADER, i)
 }
 
 # Return the documentation of the DISPLAY records as a tree, in the output format.
