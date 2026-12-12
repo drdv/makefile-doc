@@ -35,16 +35,18 @@ OUTPUT_FORMAT :=
 ## Colors of the HTML and LaTeX output, e.g., FG:F7F7F7,BG:000000
 PALETTE :=
 
+LAYOUT := misc/layouts/tree_layout.awk
+
 .PHONY: help
 ## Show this help
 help: VFLAGS := \
 	-v PALETTE='$(PALETTE)' \
 	-v OUTPUT_FORMAT=$(OUTPUT_FORMAT)
 help:
-	@$(AWK) $(VFLAGS) -f $(MAKEFILE_DOC) $(MAKEFILE_LIST)
+	@$(AWK) $(VFLAGS) -f $(MAKEFILE_DOC) $(if $(LAYOUT),-f $(LAYOUT)) $(MAKEFILE_LIST)
 
 ##@
-##@------ Tests ------
+##@ Tests
 ##@
 
 ## Run the integration and unit tests for a given `PLATFORM`
@@ -81,7 +83,7 @@ build-platforms:
 	@$(UV_RUN) python -m tools.platforms build --engine $(ENGINE) '$(PLATFORM)'
 
 ##@
-##@------ Development ------
+##@ Development
 ##@
 
 ## Generate a coverage report (coverage-reports/all.html)
@@ -106,7 +108,7 @@ bump:
 	@$(RELEASE_CMD) bump "$(V)"
 
 ##@
-##@------ Clean ------
+##@ Clean
 ##@
 
 ## Remove caches, coverage reports, and the demo and benchmark files
@@ -141,7 +143,8 @@ $(DEMO_DIR)/demo.html: FORMAT := html
 $(DEMO_DIR)/demo.tex: FORMAT := latex
 $(DEMO_DIR)/demo.html $(DEMO_DIR)/demo.tex: $(DEMO) $(MAKEFILE_DOC)
 	@mkdir -p $(@D)
-	@$(AWK) $(DEMO_FLAGS) -v OUTPUT_FORMAT=$(FORMAT) -f $(MAKEFILE_DOC) $(DEMO) > $@
+	@$(AWK) $(DEMO_FLAGS) -v OUTPUT_FORMAT=$(FORMAT) \
+		-f $(MAKEFILE_DOC) $(if $(LAYOUT),-f $(LAYOUT)) $(DEMO) > $@
 
 $(DEMO_DIR)/tectonic/demo.pdf: $(DEMO_DIR)/demo.tex
 	@mkdir -p $(@D)

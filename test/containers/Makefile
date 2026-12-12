@@ -15,7 +15,7 @@ BUILD_DIR := make-trace-build
 help:
 	@awk -v SUBST='$$(BIN_DIR):$(BIN_DIR)' -f ../../makefile-doc.awk $(MAKEFILE_LIST)
 
-## Build $(BIN_DIR)/make-trace (test/test_make_spec.py and test/test_make_fixtures.py use it)
+## Build $(BIN_DIR)/make-trace
 .PHONY: make-trace
 make-trace: | $(BIN_DIR)
 	rm -rf $(BUILD_DIR)
