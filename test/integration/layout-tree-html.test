@@ -1,0 +1,32 @@
+#: desc: Tree layout in HTML: the escapes and the colors of the output format
+#: layout: tree
+-v OUTPUT_FORMAT=html test/fixtures/Makefile.layout-tree
+#: stdout
+<style>
+  .makefile-doc-attention { color: #dc322f; }
+  .makefile-doc-section { color: #859900; }
+  .makefile-doc-deprecated { color: #b58900; }
+  .makefile-doc-default { color: #268bd2; }
+  .makefile-doc-backticks { color: #b58900; }
+  .makefile-doc { display: inline-block; }
+</style>
+<div class="makefile-doc">
+<pre>
+Targets
+├── <span class="makefile-doc-default">help</span>               Show this help
+├── <span class="makefile-doc-section">Build</span>
+│   <span class="makefile-doc-section">(<span class="makefile-doc-backticks">make build</span> first)</span>
+│   ├── <span class="makefile-doc-default">build</span>          Compile the project
+│   └── <span class="makefile-doc-default">test</span>           Run the tests
+│                        (set <span class="makefile-doc-backticks">JOBS</span> to run them in parallel)
+└── <span class="makefile-doc-section">Release</span>
+    ├── <span class="makefile-doc-attention">publish</span>        Publish the release
+    └── <span class="makefile-doc-deprecated">upload</span>         Upload the release (deprecated, use <span class="makefile-doc-backticks">publish</span>)
+Variables
+├── <span class="makefile-doc-section">Build</span>
+│   <span class="makefile-doc-section">(<span class="makefile-doc-backticks">make build</span> first)</span>
+│   └── <span class="makefile-doc-default">JOBS</span>           Number of parallel jobs
+└── <span class="makefile-doc-section">Release</span>
+    └── <span class="makefile-doc-default">DEST (fixed)</span>   Where to publish (a &lt;dir&gt;)
+</pre>
+</div>
