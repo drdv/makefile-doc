@@ -437,6 +437,9 @@ function init_globals() {
   #   section_id the number of that section (only if there is one)
   split("", DISPLAY)
   DISPLAY_COUNT = 0
+
+  # the layout that prints DISPLAY: the <type> of its functions layout_<type>_* (see Layout)
+  LAYOUT = "default"
 }
 
 #### Options
@@ -2252,13 +2255,21 @@ function render_warn_unmatched_subst(matched, j, k) { #locals
 }
 
 # Print the warnings to stderr, then the documentation or the DISPLAY format to stdout.
+#
+# With a LAYOUT other than default, the documentation is left to that layout.
 function render_print(document) { #locals
   render_prepare()
   render_warn_unmatched_subst()
   if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
     print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
   }
-  document = OUTPUT_FORMAT == "DISPLAY" ? render_display() : layout_default_document()
+  if (OUTPUT_FORMAT == "DISPLAY") {
+    document = render_display()
+  } else if (LAYOUT == "default") {
+    document = layout_default_document()
+  } else {
+    return # another layout prints DISPLAY in its END (see Layout)
+  }
   printf("%s", document)
 }
 
@@ -2327,6 +2338,10 @@ function render_display_tag(tag) {
 # A layout arranges the DISPLAY records in the output format. The functions layout_* are shared
 # by all layouts, and layout_<type>_* belong to the layout <type>, so that the functions of
 # different layouts do not clash.
+#
+# Another layout is a file given with -f after this script. Its BEGIN sets LAYOUT to its <type>,
+# so that render_print does not print the default layout, and its END prints DISPLAY: END
+# blocks run in the order of the files, so DISPLAY is filled by then.
 
 # Return string with the text of each region in backticks colored with color_code.
 #
