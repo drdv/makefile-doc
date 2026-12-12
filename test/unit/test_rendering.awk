@@ -1,5 +1,5 @@
-# Check the section Rendering of the script: what is displayed (render_prepare), and
-# its layout (render_documentation).
+# Check the sections Rendering and Layout of the script: what is displayed (render_prepare),
+# and the default layout (layout_default_document).
 
 # ---------------------------------------------------------------------------------------
 # interface -> DISPLAY: what is displayed (render_prepare)
@@ -141,32 +141,6 @@ function test_render_warn_unmatched_subst() {
         "makefile-doc: warning: SUBST: $(Q) matches nothing in the scope tvd\n")
 }
 
-# ---------------------------------------------------------------------------------------
-# DISPLAY -> text: the layout (render_documentation)
-# ---------------------------------------------------------------------------------------
-
-function test_render_substitute_backticks() {
-  default_settings()
-  COLOR_BACKTICKS_CODE = ">>>"
-  COLOR_RESET_CODE = "<<<"
-
-  check("render_substitute_backticks: two regions",
-        render_substitute_backticks("this `is` a test `x` and", ">>>"),
-        "this >>>is<<< a test >>>x<<< and")
-  check("render_substitute_backticks: regions are paired from the left",
-        render_substitute_backticks("`this `is` a test `x` and`", ">>>"),
-        ">>>this <<<is>>> a test <<<x>>> and<<<")
-  check("render_substitute_backticks: inside braces",
-        render_substitute_backticks("{`1`, `2`, `3`}", ">>>"),
-        "{>>>1<<<, >>>2<<<, >>>3<<<}")
-  check("render_substitute_backticks: region with a space",
-        render_substitute_backticks("empty ` ` region", ">>>"),
-        "empty >>> <<< region")
-  check("render_substitute_backticks: empty region is left as is",
-        render_substitute_backticks("empty `` region", ">>>"),
-        "empty `` region")
-}
-
 # render_display_block and render_display_tag: the blocks of the DISPLAY format
 function test_render_display() {
   check("render_display_tag: ##", render_display_tag("##"), "default")
@@ -189,15 +163,41 @@ function test_render_display() {
         "kind:variable\nname:V\ntag:default\nsection_id:0\ndoc:\n")
 }
 
-# render_doc: the doc after the name, its lines aligned
-function test_render_doc() {
+# ---------------------------------------------------------------------------------------
+# DISPLAY -> text: the default layout (layout_default_document)
+# ---------------------------------------------------------------------------------------
+
+function test_layout_substitute_backticks() {
   default_settings()
-  check("render_doc: the lines aligned with the first one (width 1)",
-        render_doc("a\nb", 1), "   a\n    b")
+  COLOR_BACKTICKS_CODE = ">>>"
+  COLOR_RESET_CODE = "<<<"
+
+  check("layout_substitute_backticks: two regions",
+        layout_substitute_backticks("this `is` a test `x` and", ">>>"),
+        "this >>>is<<< a test >>>x<<< and")
+  check("layout_substitute_backticks: regions are paired from the left",
+        layout_substitute_backticks("`this `is` a test `x` and`", ">>>"),
+        ">>>this <<<is>>> a test <<<x>>> and<<<")
+  check("layout_substitute_backticks: inside braces",
+        layout_substitute_backticks("{`1`, `2`, `3`}", ">>>"),
+        "{>>>1<<<, >>>2<<<, >>>3<<<}")
+  check("layout_substitute_backticks: region with a space",
+        layout_substitute_backticks("empty ` ` region", ">>>"),
+        "empty >>> <<< region")
+  check("layout_substitute_backticks: empty region is left as is",
+        layout_substitute_backticks("empty `` region", ">>>"),
+        "empty `` region")
+}
+
+# layout_default_doc: the doc after the name, its lines aligned
+function test_layout_default_doc() {
+  default_settings()
+  check("layout_default_doc: the lines aligned with the first one (width 1)",
+        layout_default_doc("a\nb", 1), "   a\n    b")
   COLOR_BACKTICKS_CODE = "<b>"
   COLOR_RESET_CODE = "</b>"
-  check("render_doc: a span in backticks across lines does not color the indentation",
-        render_doc("see `foo\nbar` here", 1), "   see <b>foo</b>\n    <b>bar</b> here")
+  check("layout_default_doc: a span in backticks across lines does not color the indentation",
+        layout_default_doc("see `foo\nbar` here", 1), "   see <b>foo</b>\n    <b>bar</b> here")
 }
 
 # one DISPLAY record (no section)
@@ -208,36 +208,36 @@ function display_record(label, tag, doc) {
   DISPLAY[1, "doc"] = doc
 }
 
-# render_anchor: one DISPLAY record in, its text out (no colors)
-function test_render_anchor() {
+# layout_default_anchor: one DISPLAY record in, its text out (no colors)
+function test_layout_default_anchor() {
   default_settings()
   PADDING = "."
   display_record("t", "##", "doc")
-  check("render_anchor: the label padded to the width, then the doc", render_anchor(1, 3),
-        "t..   doc\n")
+  check("layout_default_anchor: the label padded to the width, then the doc",
+        layout_default_anchor(1, 3), "t..   doc\n")
   DISPLAY[1, "doc"] = "line 1\nline 2"
-  check("render_anchor: the next lines of the doc are aligned with the first one",
-        render_anchor(1, 3), "t..   line 1\n      line 2\n")
+  check("layout_default_anchor: the next lines of the doc are aligned with the first one",
+        layout_default_anchor(1, 3), "t..   line 1\n      line 2\n")
   DISPLAY[1, "section"] = "S"
   DISPLAY[1, "doc"] = "doc"
-  check("render_anchor: the section above", render_anchor(1, 3), "S\nt..   doc\n")
+  check("layout_default_anchor: the section above", layout_default_anchor(1, 3), "S\nt..   doc\n")
   DISPLAY[1, "section"] = ""
-  check("render_anchor: an empty section is a blank line", render_anchor(1, 3),
+  check("layout_default_anchor: an empty section is a blank line", layout_default_anchor(1, 3),
         "\nt..   doc\n")
   delete DISPLAY[1, "section"]
   display_record("long", "##", "line 1\nline 2")
-  check("render_anchor: a label wider than the column, its doc on the next line",
-        render_anchor(1, 2), "long\n     line 1\n     line 2\n")
+  check("layout_default_anchor: a label wider than the column, its doc on the next line",
+        layout_default_anchor(1, 2), "long\n     line 1\n     line 2\n")
 }
 
-function test_render_documentation() {
+function test_layout_default_document() {
   default_settings()
   PADDING = "."
   add_anchor("variable", "VAR", "##", "v", "S")
   add_anchor("target", "t", "##", "doc", "")
   render_prepare()
-  check("render_documentation: the targets, then the variables (no colors)",
-        render_documentation(),
+  check("layout_default_document: the targets, then the variables (no colors)",
+        layout_default_document(),
         "------------------\n" \
         "Available targets:\n" \
         "------------------\n" \
@@ -252,7 +252,7 @@ function test_render_documentation() {
         "------------------\n")
 
   default_settings()
-  check("render_documentation: nothing displayed", render_documentation(), "")
+  check("layout_default_document: nothing displayed", layout_default_document(), "")
 }
 
 BEGIN {
@@ -260,12 +260,12 @@ BEGIN {
   test_render_prepare()
   test_render_apply_subst()
   test_render_warn_unmatched_subst()
-
-  # DISPLAY -> text: the layout (render_documentation)
-  test_render_substitute_backticks()
-  test_render_doc()
   test_render_display()
-  test_render_anchor()
-  test_render_documentation()
+
+  # DISPLAY -> text: the default layout (layout_default_document)
+  test_layout_substitute_backticks()
+  test_layout_default_doc()
+  test_layout_default_anchor()
+  test_layout_default_document()
   done()
 }
