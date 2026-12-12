@@ -1,0 +1,28 @@
+## Show this help
+help:
+
+##@
+##@ Build
+##@ (`make build` first)
+##@
+
+## Number of parallel jobs
+JOBS := 4
+
+## Compile the project
+build:
+
+## Run the tests
+##   (set `JOBS` to run them in parallel)
+test: build
+
+##@ Release
+
+##! Publish the release
+publish: test
+
+##% Upload the release (deprecated, use `publish`)
+upload:
+
+## Where to publish (a <dir>)
+override DEST := dist

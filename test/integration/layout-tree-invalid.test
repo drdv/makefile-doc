@@ -1,0 +1,7 @@
+#: desc: Tree layout: an invalid LAYOUT_TREE_GROUP and an OUTPUT_FORMAT without layout are errors
+#: layout: tree
+-v LAYOUT_TREE_GROUP=x -v OUTPUT_FORMAT=records test/fixtures/Makefile.layout-tree
+#: stderr
+makefile-doc: error: LAYOUT_TREE_GROUP should be KIND or SECTION
+makefile-doc: error: OUTPUT_FORMAT should be ANSI, HTML or LATEX with the tree layout
+#: exit: 1

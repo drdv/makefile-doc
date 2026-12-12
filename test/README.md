@@ -65,6 +65,7 @@ default platform is `host-awk`). The expected output can be updated by passing `
   - `trace: view`: loads `tools/trace-view.awk` instead, and the expected stdout is how the
     parser reads each line, in the format of `test/bin/make-trace` (see
     [The parser against GNU Make](#the-parser-against-gnu-make));
+  - `layout: NAME`: loads the layout `misc/layouts/NAME_layout.awk` after the script;
   - `timeout: N`: the time limit of the run in seconds (30 by default): a case that checks that
     the script stays fast fails when awk takes longer;
   - `skip-windows: REASON`: skips the case on Windows, and pytest shows REASON as the reason.

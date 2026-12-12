@@ -1,0 +1,20 @@
+#: desc: Tree layout grouped by section: each section has a branch for its targets and one for its variables
+#: layout: tree
+-v COLOR=0 -v LAYOUT_TREE_GROUP=section test/fixtures/Makefile.layout-tree
+#: stdout
+Targets
+└── help               Show this help
+Build
+(`make build` first)
+├── Targets
+│   ├── build          Compile the project
+│   └── test           Run the tests
+│                        (set `JOBS` to run them in parallel)
+└── Variables
+    └── JOBS           Number of parallel jobs
+Release
+├── Targets
+│   ├── publish        Publish the release
+│   └── upload         Upload the release (deprecated, use `publish`)
+└── Variables
+    └── DEST (fixed)   Where to publish (a <dir>)

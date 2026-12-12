@@ -12,10 +12,13 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from tools.platforms import ROOT, SCRIPT, VERSION, Awk
 
 # the keys of the `#:` lines (see test/README.md)
-META_KEYS = {"desc", "issue", "bug", "env", "stdin", "trace", "timeout", "skip-windows"}
+META_KEYS = {"desc", "issue", "bug", "env", "stdin", "trace", "layout", "timeout", "skip-windows"}
 
 # loaded before the script by the cases with `#: trace: NAME`
 TRACERS = {"state": "tools/trace-state.awk", "view": "tools/trace-view.awk"}
+
+# loaded after the script by the cases with `#: layout: NAME`
+LAYOUTS = {"tree": "misc/layouts/tree_layout.awk"}
 
 
 class Case(BaseModel):
@@ -41,6 +44,8 @@ class Case(BaseModel):
             raise ValueError(f"{self.path.name}: `#: skip-windows:` needs a reason")
         if "trace" in self.meta and self.meta["trace"][0] not in TRACERS:
             raise ValueError(f"{self.path.name}: `#: trace:` should be state or view")
+        if "layout" in self.meta and self.meta["layout"][0] not in LAYOUTS:
+            raise ValueError(f"{self.path.name}: `#: layout:` should be one of {sorted(LAYOUTS)}")
         return self
 
     @classmethod
@@ -79,6 +84,11 @@ class Case(BaseModel):
     def tracer(self) -> str | None:
         """The tool loaded before the script (`#: trace: NAME`), whose output replaces the help."""
         return TRACERS[self.meta["trace"][0]] if "trace" in self.meta else None
+
+    @property
+    def layout(self) -> str | None:
+        """The layout loaded after the script (`#: layout: NAME`)."""
+        return LAYOUTS[self.meta["layout"][0]] if "layout" in self.meta else None
 
     @property
     def timeout(self) -> int:
@@ -129,7 +139,11 @@ def test_case(awk: Awk, case: Case, request: pytest.FixtureRequest) -> None:
         pytest.skip(case.meta["skip-windows"][0])
     if awk.ansi_args and not all(arg.isascii() for arg in case.args):
         pytest.skip("awk gets its arguments in the ANSI code page, not in UTF-8")
-    program = ("-f", case.tracer, "-f", SCRIPT) if case.tracer else ("-f", SCRIPT)
+    program: tuple[str, ...] = ("-f", SCRIPT)
+    if case.tracer:
+        program = ("-f", case.tracer, *program)
+    if case.layout:
+        program = (*program, "-f", case.layout)
     try:
         proc = awk(*program, *case.args, env=case.env, stdin=case.stdin, timeout=case.timeout)
     except subprocess.TimeoutExpired:
