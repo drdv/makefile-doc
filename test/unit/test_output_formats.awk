@@ -1,5 +1,5 @@
 # Check the section Output formats of the script: colors, palette, escapes, and the
-# functions fmt_* that rendering calls.
+# functions fmt_* that the layouts call.
 
 # text with the escapes of output_format (see setup_colors)
 function escaped(output_format, text) {

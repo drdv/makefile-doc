@@ -352,7 +352,7 @@ flowchart TD
     settings -.-> parsing
 
     subgraph end_ ["END"]
-        content["Content"] --> display[("DISPLAY")]
+        content["Transformation"] --> display[("DISPLAY")]
         display --> layout["Layout (default, or LAYOUT)"]
         layout --> formats["Output formats"]
     end
@@ -371,11 +371,10 @@ flowchart TD
 
 Parsing reads no option except `RECIPEPREFIX` (the recipe prefix at the start) and `BLANK_ENDS_DOC`.
 A Makefile is therefore always parsed the same way, whatever the display options, and gives the same
-interface variables. Rendering then runs in two stages: `render_prepare` decides what is displayed
-(which anchors, under which names, with which docs and sections) and writes the `DISPLAY` records,
-and a layout prints them in the output format: the default layout of the script, or a layout file
-loaded after it that sets `LAYOUT` (see the section Layout of the script). The output always goes to
-stdout.
+interface variables. The transformation (`xform_anchors`) then decides what is displayed (which
+anchors, under which names, with which docs and sections) and fills `DISPLAY`, and a layout prints
+it in the output format: the default layout of the script, or a layout file loaded after it that
+sets `LAYOUT` (see the section Layout of the script). The output always goes to stdout.
 
 [^update]: `--update` takes one platform only and never rewrites a known-bug case.
 
