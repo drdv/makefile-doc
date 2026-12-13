@@ -127,7 +127,7 @@ unnoticed.
 <details>
 <summary>Details</summary>
 
-This relies on two properties of awk:
+Loading the harness, the script and a test file into one awk run relies on two properties of awk:
 
 - All the files given with `-f` are combined into **one program**. They share their functions and
   global variables, and their `BEGIN` blocks run in the order of the files. After that the rules
@@ -135,64 +135,12 @@ This relies on two properties of awk:
 - An `exit` in a `BEGIN` block **jumps to the `END` blocks**, skipping the remaining `BEGIN` code
   and all the rules.
 
-The command above results in the following program:
-
-```
-# --- -v assignments: done before anything else runs ---
-LIBRARY = 1
-STDERR    = "/path/to/file"
-
-# ===== 1. test/unit/harness.awk =====
-...                                    # check(), check_true(), check_bug(), stderr_text()
-function done() {
-  ...
-  exit (HARNESS_FAILED > 0 ? 1 : 0)
-}
-BEGIN {                                # BEGIN #1 (initialize harness state)
-  HARNESS_N = 0
-  ...
-}
-
-# ===== 2. makefile-doc.awk =====
-...                                    # library functions, incl. init_globals()
-BEGIN {                                # BEGIN #2
-  init_globals()                       # initialize global state
-  if (!LIBRARY) {
-    if (opt_process() > 0) {           # skipped
-      ABORT = 1
-      exit 1
-    }
-    ...
-    parser_init(RECIPEPREFIX, PARSER_STATE, PARSER_MEMORY)   # skipped
-    ...
-  }
-}
-...                                    # rules that parse a Makefile (never run)
-END {
-  ...
-  if (!LIBRARY) {
-    ...
-    render_print()                     # skipped
-  }
-}
-
-# ===== 3. test/unit/test_helpers.awk =====
-...                                    # test functions, which call check()
-BEGIN {                                # BEGIN #3
-  test_max()
-  test_text_length()
-  ...
-  done()                               # prints the number of checks, then exit
-}
-
-# --- input: /dev/null ---
-```
-
-The three `BEGIN` blocks run in order: the harness resets its counters, the script initializes its
-global state, and the test file calls the library functions and checks their results. A test file
-has no `END` block: it ends its `BEGIN` block with `done()`, which prints the number of checks and
-calls `exit`. awk then jumps to the `END` block of the script, which does nothing, so the rules that
-parse a Makefile never run and awk exits with the status of `done()` (1 if a check failed).
+The `BEGIN` blocks of the three files run in order: the harness resets its counters, the script
+initializes its global state, and the test file calls the library functions and checks their
+results. A test file has no `END` block: it ends its `BEGIN` block with `done()`, which prints the
+number of checks and calls `exit`. awk then jumps to the `END` block of the script, which does
+nothing, so the rules that parse a Makefile never run and awk exits with the status of `done()` (1
+if a check failed).
 
 Each test file runs in its own awk process, because an `exit` ends the whole program, not just one
 test file. If all the test files were to run in one process, an `exit` from any of them would
