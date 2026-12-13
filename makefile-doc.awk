@@ -67,15 +67,15 @@
 #   Options                the options: defaults, checks and derived settings
 #   Output formats         everything that depends on OUTPUT_FORMAT
 #   Parsing                the parser that reads the Makefiles, and its helpers
-#   Rendering              what is displayed (the array DISPLAY), and the display records
-#                          (OUTPUT_FORMAT=DISPLAY_RECORDS)
+#   Transformation         what is displayed: ANCHORS -> DISPLAY
+#   Rendering              the output: the anchor records, the display records or a layout
 #   Layout                 the arrangement of DISPLAY in ANSI, HTML or LATEX
-#   Records                the anchor records (OUTPUT_FORMAT and INPUT_FORMAT=ANCHOR_RECORDS)
+#   Records                the syntax of the records, and the reader of the anchor records
 #   Flow                   BEGIN and END
 # A function is in the section that owns the variables it writes. Options and Output formats
 # write the settings (opt_process, then fmt_init). Parsing, or Records with
-# INPUT_FORMAT=ANCHOR_RECORDS, writes the interface, which Rendering or Records reads (see
-# init_globals), and Layout reads DISPLAY, which Rendering writes.
+# INPUT_FORMAT=ANCHOR_RECORDS, writes the interface, which Transformation or Rendering reads
+# (see init_globals), and Layout reads DISPLAY, which Transformation writes.
 
 #### Terminology
 #   * A Makefile rule (without patterns) has the form
@@ -323,8 +323,8 @@ function init_globals() {
   # the values of OUTPUT_FORMAT (see fmt_init)
   OUTPUT_FORMATS = "ANSI HTML LATEX DISPLAY_RECORDS ANCHOR_RECORDS"
   INPUT_FORMATS = "MAKEFILE ANCHOR_RECORDS" # the values of INPUT_FORMAT
-  ANCHOR_RECORDS_VERSION = 1 # the version of the ANCHOR_RECORDS format (see records_print)
-  DISPLAY_RECORDS_VERSION = 1 # the version of the DISPLAY_RECORDS format (see render_display)
+  ANCHOR_RECORDS_VERSION = 1 # the version of the anchor records (see render_anchor_records)
+  DISPLAY_RECORDS_VERSION = 1 # the version of the display records (see render_display_records)
   PROGRAM = "makefile-doc" # the name at the start of the warnings and the errors
 
   # The special built-in targets of GNU Make (see parser_all_special). Suffix rules, which
@@ -419,8 +419,8 @@ function init_globals() {
   split("", PARSER_CONTEXT)
 
   # ---------------------------------------------------------------------------------------
-  # The interface between parsing and rendering. Parsing (or records_read_anchor) writes it,
-  # and rendering (or records_print) reads it.
+  # The interface between parsing and the transformation. Parsing (or records_read_anchor)
+  # writes it, and the transformation (or render_anchor_records) reads it.
   # ---------------------------------------------------------------------------------------
   # every definition of a documented anchor, in file order (a redefinition too):
   # ANCHORS[k, field], k = 1..ANCHOR_COUNT, with the fields
@@ -439,7 +439,7 @@ function init_globals() {
   FILES_PROCESSED = "" # the names of the input files, separated by spaces (see parser_list_files)
 
   # ---------------------------------------------------------------------------------------
-  # Rendering
+  # Transformation
   # ---------------------------------------------------------------------------------------
   # the displayed anchors, each from its last definition in ANCHORS, in the order of these
   # definitions: DISPLAY[k, field], k = 1..DISPLAY_COUNT, with the fields
@@ -451,7 +451,7 @@ function init_globals() {
   #   rule       N for the Nth rule of a double-colon target, "" otherwise
   #   label      the name as displayed, e.g., t~2, a b& or CC (fixed)
   #   doc        the doc
-  #   section    the section displayed above it (only if any, see render_place_sections)
+  #   section    the section displayed above it (only if any, see xform_place_sections)
   #   section_id the number of that section (only if any)
   # The names, labels, docs and sections are after SUBST.
   # Interface: layouts
@@ -1147,7 +1147,7 @@ function fmt_latex_header(header) { #locals
 }
 
 # ---------------------------------------------------------------------------------------
-# What rendering calls
+# What the layouts call
 # ---------------------------------------------------------------------------------------
 
 # Return text with the escapes of the output format.
@@ -2124,13 +2124,20 @@ INPUT_FORMAT == "MAKEFILE" {
   }
 }
 
-#### Rendering
-# The documentation is displayed in two stages. render_prepare decides what is displayed and
-# fills DISPLAY. A layout (see Layout) then arranges it in the output format, or
-# render_display writes it as display records. render_print runs both and prints the result.
+#### Transformation
+# ANCHORS -> DISPLAY: what is displayed (xform_anchors).
+
+# Fill DISPLAY from ANCHORS, and warn about what the options leave out.
+function xform_anchors() {
+  xform_prepare()
+  xform_warn_unmatched_subst()
+  if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
+    print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
+  }
+}
 
 # Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUBST.
-function render_prepare(k, key, last, sections, section_ids) { #locals
+function xform_prepare(k, key, last, sections, section_ids) { #locals
   split("", last)
 
   for (k = 1; k <= ANCHOR_COUNT; k++) {
@@ -2138,7 +2145,7 @@ function render_prepare(k, key, last, sections, section_ids) { #locals
   }
   # last[key]  the index in ANCHORS of the last definition of the anchor
 
-  render_place_sections(last, sections, section_ids)
+  xform_place_sections(last, sections, section_ids)
   # Together (last, sections) give the following rule: the last definition of an anchor
   # decides whether it is displayed and a displayed anchor appears once:
   #   - at the position of its last definition
@@ -2147,8 +2154,8 @@ function render_prepare(k, key, last, sections, section_ids) { #locals
 
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     key = ANCHORS[k, "kind"] SUBSEP ANCHORS[k, "name"]
-    if (last[key] == k && render_is_displayed(k)) {
-      render_add_display_record(k, key, sections, section_ids)
+    if (last[key] == k && xform_is_displayed(k)) {
+      xform_add_display_record(k, key, sections, section_ids)
     }
   }
 }
@@ -2157,7 +2164,7 @@ function render_prepare(k, key, last, sections, section_ids) { #locals
 #
 # HIDE_VARS and HIDE_DEPRECATED only hide anchors: the parsing and the warnings do not depend
 # on them.
-function render_is_displayed(k) {
+function xform_is_displayed(k) {
   if (HIDE_VARS && ANCHORS[k, "kind"] == "variable") {
     return 0
   }
@@ -2173,15 +2180,15 @@ function render_is_displayed(k) {
 #
 # Sections with no documented anchor between them are already merged by the parser. Only the
 # last definition of an anchor takes a section: an earlier one is skipped, like a hidden anchor.
-# last is as in render_prepare.
+# last is as in xform_prepare.
 #
 # Fill:
 #   sections[key]:    the section displayed above the anchor
 #   section_ids[key]: the number of that section, in the order of the Makefiles (from 1), the
 #                     same for the target and the variable that it is displayed above
-function render_place_sections(last,
-                               sections, section_ids, #fill
-                               k, key, kind, waiting, section, count) { #locals
+function xform_place_sections(last,
+                              sections, section_ids, #fill
+                              k, key, kind, waiting, section, count) { #locals
   split("", sections)
   split("", section_ids)
   # waiting[kind]: 1 if the current section has not been given to an anchor of kind yet
@@ -2196,7 +2203,7 @@ function render_place_sections(last,
     }
 
     key = kind SUBSEP ANCHORS[k, "name"]
-    if (waiting[kind] && last[key] == k && render_is_displayed(k)) {
+    if (waiting[kind] && last[key] == k && xform_is_displayed(k)) {
       sections[key] = section
       section_ids[key] = count
       waiting[kind] = 0
@@ -2207,28 +2214,28 @@ function render_place_sections(last,
 # Add the record of a displayed anchor to DISPLAY (see init_globals for its fields).
 #
 # k is its last definition in ANCHORS, and key is its key in sections and section_ids.
-function render_add_display_record(k, key, sections, section_ids,
-                                   scope, fields) { #locals
+function xform_add_display_record(k, key, sections, section_ids,
+                                  scope, fields) { #locals
   scope = ANCHORS[k, "kind"] == "target" ? "t" : "v"
   if (split(ANCHORS[k, "name"], fields, SUBSEP) == 1) {
     fields[2] = fields[3] = "" # a plain target or a variable (see parser_form_target_name)
   }
   DISPLAY_COUNT++
   DISPLAY[DISPLAY_COUNT, "kind"] = ANCHORS[k, "kind"]
-  DISPLAY[DISPLAY_COUNT, "name"] = render_apply_subst(fields[1], scope)
+  DISPLAY[DISPLAY_COUNT, "name"] = xform_apply_subst(fields[1], scope)
   DISPLAY[DISPLAY_COUNT, "grouped"] = fields[2] != "" ? 1 : 0
   DISPLAY[DISPLAY_COUNT, "rule"] = fields[3]
   DISPLAY[DISPLAY_COUNT, "fixed"] = ANCHORS[k, "fixed"]
   DISPLAY[DISPLAY_COUNT, "tag"] = ANCHORS[k, "tag"]
-  DISPLAY[DISPLAY_COUNT, "doc"] = render_apply_subst(ANCHORS[k, "doc"], "d")
+  DISPLAY[DISPLAY_COUNT, "doc"] = xform_apply_subst(ANCHORS[k, "doc"], "d")
   if (key in sections) {
-    DISPLAY[DISPLAY_COUNT, "section"] = render_apply_subst(sections[key], "d")
+    DISPLAY[DISPLAY_COUNT, "section"] = xform_apply_subst(sections[key], "d")
     DISPLAY[DISPLAY_COUNT, "section_id"] = section_ids[key]
   }
 
   # "(fixed)": the command line cannot change the variable (see parser_is_fixed)
-  DISPLAY[DISPLAY_COUNT, "label"] = render_apply_subst(anchor_display_name(ANCHORS[k, "name"]),
-                                                       scope)
+  DISPLAY[DISPLAY_COUNT, "label"] = xform_apply_subst(anchor_display_name(ANCHORS[k, "name"]),
+                                                      scope)
   if (DISPLAY[DISPLAY_COUNT, "fixed"]) {
     DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "label"] " (fixed)"
   }
@@ -2236,11 +2243,11 @@ function render_add_display_record(k, key, sections, section_ids,
 
 # Return text after the SUBST substitutions whose scope has the letter scope.
 #
-# See render_scan_subst.
-function render_apply_subst(text, scope,
-                            matched) { #locals
+# See xform_scan_subst.
+function xform_apply_subst(text, scope,
+                           matched) { #locals
   split("", matched)
-  return render_scan_subst(text, scope, matched)
+  return xform_scan_subst(text, scope, matched)
 }
 
 # Return text after the SUBST substitutions whose scope has the letter scope, in one pass.
@@ -2254,9 +2261,9 @@ function render_apply_subst(text, scope,
 #
 # Update:
 #   matched[k] = 1   for each substitution k that is applied
-function render_scan_subst(text, scope,
-                           matched, #update
-                           result, rest, p, k) { #locals
+function xform_scan_subst(text, scope,
+                          matched, #update
+                          result, rest, p, k) { #locals
   result = ""
   while ((p = index(text, "$")) > 0) {
     result = result substr(text, 1, p - 1)
@@ -2287,15 +2294,15 @@ function render_scan_subst(text, scope,
 # Warn about each SUBST substitution that is applied to no name, doc or section of its scope.
 #
 # Every record of ANCHORS is scanned, displayed or not, so that the warning does not depend
-# on HIDE_VARS and HIDE_DEPRECATED. The scan is the one of render_apply_subst, so the warning
+# on HIDE_VARS and HIDE_DEPRECATED. The scan is the one of xform_apply_subst, so the warning
 # agrees with what is replaced.
-function render_warn_unmatched_subst(matched, j, k) { #locals
+function xform_warn_unmatched_subst(matched, j, k) { #locals
   split("", matched)
   for (j = 1; j <= ANCHOR_COUNT; j++) {
-    render_scan_subst(anchor_display_name(ANCHORS[j, "name"]),
-                      ANCHORS[j, "kind"] == "target" ? "t" : "v", matched)
-    render_scan_subst(ANCHORS[j, "doc"], "d", matched)
-    render_scan_subst(array_get(ANCHORS, j SUBSEP "section"), "d", matched)
+    xform_scan_subst(anchor_display_name(ANCHORS[j, "name"]),
+                     ANCHORS[j, "kind"] == "target" ? "t" : "v", matched)
+    xform_scan_subst(ANCHORS[j, "doc"], "d", matched)
+    xform_scan_subst(array_get(ANCHORS, j SUBSEP "section"), "d", matched)
   }
   for (k = 1; k <= SUBST_COUNT; k++) {
     if (!(k in matched)) {
@@ -2305,17 +2312,18 @@ function render_warn_unmatched_subst(matched, j, k) { #locals
   }
 }
 
-# Print the warnings to stderr, then the documentation or the display records to stdout.
+#### Rendering
+# The output, to stdout: render_print prints the anchor records, the display records or the
+# documentation of a layout (see Layout).
+
+# Print the output of OUTPUT_FORMAT.
 #
 # With a LAYOUT other than default, the documentation is left to that layout.
 function render_print(document) { #locals
-  render_prepare()
-  render_warn_unmatched_subst()
-  if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
-    print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
-  }
-  if (OUTPUT_FORMAT == "DISPLAY_RECORDS") {
-    document = render_display()
+  if (OUTPUT_FORMAT == "ANCHOR_RECORDS") {
+    document = render_anchor_records()
+  } else if (OUTPUT_FORMAT == "DISPLAY_RECORDS") {
+    document = render_display_records()
   } else if (LAYOUT == "default") {
     document = layout_default_document()
   } else {
@@ -2326,7 +2334,7 @@ function render_print(document) { #locals
 
 # Return the display records (OUTPUT_FORMAT=DISPLAY_RECORDS): a header, then a block for each
 # record of DISPLAY, in the syntax of the anchor records (see Records).
-function render_display(k, current, text) { #locals
+function render_display_records(k, current, text) { #locals
   text = sprintf("format:makefile-doc-display-records %d\nfiles:%s\n", DISPLAY_RECORDS_VERSION,
                  FILES_PROCESSED)
   # current[kind]: the section_id of the last section in the list of kind so far
@@ -2335,14 +2343,14 @@ function render_display(k, current, text) { #locals
     if ((k, "section_id") in DISPLAY) {
       current[DISPLAY[k, "kind"]] = DISPLAY[k, "section_id"]
     }
-    text = text "\n" render_display_block(k, current[DISPLAY[k, "kind"]])
+    text = text "\n" render_display_record(k, current[DISPLAY[k, "kind"]])
   }
   return text
 }
 
 # Return the record k of DISPLAY as a block, under the section numbered section_id.
-function render_display_block(k, section_id,
-                              doc, block) { #locals
+function render_display_record(k, section_id,
+                               doc, block) { #locals
   doc = strip_trailing_blanks(DISPLAY[k, "doc"])
 
   block = "kind:" DISPLAY[k, "kind"] "\n" "name:" DISPLAY[k, "name"] "\n" \
@@ -2359,6 +2367,42 @@ function render_display_block(k, section_id,
   if ((k, "section") in DISPLAY) {
     block = block records_lines("section", strip_trailing_blanks(DISPLAY[k, "section"]))
   }
+  return block
+}
+
+# Return the anchor records (OUTPUT_FORMAT=ANCHOR_RECORDS): a header, then a block for each
+# record of ANCHORS (see Records).
+function render_anchor_records(k, text) { #locals
+  text = sprintf("format:makefile-doc-anchor-records %d\nfiles:%s\n", ANCHOR_RECORDS_VERSION,
+                 FILES_PROCESSED)
+  for (k = 1; k <= ANCHOR_COUNT; k++) {
+    text = text "\n" render_anchor_record(k)
+  }
+  return text
+}
+
+# Return the record k of ANCHORS as a block.
+function render_anchor_record(k,
+                              fields, block) { #locals
+  if (split(ANCHORS[k, "name"], fields, SUBSEP) == 1) {
+    fields[2] = fields[3] = "" # a plain target or a variable (see parser_form_target_name)
+  }
+
+  block = "kind:" ANCHORS[k, "kind"] "\n" "name:" fields[1] "\n"
+  if (fields[2] != "") { block = block "grouped:1\n" }
+  if (fields[3] != "") { block = block "rule:" fields[3] "\n" }
+  if ((k, "assignment") in ANCHORS) { block = block "assignment:1\n" }
+
+  block = block "tag:" ANCHORS[k, "tag"] "\n"
+  if (ANCHORS[k, "fixed"]) {
+    block = block "fixed:1\n"
+  }
+
+  block = block records_lines("doc", ANCHORS[k, "doc"])
+  if ((k, "section") in ANCHORS) {
+    block = block records_lines("section", ANCHORS[k, "section"])
+  }
+
   return block
 }
 
@@ -2520,8 +2564,10 @@ function layout_default_separator(character, len_anchors) {
 }
 
 #### Records
-# OUTPUT_FORMAT=ANCHOR_RECORDS prints the output of the parser, the interface (see
-# init_globals), as records, and INPUT_FORMAT=ANCHOR_RECORDS reads records instead of Makefiles.
+# The anchor records hold the output of the parser, the interface (see init_globals).
+# render_anchor_records writes them (OUTPUT_FORMAT=ANCHOR_RECORDS), and INPUT_FORMAT=ANCHOR_RECORDS
+# reads them instead of Makefiles. The display records (render_display_records) have the same
+# syntax.
 #
 # Format: blocks separated by a blank line, with one KEY:VALUE per line (the value is the rest of
 # the line after the first colon).
@@ -2555,40 +2601,6 @@ function layout_default_separator(character, len_anchors) {
 #     empty) in each block. The blanks around a name are ignored.
 #   - An invalid block is an error: makefile-doc stops without output (exit status 1).
 #   - The warnings about the Makefiles are not repeated: they were printed with the records.
-
-# Print the interface in the ANCHOR_RECORDS format.
-function records_print(k) { #locals
-  printf("format:makefile-doc-anchor-records %d\nfiles:%s\n", ANCHOR_RECORDS_VERSION,
-         FILES_PROCESSED)
-  for (k = 1; k <= ANCHOR_COUNT; k++) {
-    printf("\n%s", records_anchor(k))
-  }
-}
-
-# Return the record k of ANCHORS as a block.
-function records_anchor(k,
-                        fields, block) { #locals
-  if (split(ANCHORS[k, "name"], fields, SUBSEP) == 1) {
-    fields[2] = fields[3] = "" # a plain target or a variable (see parser_form_target_name)
-  }
-
-  block = "kind:" ANCHORS[k, "kind"] "\n" "name:" fields[1] "\n"
-  if (fields[2] != "") { block = block "grouped:1\n" }
-  if (fields[3] != "") { block = block "rule:" fields[3] "\n" }
-  if ((k, "assignment") in ANCHORS) { block = block "assignment:1\n" }
-
-  block = block "tag:" ANCHORS[k, "tag"] "\n"
-  if (ANCHORS[k, "fixed"]) {
-    block = block "fixed:1\n"
-  }
-
-  block = block records_lines("doc", ANCHORS[k, "doc"])
-  if ((k, "section") in ANCHORS) {
-    block = block records_lines("section", ANCHORS[k, "section"])
-  }
-
-  return block
-}
 
 # Return a line key:line for each line of text, or key: if text is "".
 function records_lines(key, text,
@@ -2738,7 +2750,8 @@ INPUT_FORMAT == "ANCHOR_RECORDS" {
 }
 
 #### Flow
-# BEGIN: the initialization and the options; END: the rendering or the records (or the help).
+# BEGIN: the initialization and the options; END: the transformation and the rendering (or the
+# help).
 
 # Initialize the global variables and, unless LIBRARY is 1, process the options.
 BEGIN {
@@ -2754,7 +2767,7 @@ BEGIN {
   }
 }
 
-# Display the documentation or print the records, or print the help.
+# Finish the parsing, then transform and render, or print the help.
 #
 # END runs even after an exit in BEGIN, so it does nothing when BEGIN failed.
 END {
@@ -2780,11 +2793,10 @@ END {
                         (FILES_PROCESSED != "" ? FILES_PROCESSED : "the records"))
     }
 
-    if (OUTPUT_FORMAT == "ANCHOR_RECORDS") {
-      records_print()
-    } else {
-      render_print()
+    if (OUTPUT_FORMAT != "ANCHOR_RECORDS") {
+      xform_anchors() # the anchor records hold every anchor, as parsed
     }
+    render_print()
   }
 }
 
