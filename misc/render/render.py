@@ -5,22 +5,8 @@
 # ///
 """Render the DISPLAY output of makefile-doc with a Jinja2 template.
 
-    awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile |
-      uv run misc/render/render.py [-t TEMPLATE]
-
-The default template is tree.j2, next to this script.
-
-The template receives:
-  files      the files processed (the header key `files`)
-  anchors    the blocks, in order, each a dict with kind, name, tag, section_id (an int), doc
-             (a list of lines) and section (a list of lines, or None)
-  width      the width of the widest name, in terminal columns
-and the helpers:
-  columns(text)                     the width of text, in terminal columns
-  pad(text, width)                  text followed by blanks up to width columns
-  ansi(param)                       the ANSI escape sequence of a color parameter, e.g., 34
-  backticks(text, start, end)       text with each region in backticks between start and end,
-                                    without the backticks
+awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile |
+  uv run misc/render/render.py [-t TEMPLATE]
 """
 
 import argparse
@@ -87,7 +73,7 @@ def main() -> None:
         "-t",
         "--template",
         type=Path,
-        default=Path(__file__).parent / "tree.j2",
+        default=Path(__file__).parent / "sections.j2",
         help="the Jinja2 template (default: %(default)s)",
     )
     parser.add_argument("input", nargs="?", type=Path, help="the DISPLAY stream (default: stdin)")
