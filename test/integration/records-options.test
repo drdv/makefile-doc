@@ -1,4 +1,4 @@
-#: desc: RECORDS output: every anchor with its tag and override, whatever the options of the display
+#: desc: RECORDS output: every anchor with its tag and fixed, whatever the options of the display
 -v OUTPUT_FORMAT=records -v HIDE_VARS=1 -v HIDE_DEPRECATED=1 -v COLOR=1 -v SUBST='$(X):x' test/fixtures/Makefile.docs-tags test/fixtures/Makefile.vars-override
 #: stdout
 format:makefile-doc 1
@@ -34,7 +34,7 @@ doc:A normal target
 kind:variable
 name:PREFIX
 tag:##
-override:1
+fixed:1
 doc:Install prefix (cannot be changed)
 
 kind:variable
@@ -50,13 +50,13 @@ doc:A variable named override
 kind:variable
 name:BANNER
 tag:##
-override:1
+fixed:1
 doc:A multi-line variable, fixed
 
 kind:variable
 name:JOBS
 tag:##
-override:1
+fixed:1
 doc:Exported and fixed
 
 kind:variable

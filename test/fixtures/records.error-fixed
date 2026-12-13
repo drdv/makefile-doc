@@ -4,5 +4,5 @@ files:Makefile
 kind:variable
 name:V
 tag:##
-override:yes
+fixed:yes
 doc:A variable
