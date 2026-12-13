@@ -3,7 +3,7 @@
 -v COLOR=0 test/fixtures/Makefile.targets-whitespace
 #: stdout
 --------------------------------
-Available targets:
+Targets:
 --------------------------------
 single-space                       Single-colon with spaces
 single-tab                         Single-colon with a tab

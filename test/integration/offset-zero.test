@@ -1,10 +1,10 @@
 #: desc: OFFSET is the gap between the longest name and the docs
 -v COLOR=0 -v OFFSET=0 test/fixtures/Makefile.offset
 #: stdout
-------------------
-Available targets:
-------------------
+-------------
+Targets:
+-------------
 first        With a blank after the tag
 second-targetWithout a blank after the tag
 third          With three blanks: two are kept
-------------------
+-------------

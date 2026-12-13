@@ -2,7 +2,7 @@
 -v COLOR=0 -v DOC_COLUMN=30 test/fixtures/Makefile.doc-column
 #: stdout
 ---------------------------
-Available targets:
+Targets:
 ---------------------------
 build                         Build everything
 list-installed-packages       List the files of an installed package,

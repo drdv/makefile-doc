@@ -2,13 +2,13 @@
 #: env: NO_COLOR=1
 test/fixtures/Makefile.options
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 t   A target
 
-------------------
+----------
 Variables:
-------------------
+----------
 V   A variable
-------------------
+----------

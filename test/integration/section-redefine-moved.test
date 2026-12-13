@@ -3,12 +3,12 @@
 #: stderr
 makefile-doc:test/fixtures/Makefile.section-redefine-moved:13: warning: redefined docs of target 'build'
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 === Build
 test    Run the tests
 === CI only
 build   Build with coverage
 t       Other
-------------------
+----------

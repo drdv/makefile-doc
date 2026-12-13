@@ -2,9 +2,9 @@
 #: issue: 140
 -v COLOR=0 test/fixtures/Makefile.docs-banner
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 t2   Docs below a banner
 t7   Docs above a target with an inline banner
-------------------
+----------

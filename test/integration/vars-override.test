@@ -1,9 +1,9 @@
 #: desc: A variable set with override is marked (fixed): the command line cannot change it
 -v COLOR=0 test/fixtures/Makefile.vars-override
 #: stdout
-------------------
+--------------
 Variables:
-------------------
+--------------
 PREFIX (fixed)   Install prefix (cannot be changed)
 BUILD            Build type
 override         A variable named override
@@ -12,4 +12,4 @@ JOBS (fixed)     Exported and fixed
 CFLAGS           Appended to the command line value, not fixed
 MODE             Set only if the command line does not set it, not fixed
 FOOTER           A multi-line variable appended to, not fixed
-------------------
+--------------

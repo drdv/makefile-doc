@@ -2,15 +2,15 @@
 #: issue: 105
 -v COLOR=0 test/fixtures/Makefile.backslash-anchor
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 t   d
 a   after a tab-indented continuation
 z   documented
 
-------------------
+----------
 Variables:
-------------------
+----------
 X   v
-------------------
+----------

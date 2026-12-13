@@ -2,7 +2,7 @@
 -v COLOR=0 test/fixtures/Makefile.backslash-comments
 #: stdout
 -------------------
-Available targets:
+Targets:
 -------------------
 t-tab                 A doc indented with a tab (outside a rule) continued
 t-space-tab           A doc indented with a space and a tab continued

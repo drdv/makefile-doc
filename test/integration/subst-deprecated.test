@@ -2,8 +2,8 @@
 #: issue: 69
 -v COLOR=0 -v HIDE_DEPRECATED=1 -v SUBST='$(NEW):t1' test/fixtures/Makefile.subst-deprecated
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 t1   Visible target
-------------------
+----------

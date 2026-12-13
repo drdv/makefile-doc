@@ -2,13 +2,13 @@
 #: issue: 124
 -v COLOR=0 -v HIDE_DEPRECATED=1 test/fixtures/Makefile.docs-tags-hidden-width
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 t   A target
 
-------------------
+----------
 Variables:
-------------------
+----------
 V   A variable
-------------------
+----------

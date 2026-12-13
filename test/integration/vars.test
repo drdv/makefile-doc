@@ -3,17 +3,17 @@
 #: stderr
 makefile-doc:test/fixtures/Makefile.vars:33: warning: redefined docs of variable 'VAR6'
 #: stdout
-------------------
-Available targets:
-------------------
+-------------
+Targets:
+-------------
 
 ----- This section is anchored on a target and a variable -----
 
 some-target     some target (the above section also goes to x)
 
-------------------
+-------------
 Variables:
-------------------
+-------------
 VAR1_1          First variable (with value)
 VAR1_0          First variable (without value)
 VAR2_1          Second variable (with value)
@@ -32,4 +32,4 @@ VAR6            Overwrites previous docs for this variable (change to deprecated
 x               A one letter variable
 y               A one letter variable inline docs
 .DEFAULT_GOAL   Default goal
-------------------
+-------------

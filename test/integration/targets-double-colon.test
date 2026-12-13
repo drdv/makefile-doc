@@ -1,9 +1,9 @@
 #: desc: Each documented double-colon rule is displayed with its index (target~N)
 -v COLOR=0 test/fixtures/Makefile.targets-double-colon
 #: stdout
-------------------
-Available targets:
-------------------
+----------------
+Targets:
+----------------
 double-colon-A~1   This is the first double-colon target from group A
                    It has two lines of description
 double-colon-B~1   group B first documented
@@ -14,4 +14,4 @@ dc~1               This is a top doc for dc~1
 dc~2               dc~2: a target-specific assignment, not a rule: it documents the next rule
 dc~3               dc~3: a target-specific assignment again: it documents the next rule
 dc~7               dc~7: the undocumented rules before it count too
-------------------
+----------------

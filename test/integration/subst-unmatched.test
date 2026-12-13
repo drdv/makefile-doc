@@ -4,8 +4,8 @@
 makefile-doc: warning: SUBST: $(SRCS:.c=.o) matches nothing in the scope v
 makefile-doc: warning: SUBST: $(SRC) matches nothing in the scope tvd
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 a.o b.o   Compile $(SRCS:.c=.o)
-------------------
+----------

@@ -13,7 +13,7 @@
 <div class="makefile-doc">
 <pre>
 ------------------------
-Available targets:
+Targets:
 ------------------------
 <span class="makefile-doc-default">t.......................</span>   A target with a short name
 <span class="makefile-doc-default">longer-target-name......</span>   More characters

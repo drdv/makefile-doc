@@ -1,13 +1,13 @@
 #: desc: RECIPEPREFIX matches the .RECIPEPREFIX of the Makefile
 -v COLOR=0 -v 'RECIPEPREFIX=>' test/fixtures/Makefile.recipeprefix
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 t   A target
 
-------------------
+----------
 Variables:
-------------------
+----------
 V   A variable
-------------------
+----------

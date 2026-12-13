@@ -2,9 +2,9 @@
 #: issue: 124
 -v COLOR=0 -v HIDE_DEPRECATED=1 test/fixtures/Makefile.docs-tags-hidden-targets
 #: stdout
-------------------
+----------
 Variables:
-------------------
+----------
 Old stuff
 V   A variable
-------------------
+----------

@@ -3,11 +3,11 @@
 #: stderr
 makefile-doc:test/fixtures/Makefile.vars:33: warning: redefined docs of variable 'VAR6'
 #: stdout
-------------------
-Available targets:
-------------------
+-----------
+Targets:
+-----------
 
 ----- This section is anchored on a target and a variable -----
 
 some-target   some target (the above section also goes to x)
-------------------
+-----------
