@@ -284,9 +284,8 @@ function test_parser_tag_meaning() {
 # (state, obs) -> state, memory and record: the equations of the note
 # ---------------------------------------------------------------------------------------
 
-# The step table of the note (section Step): r_i, d_i and s_i for each kind, where r, d and s
-# are the values before the line (r_bar_{i-1}, d_bar_{i-1}, s_{i-1}) and s!e is s_{i-1} and
-# not e_i
+# The table of the note [note: tab:state-by-kind]: r_i, d_i and s_i for each kind, where r, d and s
+# are the values before the line (r_bar_{i-1}, d_bar_{i-1}, s_{i-1}) and s!e is s_{i-1} and not e_i
 function step_table(table) { #fill
   table["recipe"] = "1 0 s"
   table["neutral"] = "r d s"
