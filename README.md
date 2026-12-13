@@ -98,13 +98,12 @@ separate awk files available in [misc/layouts](misc/layouts) (see [Layouts](#lay
 ### Compatibility
 
 makefile-doc runs with GNU Make 3.81 or later (the version that ships with macOS): the `help` recipe
-needs nothing newer. Its parser follows the syntax of GNU Make 4.4 (e.g., `:::=`, grouped targets
-`&:`), so Makefiles that use newer features are documented too; the examples of
-[test/parser.spec](test/parser.spec) are checked against GNU Make 4.4.1. It works with all the major
-awks (gawk, mawk, the one true awk, busybox awk, wak and goawk), in versions spanning 30 years: from
-mawk 1.3.3 (1996) and gawk 3.1.7 to the latest releases. The tested versions are listed as platforms
-in [test/containers.toml](test/containers.toml). It runs on Linux, macOS and Windows (with the awk
-of Git for Windows, e.g., in Git Bash, or a native gawk); all three are tested in CI.
+needs nothing newer. Its parser follows the syntax of GNU Make 4.4.1 (e.g., `:::=`, grouped targets
+`&:`), so Makefiles that use newer features are documented too. It works with all the major awks
+(gawk, mawk, the one true awk, busybox awk, wak and goawk), in versions spanning 30 years: from mawk
+1.3.3 (1996) and gawk 3.1.7 to the latest releases. The tested versions are listed as platforms in
+[test/containers.toml](test/containers.toml). It runs on Linux, macOS and Windows (with the awk of
+Git for Windows, e.g., in Git Bash, or a native gawk); all three are tested in CI.
 
 ## Writing docs
 
@@ -159,10 +158,10 @@ appears in each list.
 <details>
 <summary>Details</summary>
 
-- Section lines with no documented anchor between them form one section.
+- Section lines with no documented anchors between them form one section.
 - Every line of a multi-line section needs the tag.
 - Hidden anchors (variables with `HIDE_VARS=1`, deprecated anchors with `HIDE_DEPRECATED=1`) are
-  skipped, and a section with no displayed anchor is not displayed: `HIDE_VARS=1` hides a section
+  skipped, and a section with no displayed anchors is not displayed: `HIDE_VARS=1` hides a section
   that has only variables.
 - An anchor documented more than once is displayed at its last doc, under the section above it
   there.
@@ -399,8 +398,9 @@ help: ## Show this help
 can read or change them in between:
 
 ```sh
-awk -v OUTPUT_FORMAT=anchor_records -f makefile-doc.awk Makefile | ... |
-    awk -v INPUT_FORMAT=anchor_records -f makefile-doc.awk
+awk -v OUTPUT_FORMAT=anchor_records -f makefile-doc.awk Makefile \
+    | ... | \
+awk -v INPUT_FORMAT=anchor_records  -f makefile-doc.awk
 ```
 
 The records are blocks separated by a blank line, with one `KEY:VALUE` per line (the value is the
@@ -413,7 +413,7 @@ file order, as a block (several if it is documented more than once) with the key
 | `kind`       | anchor kind: `target` or `variable`                                        |
 | `name`       | anchor name (as written in the Makefile, blanks are ignored on both sides) |
 | `grouped`    | `1`, only for grouped targets                                              |
-| `rule`       | `N`, only for the Nth rule of a double-colon target                        |
+| `rule`       | `N`, only for the N-th rule of a double-colon target                       |
 | `assignment` | `1`, only for a target documented by a target-specific assignment          |
 | `tag`        | `default`, `attention` or `deprecated` (for `##`, `##!` and `##%`)         |
 | `fixed`      | `1`, only for a variable that the command line cannot change               |
@@ -452,17 +452,18 @@ A program that changes the records between the two runs should keep in mind:
 ### Display records
 
 `-v OUTPUT_FORMAT=display_records` prints the content of the display, without its layout, for
-programs that lay it out themselves, e.g., with a template. It has the syntax of the anchor records:
-a header with the keys `format` (`makefile-doc-display-records 1`) and `files`, then each displayed
+programs that lay it out themselves, e.g., with a template. It holds the anchor records as
+displayed, with the options of the display applied. It has the syntax of the anchor records: a
+header with the keys `format` (`makefile-doc-display-records 1`) and `files`, then each displayed
 anchor, in the order of the Makefiles (at the place of its last doc), as a block with the keys:
 
 | Key          | Value                                                                    |
 |--------------|--------------------------------------------------------------------------|
 | `kind`       | anchor kind: `target` or `variable`                                      |
-| `name`       | anchor name, e.g., `t` for `t~2` and `CC` for `CC (fixed)`               |
-| `label`      | anchor name as displayed, e.g., `t~2` or `CC (fixed)`                    |
+| `name`       | anchor name, e.g., `t`, `a b` or `CC`                                    |
+| `label`      | anchor name as displayed, e.g., `t~2`, `a b&` or `CC (fixed)`            |
 | `grouped`    | `1`, only for grouped targets                                            |
-| `rule`       | `N`, only for the Nth rule of a double-colon target                      |
+| `rule`       | `N`, only for the N-th rule of a double-colon target                     |
 | `tag`        | `default`, `attention` or `deprecated` (for `##`, `##!` and `##%`)       |
 | `fixed`      | `1`, only for a variable that the command line cannot change             |
 | `section_id` | the number of the section it falls under (`0` before the first section)  |
@@ -472,7 +473,9 @@ anchor, in the order of the Makefiles (at the place of its last doc), as a block
 For example, [misc/render/json.jq](misc/render/json.jq) converts these records to JSON:
 
 ```sh
-awk -v OUTPUT_FORMAT=display_records -f makefile-doc.awk Makefile | jq -Rs -f misc/render/json.jq
+awk -v OUTPUT_FORMAT=display_records \
+    -f makefile-doc.awk Makefile | \
+    jq -Rs -f misc/render/json.jq
 ```
 
 <details>
@@ -491,8 +494,9 @@ awk -v OUTPUT_FORMAT=display_records -f makefile-doc.awk Makefile | jq -Rs -f mi
 
 - A section has the same `section_id` in the list of targets and in the list of variables, and the
   numbers follow the order of the Makefiles, so a program can show the targets and the variables of
-  a section together. The numbers can have gaps: a section with no displayed anchor still takes one.
-- `INPUT_FORMAT=anchor_records` does not read these records.
+  a section together. The numbers can have gaps: a section with no displayed anchors still gets a
+  number.
+- `INPUT_FORMAT=anchor_records` reads only anchor records, not display records.
 
 </details>
 
@@ -526,16 +530,8 @@ model][parser-model]), but it does not evaluate them:
 <details>
 <summary>Details</summary>
 
-- **`.RECIPEPREFIX`**: makefile-doc changes the recipe prefix at each assignment it reads, which
-  differs from GNU Make in four cases:
-  - an assignment in an included file: makefile-doc applies it to the files passed after that file,
-    while GNU Make applies it from the `include` line on;
-  - an assignment whose value is a reference: makefile-doc ignores it, while GNU Make uses the
-    value;
-  - a prefix set on the command line of `make`: makefile-doc does not see it and follows the
-    assignments in the Makefiles, while GNU Make ignores those that lack `override`;
-  - an assignment in the body of a `define`: makefile-doc changes the prefix at that line, while
-    GNU Make changes it only when the body is expanded with `$(eval)`.
+- **`.RECIPEPREFIX`**: makefile-doc does not see a prefix set on the command line of `make`. For the
+  assignments that it follows, see the comment above `parser_new_prefix` in `makefile-doc.awk`.
 - **Double-colon rules**: makefile-doc counts the rules of a target per target list, as written, so
   a rule of `a b::` or `$(T)::` is not counted for `a`, while GNU Make counts it. So a displayed
   index can be too low, and a target-specific assignment can document the wrong rule (see

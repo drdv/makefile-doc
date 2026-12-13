@@ -76,7 +76,7 @@ function test_resolve_prepare() {
   add_anchor("target", "t1", "default", " one", " S2")
   add_anchor("target", "t2", "default", " two", "")
   resolve_prepare()
-  check("resolve_prepare: a section with no displayed anchor before the next one is dropped",
+  check("resolve_prepare: a section with no displayed anchors before the next one is dropped",
         DISPLAY[1, "section"] "|" (("2", "section") in DISPLAY), " S2|0")
 
   default_settings()
