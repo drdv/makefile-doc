@@ -440,7 +440,7 @@ function init_globals() {
   # ---------------------------------------------------------------------------------------
   # Rendering
   # ---------------------------------------------------------------------------------------
-  # the anchors to display, in order (the targets, then the variables): DISPLAY[k, field],
+  # the anchors to display, in the order of their last definition: DISPLAY[k, field],
   # k = 1..DISPLAY_COUNT, with the fields
   #   kind, tag  as in ANCHORS (of the last definition)
   #   name       the displayed name, after SUBST
@@ -2116,7 +2116,7 @@ INPUT_FORMAT == "MAKEFILE" {
 # render_display writes them in the DISPLAY format. render_print runs both and prints the result.
 
 # Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUBST.
-function render_prepare(k, last, sections, section_ids) { #locals
+function render_prepare(k, key, last, sections, section_ids) { #locals
   split("", last)
 
   for (k = 1; k <= ANCHOR_COUNT; k++) {
@@ -2127,20 +2127,13 @@ function render_prepare(k, last, sections, section_ids) { #locals
   render_place_sections(last, sections, section_ids)
   # Together (last, sections) give the following rule: the last definition of an anchor
   # decides whether it is displayed and a displayed anchor appears once:
-  #   - at the position of its last definition, the targets first, then the variables
+  #   - at the position of its last definition
   #   - with the doc and tag of its last definition
   #   - with the section given to its last definition, if any
 
-  render_add_anchor_kind("target", last, sections, section_ids)
-  render_add_anchor_kind("variable", last, sections, section_ids)
-}
-
-# Add to DISPLAY the displayed anchors of kind, in the order of their last definition.
-function render_add_anchor_kind(kind, last, sections, section_ids,
-                                k, key) { #locals
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     key = ANCHORS[k, "kind"] SUBSEP ANCHORS[k, "name"]
-    if (last[key] == k && ANCHORS[k, "kind"] == kind && render_is_displayed(k)) {
+    if (last[key] == k && render_is_displayed(k)) {
       render_add_display_record(k, key, sections, section_ids)
     }
   }
@@ -2318,8 +2311,7 @@ function render_print(document) { #locals
 #   format      makefile-doc-display DISPLAY_VERSION
 #   files       FILES_PROCESSED
 #
-# then each displayed anchor, in the order of the display (the targets, then the variables), as
-# a block with the keys:
+# then each displayed anchor, in the order of its last definition, as a block with the keys:
 #
 #   kind        anchor kind: target or variable
 #   name        anchor name as displayed, e.g., t~2 or CC (fixed)

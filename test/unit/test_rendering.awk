@@ -43,15 +43,15 @@ function test_render_prepare() {
   default_settings()
   add_anchors()
   render_prepare()
-  check("render_prepare: the targets, then the variables, each once, at their last definition",
-        displayed_names(), "old t V")
+  check("render_prepare: each anchor once, in the order of their last definition",
+        displayed_names(), "V old t")
   check("render_prepare: the last definition gives the doc and tag",
-        DISPLAY[2, "doc"] " " DISPLAY[2, "tag"], " second ##!")
+        DISPLAY[3, "doc"] " " DISPLAY[3, "tag"], " second ##!")
   check("render_prepare: a section goes to the next displayed anchor of each kind",
-        DISPLAY[1, "section"] "|" (("2", "section") in DISPLAY) "|" DISPLAY[3, "section"],
-        " S2|0| S1")
+        DISPLAY[1, "section"] "|" DISPLAY[2, "section"] "|" (("3", "section") in DISPLAY),
+        " S1| S2|0")
   check("render_prepare: the sections are numbered, the same for a target and a variable",
-        DISPLAY[1, "section_id"] DISPLAY[3, "section_id"], "21")
+        DISPLAY[1, "section_id"] DISPLAY[2, "section_id"], "12")
 
   default_settings()
   HIDE_VARS = 1

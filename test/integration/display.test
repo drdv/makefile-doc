@@ -36,6 +36,13 @@ tag:default
 section_id:0
 doc:A normal target
 
+kind:variable
+name:JOBS
+tag:default
+section_id:1
+doc:Number of jobs (the section also goes to the targets)
+section:Build
+
 kind:target
 name:build
 tag:default
@@ -69,13 +76,6 @@ tag:default
 section_id:4
 doc:Install the binaries
 section:Install
-
-kind:variable
-name:JOBS
-tag:default
-section_id:1
-doc:Number of jobs (the section also goes to the targets)
-section:Build
 
 kind:variable
 name:PREFIX
