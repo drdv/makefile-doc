@@ -32,7 +32,7 @@
 \pagestyle{empty}
 \begin{document}
 
-\begin{varwidth}{\linewidth}
+\begin{varwidth}{\maxdimen}
 
 \begin{alltt}
 ------------------

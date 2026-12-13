@@ -1,0 +1,45 @@
+#: desc: LaTeX output, a line wider than the page is kept whole (varwidth is not limited to \linewidth)
+-v OUTPUT_FORMAT=latex -v COLOR=0 test/fixtures/Makefile.formats-wide
+#: stdout
+\documentclass{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage{xcolor}
+\usepackage{alltt}
+\usepackage{upquote}
+\usepackage[top=0cm, bottom=0cm, left=0cm, right=0cm]{geometry}
+\usepackage{varwidth}
+\usepackage[active,tightpage]{preview}
+\usepackage[normalem]{ulem}
+
+\setlength{\fboxsep}{0pt}
+
+\newcommand{\bgcolor}[2]{\colorbox{#1}{\vphantom{Ay}#2}}
+
+\PreviewEnvironment{varwidth}
+
+\definecolor{makefile-doc-attention}{HTML}{000000}
+\definecolor{makefile-doc-section}{HTML}{000000}
+\definecolor{makefile-doc-deprecated}{HTML}{000000}
+\definecolor{makefile-doc-default}{HTML}{000000}
+\definecolor{makefile-doc-backticks}{HTML}{000000}
+
+\pagestyle{empty}
+\begin{document}
+
+\begin{varwidth}{\maxdimen}
+
+\begin{alltt}
+----------------------------------------------------
+Available targets:
+----------------------------------------------------
+a-target-whose-long-name-pushes-its-doc-to-the-right   A doc that starts after a long name, so that its line is wider than the page of LaTeX
+----------------------------------------------------
+\end{alltt}
+\end{varwidth}
+\end{document}
