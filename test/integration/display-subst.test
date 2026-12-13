@@ -6,18 +6,21 @@ files:test/fixtures/Makefile.subst
 
 kind:target
 name:t1
+label:t1
 tag:default
 section_id:0
 doc:Description with a reference: S~var
 
 kind:target
 name:t2
+label:t2
 tag:default
 section_id:0
 doc:This description refers to S~var as well
 
 kind:variable
 name:X
+label:X
 tag:default
 section_id:0
 doc:S~var and
@@ -25,6 +28,7 @@ doc:S~y will both be replaced
 
 kind:target
 name:t3
+label:t3
 tag:default
 section_id:0
 doc:A reference without a substitution, $(complement), is kept (S~y)

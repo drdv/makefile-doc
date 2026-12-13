@@ -21,7 +21,7 @@
 {% endif %}
 {{ block_indent ~ heading_color ~ heading ~ reset }}
 {% for anchor in block %}
-{{ (indent ~ colors[anchor.tag] ~ pad(anchor.name, width) ~ reset ~ offset
+{{ (indent ~ colors[anchor.tag] ~ pad(anchor.label, width) ~ reset ~ offset
     ~ backticks(anchor.doc[0], code_color, reset)).rstrip() }}
 {% for line in anchor.doc[1:] %}
 {{ doc_indent ~ backticks(line, code_color, reset) }}
