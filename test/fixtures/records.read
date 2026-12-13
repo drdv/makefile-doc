@@ -3,7 +3,7 @@ files:Makefile.a
 
 kind:target
 name:build
-tag:##
+tag:default
 color:red
 doc:Build the project
 section:----- Main -----
@@ -14,18 +14,18 @@ name:logo.png
 kind:target
 name:a b
 grouped:1
-tag:##!
+tag:attention
 doc:Two grouped targets
 
 kind:target
 name:t
 rule:2
-tag:##%
+tag:deprecated
 doc:The second rule of t
 
 kind:variable
 name:CC
-tag:##
+tag:default
 fixed:1
 doc:The compiler
 doc:

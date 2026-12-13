@@ -3,5 +3,5 @@ files:Makefile
 
 kind:target
 name:t
-tag:##
+tag:default
 doc:A target

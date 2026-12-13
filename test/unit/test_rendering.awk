@@ -33,10 +33,10 @@ function displayed_names(k, names) { #locals
 
 # a variable, a target documented twice, and a deprecated target in between
 function add_anchors() {
-  add_anchor("variable", "V", "##", " v", " S1")
-  add_anchor("target", "t", "##", " first", "")
-  add_anchor("target", "old", "##%", " deprecated", " S2")
-  add_anchor("target", "t", "##!", " second", "")
+  add_anchor("variable", "V", "default", " v", " S1")
+  add_anchor("target", "t", "default", " first", "")
+  add_anchor("target", "old", "deprecated", " deprecated", " S2")
+  add_anchor("target", "t", "attention", " second", "")
 }
 
 function test_render_prepare() {
@@ -46,7 +46,7 @@ function test_render_prepare() {
   check("render_prepare: each anchor once, in the order of their last definition",
         displayed_names(), "V old t")
   check("render_prepare: the last definition gives the doc and tag",
-        DISPLAY[3, "doc"] " " DISPLAY[3, "tag"], " second ##!")
+        DISPLAY[3, "doc"] " " DISPLAY[3, "tag"], " second attention")
   check("render_prepare: a section goes to the next displayed anchor of each kind",
         DISPLAY[1, "section"] "|" DISPLAY[2, "section"] "|" (("3", "section") in DISPLAY),
         " S1| S2|0")
@@ -64,25 +64,25 @@ function test_render_prepare() {
 
   default_settings()
   HIDE_VARS = 1
-  add_anchor("variable", "V", "##", " v", " S")
-  add_anchor("target", "t", "##", " doc", "")
+  add_anchor("variable", "V", "default", " v", " S")
+  add_anchor("target", "t", "default", " doc", "")
   render_prepare()
   check("render_prepare: a section first given to a hidden variable still goes to a target",
         DISPLAY[1, "section"], " S")
 
   default_settings()
   HIDE_DEPRECATED = 1
-  add_anchor("target", "old", "##%", " deprecated", " S1")
-  add_anchor("target", "t1", "##", " one", " S2")
-  add_anchor("target", "t2", "##", " two", "")
+  add_anchor("target", "old", "deprecated", " deprecated", " S1")
+  add_anchor("target", "t1", "default", " one", " S2")
+  add_anchor("target", "t2", "default", " two", "")
   render_prepare()
   check("render_prepare: a section with no displayed anchor before the next one is dropped",
         DISPLAY[1, "section"] "|" (("2", "section") in DISPLAY), " S2|0")
 
   default_settings()
-  add_anchor("target", "build", "##", " one", " S1")
-  add_anchor("target", "test", "##", " test", "")
-  add_anchor("target", "build", "##", " two", " S2")
+  add_anchor("target", "build", "default", " one", " S1")
+  add_anchor("target", "test", "default", " test", "")
+  add_anchor("target", "build", "default", " two", " S2")
   render_prepare()
   check("render_prepare: a section skips the earlier definitions of an anchor",
         displayed_names() "|" DISPLAY[1, "section"] "|" DISPLAY[2, "section"],
@@ -90,19 +90,19 @@ function test_render_prepare() {
 
   default_settings()
   opt_process_subst("$(T):T")
-  add_anchor("target", "$(T)", "##", " doc", "")
+  add_anchor("target", "$(T)", "default", " doc", "")
   render_prepare()
   check("render_prepare: the label is the displayed name", DISPLAY[1, "label"], "T")
 
   default_settings()
-  parser_add_anchor("variable", "V", " doc", "##", 0, "", 1, "")
+  parser_add_anchor("variable", "V", " doc", "default", 0, "", 1, "")
   render_prepare()
   check("render_prepare: the label of a variable set with override",
         DISPLAY[1, "name"] "|" DISPLAY[1, "label"], "V|V (fixed)")
 
   default_settings()
   opt_process_subst("$(T):T")
-  add_anchor("target", "$(T) b" SUBSEP "&" SUBSEP "2", "##", " doc", "")
+  add_anchor("target", "$(T) b" SUBSEP "&" SUBSEP "2", "default", " doc", "")
   render_prepare()
   check("render_prepare: the name and the label of grouped double-colon targets, after SUBST",
         DISPLAY[1, "name"] "|" DISPLAY[1, "label"] "|" DISPLAY[1, "grouped"] "|" \
@@ -128,8 +128,8 @@ function test_render_apply_subst() {
 function test_render_warn_unmatched_subst() {
   default_settings()
   HIDE_VARS = 1
-  add_anchor("target", "$(T)", "##", " doc", "")
-  add_anchor("variable", "V", "##", " uses $(D)", " section $(S)")
+  add_anchor("target", "$(T)", "default", " doc", "")
+  add_anchor("variable", "V", "default", " uses $(D)", " section $(S)")
   opt_process_subst("t$(T):t;v$(T):x;d$(D):d;t$(D):x;d$(S):s;$(N):n")
   render_warn_unmatched_subst()
   check("render_warn_unmatched_subst: a reference outside its scope or nowhere (also if hidden)",
@@ -139,7 +139,7 @@ function test_render_warn_unmatched_subst() {
         "makefile-doc: warning: SUBST: $(N) matches nothing in the scope tvd\n")
 
   default_settings()
-  add_anchor("target", "t", "##", " uses $(A), $$(E) and $(P_$(Q))", "")
+  add_anchor("target", "t", "default", " uses $(A), $$(E) and $(P_$(Q))", "")
   opt_process_subst("$(A):$(B);$(B):b;$(E):e;$(P_$(Q)):p;$(Q):q")
   render_warn_unmatched_subst()
   check("render_warn_unmatched_subst: only the references that are replaced match",
@@ -149,30 +149,26 @@ function test_render_warn_unmatched_subst() {
         "makefile-doc: warning: SUBST: $(Q) matches nothing in the scope tvd\n")
 }
 
-# render_display_block and render_display_tag: the blocks of the DISPLAY format
+# render_display_block: the blocks of the DISPLAY format
 function test_render_display() {
-  check("render_display_tag: ##", render_display_tag("##"), "default")
-  check("render_display_tag: ##!", render_display_tag("##!"), "attention")
-  check("render_display_tag: ##%", render_display_tag("##%"), "deprecated")
-
   default_settings()
   OUTPUT_FORMAT = "DISPLAY"
   fmt_init()
-  add_anchor("target", "t", "##!", "x <y>", " S ")
+  add_anchor("target", "t", "attention", "x <y>", " S ")
   render_prepare()
   check("render_display_block: kind, name, label, tag, the doc, the section",
         render_display_block(1, 1),
         "kind:target\nname:t\nlabel:t\ntag:attention\nsection_id:1\ndoc:x <y>\nsection: S\n")
 
   default_settings()
-  add_anchor("variable", "V", "##", "", "")
+  add_anchor("variable", "V", "default", "", "")
   render_prepare()
   check("render_display_block: an empty doc, no section", render_display_block(1, 0),
         "kind:variable\nname:V\nlabel:V\ntag:default\nsection_id:0\ndoc:\n")
 
   default_settings()
-  add_anchor("target", "a b" SUBSEP "&" SUBSEP "2", "##", "", "")
-  parser_add_anchor("variable", "V", "", "##", 0, "", 1, "")
+  add_anchor("target", "a b" SUBSEP "&" SUBSEP "2", "default", "", "")
+  parser_add_anchor("variable", "V", "", "default", 0, "", 1, "")
   render_prepare()
   check("render_display_block: grouped and rule", render_display_block(1, 0),
         "kind:target\nname:a b\nlabel:a b&~2\ngrouped:1\nrule:2\ntag:default\n" \
@@ -251,7 +247,7 @@ function display_record(label, tag, doc) {
 function test_layout_default_anchor() {
   default_settings()
   PADDING = "."
-  display_record("t", "##", "doc")
+  display_record("t", "default", "doc")
   check("layout_default_anchor: the label padded to the width, then the doc",
         layout_default_anchor(1, 3), "t..   doc\n")
   DISPLAY[1, "doc"] = "line 1\nline 2"
@@ -264,7 +260,7 @@ function test_layout_default_anchor() {
   check("layout_default_anchor: an empty section is a blank line", layout_default_anchor(1, 3),
         "\nt..   doc\n")
   delete DISPLAY[1, "section"]
-  display_record("long", "##", "line 1\nline 2")
+  display_record("long", "default", "line 1\nline 2")
   check("layout_default_anchor: a label wider than the column, its doc on the next line",
         layout_default_anchor(1, 2), "long\n     line 1\n     line 2\n")
 }
@@ -272,8 +268,8 @@ function test_layout_default_anchor() {
 function test_layout_default_document() {
   default_settings()
   PADDING = "."
-  add_anchor("variable", "VAR", "##", "v", "S")
-  add_anchor("target", "t", "##", "doc", "")
+  add_anchor("variable", "VAR", "default", "v", "S")
+  add_anchor("target", "t", "default", "doc", "")
   render_prepare()
   check("layout_default_document: the targets, then the variables (no colors)",
         layout_default_document(),

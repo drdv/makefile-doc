@@ -12,61 +12,61 @@ kind:target
 name:t
 rule:1
 assignment:1
-tag:##
+tag:default
 doc:t~1: before any rule of t, a target-specific assignment documents the first rule
 
 kind:target
 name:t
 rule:2
 assignment:1
-tag:##
+tag:default
 doc:t~2: between two rules, it documents the next rule
 
 kind:target
 name:t
 rule:2
-tag:##
+tag:default
 doc:t~2: the inline doc of the rule redefines it (warning)
 
 kind:target
 name:t
 rule:3
 assignment:1
-tag:##
+tag:default
 doc:t~3: after the last rule, it documents the last rule (the colon does not matter)
 
 kind:target
 name:w
 rule:1
-tag:##
+tag:default
 doc:w~1: the doc of the rule
 
 kind:target
 name:w
 rule:1
 assignment:1
-tag:##
+tag:default
 doc:w~1: a target-specific assignment after the last rule redefines it (warning)
 
 kind:target
 name:u
 assignment:1
-tag:##
+tag:default
 doc:u: a target-specific assignment of a single-colon target documents the target
 
 kind:target
 name:v
 assignment:1
-tag:##
+tag:default
 doc:v: redefined by the inline doc of the rule (warning)
 
 kind:target
 name:v
-tag:##
+tag:default
 doc:v: the inline doc of the rule
 
 kind:target
 name:x
 assignment:1
-tag:##
+tag:default
 doc:x: without a rule of x in this file, a target-specific assignment documents x

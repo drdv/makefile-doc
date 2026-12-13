@@ -4,5 +4,5 @@ files:Makefile
 kind:target
 name:t
 rule:0
-tag:##
+tag:default
 doc:A target

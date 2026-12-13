@@ -274,6 +274,12 @@ function test_parser_get_doc_tag() {
   check("parser_get_doc_tag: no tag", parser_get_doc_tag("!#   doc"), "")
 }
 
+function test_parser_tag_meaning() {
+  check("parser_tag_meaning: ##", parser_tag_meaning("##"), "default")
+  check("parser_tag_meaning: ##!", parser_tag_meaning("##!"), "attention")
+  check("parser_tag_meaning: ##%", parser_tag_meaning("##%"), "deprecated")
+}
+
 # ---------------------------------------------------------------------------------------
 # (state, obs) -> state, memory and record: the equations of the note
 # ---------------------------------------------------------------------------------------
@@ -453,14 +459,14 @@ function test_parser_record_anchor(context, obs, state, memory) { #locals
   context["file"] = "f"
   parser_record_anchor(obs, "", state, memory, 7, context)
   check("parser_record_anchor: d_bar = 1: the pending doc and its tag; s = 1: the section",
-        last_record(), "a\nb|##|s")
+        last_record(), "a\nb|default|s")
 
   state["d"] = 0
   state["s"] = 0
   WARN = 1
   parser_record_anchor(obs, "", state, memory, 9, context)
   check("parser_record_anchor: d_bar = 0: the inline doc and its tag; s = 0: no section",
-        last_record(), "i|##%|<none>")
+        last_record(), "i|deprecated|<none>")
   check("parser_record_anchor: no warning while parsing", stderr_text(), "")
   check("parser_record_anchor: the file and line of the record", context["where", 2], "f:9")
   parser_warn_redefinitions(context)
@@ -588,8 +594,8 @@ function test_parser_resolve_assignments(context, k, names) { #locals
 # through RECORDS keeps ANCHORS
 function test_records_read_assignment() {
   init_globals()
-  records_read_anchor("kind:target\nname:t\nrule:2\nassignment:1\ntag:##\ndoc:d")
-  records_read_anchor("kind:target\nname:u\nassignment:0\ntag:##\ndoc:d")
+  records_read_anchor("kind:target\nname:t\nrule:2\nassignment:1\ntag:default\ndoc:d")
+  records_read_anchor("kind:target\nname:u\nassignment:0\ntag:default\ndoc:d")
   check("records_read_anchor: assignment:1 marks the record with 1",
         ANCHORS[1, "assignment"] " " anchor_display_name(ANCHORS[1, "name"]), "1 t~2")
   check("records_read_anchor: assignment:0 is the same as no key", (2, "assignment") in ANCHORS, 0)
@@ -826,13 +832,15 @@ function recorded(text,
 
 function test_parser_records() {
   check("record: the pending doc, with the tag of its first line, and the section",
-        recorded("##@ s|##! d1|## d2|t:"), "d1\nd2|##!|s")
+        recorded("##@ s|##! d1|## d2|t:"), "d1\nd2|attention|s")
   check("record: the pending doc wins over the inline doc", recorded("## d|t: ##% i"),
-        "d|##|<none>")
-  check("record: the inline doc, without a pending doc", recorded("t: ##% i"), "i|##%|<none>")
-  check("record: an empty section is a section", recorded("##@|t: ## i"), "i|##|")
+        "d|default|<none>")
+  check("record: the inline doc, without a pending doc", recorded("t: ##% i"),
+        "i|deprecated|<none>")
+  check("record: an empty section is a section", recorded("##@|t: ## i"), "i|default|")
   check("record: the one blank after the tag is removed, with or without it the same text",
-        recorded("##d1|## d2|t: ##i") "/" recorded("##   d|t:"), "d1\nd2|##|<none>/  d|##|<none>")
+        recorded("##d1|## d2|t: ##i") "/" recorded("##   d|t:"),
+        "d1\nd2|default|<none>/  d|default|<none>")
   init_globals()
 }
 
@@ -848,6 +856,7 @@ BEGIN {
   test_parser_grouped()
   test_parser_load()
   test_parser_get_doc_tag()
+  test_parser_tag_meaning()
 
   # (state, obs) -> state, memory and record: the equations of the note
   test_parser_step()

@@ -2,5 +2,5 @@ format:makefile-doc 1
 
 kind:target
 name:t
-tag:##
+tag:default
 doc:A target

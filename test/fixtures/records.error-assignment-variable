@@ -3,6 +3,6 @@ files:Makefile
 
 kind:variable
 name:V
-tag:##
+tag:default
 assignment:1
 doc:A variable

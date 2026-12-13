@@ -10,41 +10,41 @@ files:test/fixtures/Makefile.docs-multiline test/fixtures/Makefile.section-empty
 
 kind:target
 name:t1
-tag:##
+tag:default
 doc:Spaces before the ## tag are allowed and stripped
 doc:top docs can have multiple lines
 doc:  indentation can be used for emphasis
 
 kind:target
 name:t2
-tag:##
+tag:default
 doc:Blank lines
 doc:between docs
 doc:are ignored
 
 kind:target
 name:t3
-tag:##
+tag:default
 doc:Comment lines between docs are skipped
 doc:and empty doc lines are kept
 doc:
 
 kind:target
 name:t1
-tag:##
+tag:default
 doc:Doc of t1
 section:
 
 kind:target
 name:t2
-tag:##
+tag:default
 doc:Doc of t2
 section:
 section:
 
 kind:target
 name:t3
-tag:##
+tag:default
 doc:Doc of t3
 section:
 section:Section

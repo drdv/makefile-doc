@@ -518,7 +518,9 @@ When $e_i = 1$, the anchor of $L_i$ is recorded as the next anchor record $\math
                     \text{if } \bar d_{i-1} = 1\\
                   \Obs{inline\_doc} & \text{otherwise}
                 \end{cases}\\[12pt]
-    \Acr{tag} & \begin{cases}
+    \Acr{tag} & \text{the meaning of } t \text{: \code{default}, \code{attention} or
+                \code{deprecated} for \code{\#\#}, \code{\#\#!} or \code{\#\#\%}, with}\\[3pt]
+              & t = \begin{cases}
                   \text{the tag of } \bar D_{i-1} \text{ (of its first line)} &
                     \text{if } \bar d_{i-1} = 1\\
                   \Obs{tag} & \text{otherwise}
