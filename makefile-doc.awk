@@ -443,8 +443,13 @@ function init_globals() {
   # the anchors to display, in the order of their last definition: DISPLAY[k, field],
   # k = 1..DISPLAY_COUNT, with the fields
   #   kind, tag  as in ANCHORS (of the last definition)
-  #   name       the displayed name, after SUBST
-  #   label      the text of the name column: name, with " (fixed)" after it if fixed is 1
+  #   fixed      as in ANCHORS (of the last definition)
+  #   name       the name without the fields of a target (see parser_form_target_name), after
+  #              SUBST
+  #   grouped    1 for grouped targets, 0 otherwise
+  #   rule       N for the Nth rule of a double-colon target, "" otherwise
+  #   label      the text of the name column: the name with its fields (see
+  #              anchor_display_name) after SUBST, with " (fixed)" after it if fixed is 1
   #   doc        the doc after SUBST
   #   section    the section above it after SUBST (only if there is one, see render_place_sections)
   #   section_id the number of that section (only if there is one)
@@ -2194,12 +2199,17 @@ function render_place_sections(last,
 #
 # k is its last definition in ANCHORS, and key is its key in sections and section_ids.
 function render_add_display_record(k, key, sections, section_ids,
-                                   name) { #locals
-  name = anchor_display_name(ANCHORS[k, "name"])
+                                   scope, fields) { #locals
+  scope = ANCHORS[k, "kind"] == "target" ? "t" : "v"
+  if (split(ANCHORS[k, "name"], fields, SUBSEP) == 1) {
+    fields[2] = fields[3] = "" # a plain target or a variable (see parser_form_target_name)
+  }
   DISPLAY_COUNT++
   DISPLAY[DISPLAY_COUNT, "kind"] = ANCHORS[k, "kind"]
-  DISPLAY[DISPLAY_COUNT, "name"] = render_apply_subst(name,
-                                                      ANCHORS[k, "kind"] == "target" ? "t" : "v")
+  DISPLAY[DISPLAY_COUNT, "name"] = render_apply_subst(fields[1], scope)
+  DISPLAY[DISPLAY_COUNT, "grouped"] = fields[2] != "" ? 1 : 0
+  DISPLAY[DISPLAY_COUNT, "rule"] = fields[3]
+  DISPLAY[DISPLAY_COUNT, "fixed"] = ANCHORS[k, "fixed"]
   DISPLAY[DISPLAY_COUNT, "tag"] = ANCHORS[k, "tag"]
   DISPLAY[DISPLAY_COUNT, "doc"] = render_apply_subst(ANCHORS[k, "doc"], "d")
   if (key in sections) {
@@ -2208,8 +2218,9 @@ function render_add_display_record(k, key, sections, section_ids,
   }
 
   # "(fixed)": the command line cannot change the variable (see parser_is_fixed)
-  DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "name"]
-  if (ANCHORS[k, "fixed"]) {
+  DISPLAY[DISPLAY_COUNT, "label"] = render_apply_subst(anchor_display_name(ANCHORS[k, "name"]),
+                                                       scope)
+  if (DISPLAY[DISPLAY_COUNT, "fixed"]) {
     DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "label"] " (fixed)"
   }
 }
@@ -2314,8 +2325,12 @@ function render_print(document) { #locals
 # then each displayed anchor, in the order of its last definition, as a block with the keys:
 #
 #   kind        anchor kind: target or variable
-#   name        anchor name as displayed, e.g., t~2 or CC (fixed)
+#   name        anchor name, e.g., t for t~2 and CC for CC (fixed)
+#   label       anchor name as displayed, e.g., t~2 or CC (fixed)
+#   grouped     1, only for grouped targets
+#   rule        N, only for the Nth rule of a double-colon target
 #   tag         default, attention or deprecated (for ##, ##! and ##%)
+#   fixed       1, only for a variable that the command line cannot change
 #   section_id  the number of the section it falls under (0 before the first section)
 #   doc         a line of the doc (one key per line, at least one, can be empty)
 #   section     a line of the section displayed above it (one key per line, only if any)
@@ -2345,9 +2360,17 @@ function render_display_block(k, section_id,
                               doc, block) { #locals
   doc = strip_trailing_blanks(DISPLAY[k, "doc"])
 
-  block = "kind:" DISPLAY[k, "kind"] "\n" "name:" DISPLAY[k, "label"] "\n" \
-          "tag:" render_display_tag(DISPLAY[k, "tag"]) "\n" "section_id:" section_id "\n" \
-          records_lines("doc", doc)
+  block = "kind:" DISPLAY[k, "kind"] "\n" "name:" DISPLAY[k, "name"] "\n" \
+          "label:" DISPLAY[k, "label"] "\n"
+  if (DISPLAY[k, "grouped"]) { block = block "grouped:1\n" }
+  if (DISPLAY[k, "rule"] != "") { block = block "rule:" DISPLAY[k, "rule"] "\n" }
+
+  block = block "tag:" render_display_tag(DISPLAY[k, "tag"]) "\n"
+  if (DISPLAY[k, "fixed"]) {
+    block = block "fixed:1\n"
+  }
+
+  block = block "section_id:" section_id "\n" records_lines("doc", doc)
   if ((k, "section") in DISPLAY) {
     block = block records_lines("section", strip_trailing_blanks(DISPLAY[k, "section"]))
   }

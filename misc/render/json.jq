@@ -2,8 +2,9 @@
 #
 #   awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile | jq -Rs -f misc/render/json.jq
 #
-# The result is {"files": ..., "anchors": [...]}: each anchor has kind, name, tag, section_id (a
-# number), doc (a list of lines) and section (a list of lines, or null).
+# The result is {"files": ..., "anchors": [...]}: each anchor has kind, name, label, tag,
+# section_id (a number), doc (a list of lines) and section (a list of lines, or null), and
+# grouped, rule and fixed when they are set.
 
 # a block as a list of {k, v}, one per key:value line
 def fields:

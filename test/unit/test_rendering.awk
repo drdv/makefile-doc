@@ -99,6 +99,14 @@ function test_render_prepare() {
   render_prepare()
   check("render_prepare: the label of a variable set with override",
         DISPLAY[1, "name"] "|" DISPLAY[1, "label"], "V|V (fixed)")
+
+  default_settings()
+  opt_process_subst("$(T):T")
+  add_anchor("target", "$(T) b" SUBSEP "&" SUBSEP "2", "##", " doc", "")
+  render_prepare()
+  check("render_prepare: the name and the label of grouped double-colon targets, after SUBST",
+        DISPLAY[1, "name"] "|" DISPLAY[1, "label"] "|" DISPLAY[1, "grouped"] "|" \
+        DISPLAY[1, "rule"], "T b|T b&~2|1|2")
 }
 
 function test_render_apply_subst() {
@@ -152,15 +160,25 @@ function test_render_display() {
   fmt_init()
   add_anchor("target", "t", "##!", "x <y>", " S ")
   render_prepare()
-  check("render_display_block: kind, name, tag, the doc, the section",
+  check("render_display_block: kind, name, label, tag, the doc, the section",
         render_display_block(1, 1),
-        "kind:target\nname:t\ntag:attention\nsection_id:1\ndoc:x <y>\nsection: S\n")
+        "kind:target\nname:t\nlabel:t\ntag:attention\nsection_id:1\ndoc:x <y>\nsection: S\n")
 
   default_settings()
   add_anchor("variable", "V", "##", "", "")
   render_prepare()
   check("render_display_block: an empty doc, no section", render_display_block(1, 0),
-        "kind:variable\nname:V\ntag:default\nsection_id:0\ndoc:\n")
+        "kind:variable\nname:V\nlabel:V\ntag:default\nsection_id:0\ndoc:\n")
+
+  default_settings()
+  add_anchor("target", "a b" SUBSEP "&" SUBSEP "2", "##", "", "")
+  parser_add_anchor("variable", "V", "", "##", 0, "", 1, "")
+  render_prepare()
+  check("render_display_block: grouped and rule", render_display_block(1, 0),
+        "kind:target\nname:a b\nlabel:a b&~2\ngrouped:1\nrule:2\ntag:default\n" \
+        "section_id:0\ndoc:\n")
+  check("render_display_block: fixed", render_display_block(2, 0),
+        "kind:variable\nname:V\nlabel:V (fixed)\ntag:default\nfixed:1\nsection_id:0\ndoc:\n")
 }
 
 # ---------------------------------------------------------------------------------------

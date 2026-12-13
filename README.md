@@ -459,8 +459,12 @@ of the Makefiles (at the place of its last doc), as a block with the keys:
 | Key          | Value                                                                    |
 |--------------|--------------------------------------------------------------------------|
 | `kind`       | anchor kind: `target` or `variable`                                      |
-| `name`       | anchor name as displayed, e.g., `t~2` or `CC (fixed)`                    |
+| `name`       | anchor name, e.g., `t` for `t~2` and `CC` for `CC (fixed)`               |
+| `label`      | anchor name as displayed, e.g., `t~2` or `CC (fixed)`                    |
+| `grouped`    | `1`, only for grouped targets                                            |
+| `rule`       | `N`, only for the Nth rule of a double-colon target                      |
 | `tag`        | `default`, `attention` or `deprecated` (for `##`, `##!` and `##%`)       |
+| `fixed`      | `1`, only for a variable that the command line cannot change             |
 | `section_id` | the number of the section it falls under (`0` before the first section)  |
 | `doc`        | a line of the doc (one key per line, at least one, can be empty)         |
 | `section`    | a line of the section displayed above it (one key per line, only if any) |

@@ -91,7 +91,7 @@ def main() -> None:
     )
     env.globals.update(columns=width_of, pad=pad, ansi=ansi, backticks=backticks)
     template = env.get_template(args.template.name)
-    width = max((width_of(anchor["name"]) for anchor in anchors), default=0)
+    width = max((width_of(anchor["label"]) for anchor in anchors), default=0)
     sys.stdout.write(template.render(files=files, anchors=anchors, width=width))
 
 
