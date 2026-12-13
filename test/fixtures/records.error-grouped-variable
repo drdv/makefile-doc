@@ -4,5 +4,5 @@ files:Makefile
 kind:variable
 name:V
 grouped:1
-tag:##
+tag:default
 doc:A variable

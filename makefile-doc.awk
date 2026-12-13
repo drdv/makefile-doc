@@ -426,7 +426,7 @@ function init_globals() {
   #   kind       target or variable
   #   name       its key: as written for a variable, see parser_form_target_name for a target
   #   doc        its lines without their tags, joined by \n
-  #   tag        the tag of its first line: ##, ##! or ##%
+  #   tag        the meaning of the tag of its first line (see parser_tag_meaning)
   #   section    the section still pending when it is documented, its lines joined by \n
   #              (only if there is one)
   #   fixed      1 for a variable that the command line cannot change (see parser_is_fixed),
@@ -1258,6 +1258,16 @@ function parser_get_doc_tag(string) {
   return match(string, TAG_REGEX) ? substr(string, 1, RLENGTH) : ""
 }
 
+# Return the meaning of a tag: default (##), attention (##!) or deprecated (##%).
+function parser_tag_meaning(tag) {
+  if (tag == "##!") {
+    return "attention"
+  } else if (tag == "##%") {
+    return "deprecated"
+  }
+  return "default"
+}
+
 # Answer the questions that give O_i[line_kind] [note: tab:questions].
 #
 # See the examples in test/parser.spec.
@@ -1912,7 +1922,7 @@ function parser_record_anchor(obs, targets, state, memory, line_number,
     doc = obs["inline_doc"]
     tag = obs["tag"]
   }
-  parser_add_anchor(kind, name, doc, tag, state["s"],
+  parser_add_anchor(kind, name, doc, parser_tag_meaning(tag), state["s"],
                     parser_memory_lines(memory, "section", memory["sn"]),
                     obs["fixed"], assignment)
   context["where", ANCHOR_COUNT] = array_get(context, "file") ":" line_number
@@ -2153,7 +2163,7 @@ function render_is_displayed(k) {
     return 0
   }
 
-  if (HIDE_DEPRECATED && ANCHORS[k, "tag"] == "##%") {
+  if (HIDE_DEPRECATED && ANCHORS[k, "tag"] == "deprecated") {
     return 0
   }
 
@@ -2365,7 +2375,7 @@ function render_display_block(k, section_id,
   if (DISPLAY[k, "grouped"]) { block = block "grouped:1\n" }
   if (DISPLAY[k, "rule"] != "") { block = block "rule:" DISPLAY[k, "rule"] "\n" }
 
-  block = block "tag:" render_display_tag(DISPLAY[k, "tag"]) "\n"
+  block = block "tag:" DISPLAY[k, "tag"] "\n"
   if (DISPLAY[k, "fixed"]) {
     block = block "fixed:1\n"
   }
@@ -2375,16 +2385,6 @@ function render_display_block(k, section_id,
     block = block records_lines("section", strip_trailing_blanks(DISPLAY[k, "section"]))
   }
   return block
-}
-
-# Return the meaning of a tag: default (##), attention (##!) or deprecated (##%).
-function render_display_tag(tag) {
-  if (tag == "##!") {
-    return "attention"
-  } else if (tag == "##%") {
-    return "deprecated"
-  }
-  return "default"
 }
 
 #### Layout
@@ -2424,12 +2424,12 @@ function layout_backticks(doc) {
 #
 # Interface: layouts
 function layout_anchor_color(tag) {
-  if (tag == "##!") {
+  if (tag == "attention") {
     return COLOR_ATTENTION_CODE
-  } else if (tag == "##%") {
+  } else if (tag == "deprecated") {
     return COLOR_DEPRECATED_CODE
   }
-  return COLOR_DEFAULT_CODE # ## (a doc starts with one of the three tags)
+  return COLOR_DEFAULT_CODE
 }
 
 # Return a section in the output format: escaped, in the section color, with its text in
@@ -2561,7 +2561,7 @@ function layout_default_separator(character, len_anchors) {
 #   grouped    1, only for grouped targets
 #   rule       N, only for the Nth rule of a double-colon target
 #   assignment 1, only for a target documented by a target-specific assignment
-#   tag        ##, ##! or ##%
+#   tag        default, attention or deprecated (for ##, ##! and ##%)
 #   fixed      1, only for a variable that the command line cannot change
 #   doc        one key per line of the doc, at least one
 #   section    one key per line of the section, only if there is a section
@@ -2722,8 +2722,8 @@ function records_read_anchor(block,
   if (name == "") {
     records_error("name is missing or empty")
   }
-  if (!is_one_of(array_get(values, "tag"), "## ##! ##%")) {
-    records_error("tag should be ##, ##! or ##%")
+  if (!is_one_of(array_get(values, "tag"), "default attention deprecated")) {
+    records_error("tag should be default, attention or deprecated")
   }
   if (!("doc" in values)) {
     records_error("doc is missing")

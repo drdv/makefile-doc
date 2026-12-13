@@ -416,7 +416,7 @@ block (several if it is documented more than once) with the keys:
 | `grouped`    | `1`, only for grouped targets                                              |
 | `rule`       | `N`, only for the Nth rule of a double-colon target                        |
 | `assignment` | `1`, only for a target documented by a target-specific assignment          |
-| `tag`        | `##`, `##!` or `##%`                                                       |
+| `tag`        | `default`, `attention` or `deprecated` (for `##`, `##!` and `##%`)         |
 | `fixed`      | `1`, only for a variable that the command line cannot change               |
 | `doc`        | a line of the doc (one key per line, at least one, can be empty)           |
 | `section`    | a line of the section above it (one key per line, only if any)             |
