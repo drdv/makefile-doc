@@ -3,9 +3,9 @@
 # requires-python = ">=3.10"
 # dependencies = ["jinja2>=3.1", "wcwidth>=0.2"]
 # ///
-"""Render the DISPLAY output of makefile-doc with a Jinja2 template.
+"""Render the DISPLAY_RECORDS output of makefile-doc with a Jinja2 template.
 
-awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile |
+awk -v OUTPUT_FORMAT=display_records -f makefile-doc.awk Makefile |
   uv run misc/render/render.py [-t TEMPLATE]
 """
 
@@ -18,12 +18,12 @@ from typing import Any
 import jinja2
 from wcwidth import wcswidth
 
-FORMAT = "makefile-doc-display 1"
+FORMAT = "makefile-doc-display-records 1"
 BACKTICKS = re.compile(r"`([^`]+)`")
 
 
 def parse(text: str) -> tuple[str, list[dict[str, Any]]]:
-    """Return the files of the header and the blocks of a DISPLAY stream."""
+    """Return the files of the header and the blocks of DISPLAY_RECORDS."""
     blocks = [block for block in text.split("\n\n") if block.strip()]
     if not blocks:
         sys.exit("render: empty input")
@@ -68,7 +68,9 @@ def backticks(text: str, start: str, end: str) -> str:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Render the DISPLAY output of makefile-doc.")
+    parser = argparse.ArgumentParser(
+        description="Render the DISPLAY_RECORDS output of makefile-doc."
+    )
     parser.add_argument(
         "-t",
         "--template",
@@ -76,7 +78,9 @@ def main() -> None:
         default=Path(__file__).parent / "sections.j2",
         help="the Jinja2 template (default: %(default)s)",
     )
-    parser.add_argument("input", nargs="?", type=Path, help="the DISPLAY stream (default: stdin)")
+    parser.add_argument(
+        "input", nargs="?", type=Path, help="the DISPLAY_RECORDS output (default: stdin)"
+    )
     args = parser.parse_args()
 
     text = args.input.read_text() if args.input else sys.stdin.read()

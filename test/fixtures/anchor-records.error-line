@@ -1,0 +1,11 @@
+format:makefile-doc-anchor-records 1
+files:Makefile
+
+kind:target
+name:t
+tag:default
+doc:A target
+
+kind:target
+name t2
+tag:default

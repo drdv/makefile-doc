@@ -1,0 +1,5 @@
+#: desc: ANCHOR_RECORDS input with an invalid rule: an error
+-v INPUT_FORMAT=anchor_records test/fixtures/anchor-records.error-rule
+#: stderr
+makefile-doc:test/fixtures/anchor-records.error-rule: error: block 2: rule should be a positive integer
+#: exit: 1

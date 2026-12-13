@@ -1,0 +1,5 @@
+#: desc: ANCHOR_RECORDS input with a block without doc: an error
+-v INPUT_FORMAT=anchor_records test/fixtures/anchor-records.error-doc
+#: stderr
+makefile-doc:test/fixtures/anchor-records.error-doc: error: block 2: doc is missing
+#: exit: 1

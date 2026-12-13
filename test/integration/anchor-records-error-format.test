@@ -1,0 +1,5 @@
+#: desc: ANCHOR_RECORDS input with another format version: an error, and no output
+-v INPUT_FORMAT=anchor_records test/fixtures/anchor-records.error-format
+#: stderr
+makefile-doc:test/fixtures/anchor-records.error-format: error: block 1: the header should have format:makefile-doc-anchor-records 1
+#: exit: 1

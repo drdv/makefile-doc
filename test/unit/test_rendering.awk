@@ -149,10 +149,10 @@ function test_render_warn_unmatched_subst() {
         "makefile-doc: warning: SUBST: $(Q) matches nothing in the scope tvd\n")
 }
 
-# render_display_block: the blocks of the DISPLAY format
+# render_display_block: the blocks of the DISPLAY_RECORDS format
 function test_render_display() {
   default_settings()
-  OUTPUT_FORMAT = "DISPLAY"
+  OUTPUT_FORMAT = "DISPLAY_RECORDS"
   fmt_init()
   add_anchor("target", "t", "attention", "x <y>", " S ")
   render_prepare()

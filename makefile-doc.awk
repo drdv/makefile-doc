@@ -68,13 +68,13 @@
 #   Output formats         everything that depends on OUTPUT_FORMAT
 #   Parsing                the parser that reads the Makefiles, and its helpers
 #   Rendering              what is displayed (the array DISPLAY), and its blocks of KEY:VALUE
-#                          lines (OUTPUT_FORMAT=DISPLAY)
+#                          lines (OUTPUT_FORMAT=DISPLAY_RECORDS)
 #   Layout                 the arrangement of DISPLAY in ANSI, HTML or LATEX
-#   Records                the interface as text (OUTPUT_FORMAT and INPUT_FORMAT=RECORDS)
+#   Records                the interface as text (OUTPUT_FORMAT and INPUT_FORMAT=ANCHOR_RECORDS)
 #   Flow                   BEGIN and END
 # A function is in the section that owns the variables it writes. Options and Output formats
 # write the settings (opt_process, then fmt_init). Parsing, or Records with
-# INPUT_FORMAT=RECORDS, writes the interface, which Rendering or Records reads (see
+# INPUT_FORMAT=ANCHOR_RECORDS, writes the interface, which Rendering or Records reads (see
 # init_globals), and Layout reads DISPLAY, which Rendering writes.
 
 #### Terminology
@@ -320,10 +320,11 @@ function init_globals() {
   # Constants (never changed after init_globals)
   # ---------------------------------------------------------------------------------------
   VERSION = "v3.1" # the source of truth for the version (tools/release.py updates it)
-  OUTPUT_FORMATS = "ANSI HTML LATEX DISPLAY RECORDS" # the values of OUTPUT_FORMAT (see fmt_init)
-  INPUT_FORMATS = "MAKEFILE RECORDS" # the values of INPUT_FORMAT
-  RECORDS_VERSION = 1 # the version of the RECORDS format (see records_print)
-  DISPLAY_VERSION = 1 # the version of the DISPLAY format (see render_display)
+  # the values of OUTPUT_FORMAT (see fmt_init)
+  OUTPUT_FORMATS = "ANSI HTML LATEX DISPLAY_RECORDS ANCHOR_RECORDS"
+  INPUT_FORMATS = "MAKEFILE ANCHOR_RECORDS" # the values of INPUT_FORMAT
+  ANCHOR_RECORDS_VERSION = 1 # the version of the ANCHOR_RECORDS format (see records_print)
+  DISPLAY_RECORDS_VERSION = 1 # the version of the DISPLAY_RECORDS format (see render_display)
   PROGRAM = "makefile-doc" # the name at the start of the warnings and the errors
 
   # The special built-in targets of GNU Make (see parser_all_special). Suffix rules, which
@@ -724,7 +725,7 @@ function opt_print_help() {
 #
 # The column of descriptions fits the longest one (OUTPUT_FORMAT).
 function opt_print_option(name, description, value) {
-  printf("  %-16s  %-37s  \"%s\"\n", name, description, value)
+  printf("  %-16s  %-52s  \"%s\"\n", name, description, value)
 }
 
 # Check COLOR, PALETTE and the COLOR_* options.
@@ -827,10 +828,10 @@ function opt_define_ansi_params(k) { #locals
 # Everything that depends on OUTPUT_FORMAT (ANSI, HTML or LATEX): the color codes, the
 # escapes, the header and the footer. The color options are checked in Options. In this
 # section, only fmt_init reads OUTPUT_FORMAT: it calls the fmt_init_* function of the format.
-# Rendering calls fmt_escape, fmt_color and fmt_document, and uses the color codes. RECORDS is
-# not rendered (see Records), so fmt_init has no branch for it. Neither has DISPLAY: it keeps the
-# defaults of fmt_reset (no escapes, no colors), so the text is written as it is (see
-# render_display).
+# Rendering calls fmt_escape, fmt_color and fmt_document, and uses the color codes.
+# ANCHOR_RECORDS is not rendered (see Records), so fmt_init has no branch for it. Neither has
+# DISPLAY_RECORDS: it keeps the defaults of fmt_reset (no escapes, no colors), so the text is
+# written as it is (see render_display).
 #
 # To add a format:
 #   - add its name to OUTPUT_FORMATS (the checks of OUTPUT_FORMAT and the help use it)
@@ -2128,7 +2129,8 @@ INPUT_FORMAT == "MAKEFILE" {
 #### Rendering
 # The documentation is displayed in two stages. render_prepare decides what is displayed and
 # writes the DISPLAY records. A layout (see Layout) then arranges them in the output format, or
-# render_display writes them in the DISPLAY format. render_print runs both and prints the result.
+# render_display writes them in the DISPLAY_RECORDS format. render_print runs both and prints
+# the result.
 
 # Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUBST.
 function render_prepare(k, key, last, sections, section_ids) { #locals
@@ -2306,7 +2308,7 @@ function render_warn_unmatched_subst(matched, j, k) { #locals
   }
 }
 
-# Print the warnings to stderr, then the documentation or the DISPLAY format to stdout.
+# Print the warnings to stderr, then the documentation or the DISPLAY_RECORDS format to stdout.
 #
 # With a LAYOUT other than default, the documentation is left to that layout.
 function render_print(document) { #locals
@@ -2315,7 +2317,7 @@ function render_print(document) { #locals
   if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
     print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
   }
-  if (OUTPUT_FORMAT == "DISPLAY") {
+  if (OUTPUT_FORMAT == "DISPLAY_RECORDS") {
     document = render_display()
   } else if (LAYOUT == "default") {
     document = layout_default_document()
@@ -2325,11 +2327,11 @@ function render_print(document) { #locals
   printf("%s", document)
 }
 
-# Return DISPLAY in the DISPLAY format.
+# Return DISPLAY in the DISPLAY_RECORDS format.
 #
-# The DISPLAY format is the content of the display, without its layout, in the syntax of the
-# RECORDS format (see Records): a header with the keys
-#   format      makefile-doc-display DISPLAY_VERSION
+# The DISPLAY_RECORDS format is the content of the display, without its layout, in the syntax
+# of the ANCHOR_RECORDS format (see Records): a header with the keys
+#   format      makefile-doc-display-records DISPLAY_RECORDS_VERSION
 #   files       FILES_PROCESSED
 #
 # then each displayed anchor, in the order of its last definition, as a block with the keys:
@@ -2352,7 +2354,8 @@ function render_print(document) { #locals
 # variables, and the numbers follow the order of the Makefiles. The numbers can have gaps: a
 # section with no displayed anchor still takes one.
 function render_display(k, current, text) { #locals
-  text = sprintf("format:makefile-doc-display %d\nfiles:%s\n", DISPLAY_VERSION, FILES_PROCESSED)
+  text = sprintf("format:makefile-doc-display-records %d\nfiles:%s\n", DISPLAY_RECORDS_VERSION,
+                 FILES_PROCESSED)
   # current[kind]: the section_id of the last section in the list of kind so far
   current["target"] = current["variable"] = 0
   for (k = 1; k <= DISPLAY_COUNT; k++) {
@@ -2365,7 +2368,7 @@ function render_display(k, current, text) { #locals
 }
 
 # Return the record k of DISPLAY, under the section numbered section_id, as a block of the
-# DISPLAY format.
+# DISPLAY_RECORDS format.
 function render_display_block(k, section_id,
                               doc, block) { #locals
   doc = strip_trailing_blanks(DISPLAY[k, "doc"])
@@ -2545,14 +2548,14 @@ function layout_default_separator(character, len_anchors) {
 }
 
 #### Records
-# OUTPUT_FORMAT=RECORDS prints the output of the parser, the interface (see init_globals), as
-# records, and INPUT_FORMAT=RECORDS reads records instead of Makefiles.
+# OUTPUT_FORMAT=ANCHOR_RECORDS prints the output of the parser, the interface (see
+# init_globals), as records, and INPUT_FORMAT=ANCHOR_RECORDS reads records instead of Makefiles.
 #
 # Format: blocks separated by a blank line, with one KEY:VALUE per line (the value is the rest of
 # the line after the first colon).
 #
 # The first block is the header:
-#   format    makefile-doc RECORDS_VERSION
+#   format    makefile-doc-anchor-records ANCHOR_RECORDS_VERSION
 #   files     FILES_PROCESSED
 #
 # Each record of ANCHORS follows, in order, as a block:
@@ -2581,9 +2584,10 @@ function layout_default_separator(character, len_anchors) {
 #   - An invalid block is an error: makefile-doc stops without output (exit status 1).
 #   - The warnings about the Makefiles are not repeated: they were printed with the records.
 
-# Print the interface in the RECORDS format.
+# Print the interface in the ANCHOR_RECORDS format.
 function records_print(k) { #locals
-  printf("format:makefile-doc %d\nfiles:%s\n", RECORDS_VERSION, FILES_PROCESSED)
+  printf("format:makefile-doc-anchor-records %d\nfiles:%s\n", ANCHOR_RECORDS_VERSION,
+         FILES_PROCESSED)
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     printf("\n%s", records_anchor(k))
   }
@@ -2630,7 +2634,7 @@ function records_lines(key, text,
   return result
 }
 
-# Report an invalid block of the RECORDS input, with its number in the file, and stop.
+# Report an invalid block of the ANCHOR_RECORDS input, with its number in the file, and stop.
 function records_error(message) {
   printf("%s:%s: error: block %d: %s\n", PROGRAM, FILENAME == "" ? "-" : FILENAME, FNR,
          message) > STDERR
@@ -2638,7 +2642,7 @@ function records_error(message) {
   exit 1
 }
 
-# Split block, a block of the RECORDS input, into its keys.
+# Split block, a block of the ANCHOR_RECORDS input, into its keys.
 #
 # Only doc and section can be repeated: their lines are joined by \n.
 #
@@ -2674,13 +2678,14 @@ function records_split(block,
   }
 }
 
-# Read the header of a RECORDS file: check its format, and add its files to FILES_PROCESSED.
+# Read the header of an ANCHOR_RECORDS file: check its format, and add its files to FILES_PROCESSED.
 function records_read_header(block,
                              values) { #locals
   records_split(block, values)
 
-  if (array_get(values, "format") != "makefile-doc " RECORDS_VERSION) {
-    records_error(sprintf("the header should have format:makefile-doc %d", RECORDS_VERSION))
+  if (array_get(values, "format") != "makefile-doc-anchor-records " ANCHOR_RECORDS_VERSION) {
+    records_error(sprintf("the header should have format:makefile-doc-anchor-records %d",
+                          ANCHOR_RECORDS_VERSION))
   }
   if (strip_blanks(array_get(values, "files")) == "") {
     records_error("files is missing or empty")
@@ -2689,7 +2694,7 @@ function records_read_header(block,
   FILES_PROCESSED = (FILES_PROCESSED == "" ? "" : FILES_PROCESSED " ") array_get(values, "files")
 }
 
-# Read a record of the RECORDS input as the next record of ANCHORS.
+# Read a record of the ANCHOR_RECORDS input as the next record of ANCHORS.
 #
 # The name gets back the fields of parser_form_target_name from grouped and rule.
 function records_read_anchor(block,
@@ -2751,8 +2756,8 @@ function records_read_anchor(block,
                     array_get(values, "assignment") == "1" ? 1 : "")
 }
 
-# Read a block of the RECORDS input: the header of a file, or a record.
-INPUT_FORMAT == "RECORDS" {
+# Read a block of the ANCHOR_RECORDS input: the header of a file, or a record.
+INPUT_FORMAT == "ANCHOR_RECORDS" {
   if (FNR == 1) {
     records_read_header($0)
   } else {
@@ -2771,7 +2776,7 @@ BEGIN {
     opt_exit_on_errors()
     fmt_init()
     parser_init(RECIPEPREFIX, PARSER_STATE, PARSER_MEMORY)
-    if (INPUT_FORMAT == "RECORDS") {
+    if (INPUT_FORMAT == "ANCHOR_RECORDS") {
       RS = "" # a record of awk is a block (see Records)
     }
   }
@@ -2803,7 +2808,7 @@ END {
                         (FILES_PROCESSED != "" ? FILES_PROCESSED : "the records"))
     }
 
-    if (OUTPUT_FORMAT == "RECORDS") {
+    if (OUTPUT_FORMAT == "ANCHOR_RECORDS") {
       records_print()
     } else {
       render_print()

@@ -1,0 +1,8 @@
+format:makefile-doc-anchor-records 1
+files:Makefile
+
+kind:variable
+name:V
+rule:1
+tag:default
+doc:A variable

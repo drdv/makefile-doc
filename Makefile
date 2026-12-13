@@ -29,7 +29,7 @@ PYTEST_FLAGS :=
 # The awk that runs `help`
 AWK := awk
 
-## {ansi, html, latex, records, display}
+## {ansi, html, latex, display_records, anchor_records}
 OUTPUT_FORMAT :=
 
 ## Colors of the HTML and LaTeX output, e.g., FG:F7F7F7,BG:000000

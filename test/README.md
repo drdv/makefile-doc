@@ -73,10 +73,10 @@ default platform is `host-awk`). The expected output can be updated by passing `
   change the expected output.
 - `test_case` (in `test/test_integration.py`) is parametrized with the cases (one per `.test` file)
   and the platforms.
-- The cases of `INPUT_FORMAT=RECORDS` read the files `test/fixtures/records.*` instead of Makefiles.
-  `test_records_round_trip` checks, for each fixture and platform, that writing its records
-  (`OUTPUT_FORMAT=RECORDS`) and reading them back (`INPUT_FORMAT=RECORDS`) displays the same
-  documentation as reading the fixture itself.
+- The cases of `INPUT_FORMAT=ANCHOR_RECORDS` read the files `test/fixtures/anchor-records.*` instead
+  of Makefiles. `test_anchor_records_round_trip` checks, for each fixture and platform, that writing
+  its records (`OUTPUT_FORMAT=ANCHOR_RECORDS`) and reading them back (`INPUT_FORMAT=ANCHOR_RECORDS`)
+  displays the same documentation as reading the fixture itself.
 
 </details>
 
@@ -358,8 +358,8 @@ flowchart TD
     end
 
     interface --> content
-    interface -- "RECORDS" --> records_out["Records"]
-    display -- "DISPLAY" --> display_stream["Display stream"]
+    interface -- "ANCHOR_RECORDS" --> records_out["Anchor records"]
+    display -- "DISPLAY_RECORDS" --> display_stream["Display records"]
     settings -- "HIDE_VARS, HIDE_DEPRECATED, SUBST" --> content
     settings -- "PADDING, OFFSET, DOC_COLUMN" --> layout
     layout_files["Layout files (-f, misc/layouts)"] -.-> layout

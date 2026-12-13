@@ -1,0 +1,13 @@
+#: desc: ANCHOR_RECORDS input: the blanks around a name are ignored, and an empty doc is valid
+-v INPUT_FORMAT=anchor_records -v COLOR=0 test/fixtures/anchor-records.read-name-blanks
+#: stdout
+------------------
+Available targets:
+------------------
+t   A target
+
+------------------
+Variables:
+------------------
+V
+------------------

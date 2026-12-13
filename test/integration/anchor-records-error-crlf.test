@@ -1,0 +1,6 @@
+#: desc: ANCHOR_RECORDS input with CRLF line endings: an error, and no output
+#: skip-windows: gawk reads in text mode there, which turns CRLF into LF
+-v INPUT_FORMAT=anchor_records test/fixtures/anchor-records.error-crlf
+#: stderr
+makefile-doc:test/fixtures/anchor-records.error-crlf: error: block 1: CRLF line endings are not supported (remove the CRs, e.g., with tr -d '\r')
+#: exit: 1

@@ -1,0 +1,5 @@
+#: desc: ANCHOR_RECORDS input with a block without name: an error
+-v INPUT_FORMAT=anchor_records test/fixtures/anchor-records.error-name
+#: stderr
+makefile-doc:test/fixtures/anchor-records.error-name: error: block 2: name is missing or empty
+#: exit: 1

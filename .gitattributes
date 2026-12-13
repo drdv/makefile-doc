@@ -1,6 +1,6 @@
 * text eol=lf
 test/fixtures/Makefile.crlf -text
-test/fixtures/records.error-crlf -text
+test/fixtures/anchor-records.error-crlf -text
 # fixtures are test input: trailing blanks can be the point
 test/fixtures/* whitespace=-blank-at-eol
 test/fixtures/Makefile.backslash-comments whitespace=-space-before-tab

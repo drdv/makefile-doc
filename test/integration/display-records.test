@@ -1,0 +1,97 @@
+#: desc: DISPLAY_RECORDS output: the anchors as displayed, with the tag as a word and the placed sections; PADDING, OFFSET and the colors are ignored
+-v OUTPUT_FORMAT=display_records -v COLOR=1 -v PADDING=. -v OFFSET=5 test/fixtures/Makefile.docs-tags test/fixtures/Makefile.section-kinds
+#: stdout
+format:makefile-doc-display-records 1
+files:test/fixtures/Makefile.docs-tags test/fixtures/Makefile.section-kinds
+
+kind:target
+name:t1
+label:t1
+tag:attention
+section_id:0
+doc:Use ##! for targets that are significant in some way
+doc:(only the first line needs the exclamation mark)
+
+kind:target
+name:t2
+label:t2
+tag:attention
+section_id:0
+doc:Inline docs with ##!
+
+kind:target
+name:t3
+label:t3
+tag:deprecated
+section_id:0
+doc:Use ##% for deprecated targets
+doc:(only the first line needs the percent sign)
+
+kind:target
+name:t4
+label:t4
+tag:deprecated
+section_id:0
+doc:Inline docs with ##%
+
+kind:target
+name:t5
+label:t5
+tag:default
+section_id:0
+doc:A normal target
+
+kind:variable
+name:JOBS
+label:JOBS
+tag:default
+section_id:1
+doc:Number of jobs (the section also goes to the targets)
+section:Build
+
+kind:target
+name:build
+label:build
+tag:default
+section_id:1
+doc:Compile
+section:Build
+
+kind:target
+name:test
+label:test
+tag:deprecated
+section_id:2
+doc:Use `make check` (the section belongs to the targets)
+section:Test
+
+kind:target
+name:check
+label:check
+tag:default
+section_id:2
+doc:Run the tests
+
+kind:target
+name:publish
+label:publish
+tag:deprecated
+section_id:3
+doc:Deprecated, and alone in its section
+section:Release
+
+kind:target
+name:install
+label:install
+tag:default
+section_id:4
+doc:Install the binaries
+section:Install
+
+kind:variable
+name:PREFIX
+label:PREFIX
+tag:default
+section_id:5
+doc:Install prefix (the section has only variables)
+section:Settings

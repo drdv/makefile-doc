@@ -1,0 +1,5 @@
+#: desc: ANCHOR_RECORDS input with an invalid tag: an error
+-v INPUT_FORMAT=anchor_records test/fixtures/anchor-records.error-tag
+#: stderr
+makefile-doc:test/fixtures/anchor-records.error-tag: error: block 2: tag should be default, attention or deprecated
+#: exit: 1

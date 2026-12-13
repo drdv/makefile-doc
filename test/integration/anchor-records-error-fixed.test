@@ -1,0 +1,5 @@
+#: desc: ANCHOR_RECORDS input with an invalid fixed: an error
+-v INPUT_FORMAT=anchor_records test/fixtures/anchor-records.error-fixed
+#: stderr
+makefile-doc:test/fixtures/anchor-records.error-fixed: error: block 2: fixed should be 0 or 1
+#: exit: 1

@@ -1,0 +1,94 @@
+#: desc: DISPLAY_RECORDS output: name, grouped and rule are the parts of label, e.g., a target named a~1 apart from the first rule of a::
+-v OUTPUT_FORMAT=display_records test/fixtures/Makefile.targets-double-colon-tilde test/fixtures/Makefile.targets-grouped
+#: stdout
+format:makefile-doc-display-records 1
+files:test/fixtures/Makefile.targets-double-colon-tilde test/fixtures/Makefile.targets-grouped
+
+kind:target
+name:a~1
+label:a~1
+tag:default
+section_id:0
+doc:A target named a~1
+
+kind:target
+name:a
+label:a~1
+rule:1
+tag:default
+section_id:0
+doc:The first documented rule of the double-colon target a
+
+kind:target
+name:first second
+label:first second
+tag:default
+section_id:1
+doc:two targets
+section:
+section:----- Independent Targets -----
+section:
+
+kind:target
+name:a b
+label:a b
+tag:default
+section_id:1
+doc:other two targets
+
+kind:target
+name:me myself and I
+label:me myself and I&
+grouped:1
+tag:default
+section_id:2
+doc:four grouped targets
+section:
+section:----- Grouped Targets -----
+section:
+
+kind:target
+name:the show must go on
+label:the show must go on&
+grouped:1
+tag:default
+section_id:2
+doc:five grouped targets
+
+kind:target
+name:lonely
+label:lonely&
+grouped:1
+tag:default
+section_id:2
+doc:a bit pointless grouping one target
+
+kind:target
+name:yes no
+label:yes no&~1
+grouped:1
+rule:1
+tag:default
+section_id:3
+doc:two grouped targets with double-colon (recipe 1)
+section:
+section:----- Double-colon grouped Targets -----
+section:
+
+kind:target
+name:yes no
+label:yes no&~2
+grouped:1
+rule:2
+tag:attention
+section_id:3
+doc:two {`grouped`, `targets`, `with`, `double-colon`} (recipe 2)
+
+kind:target
+name:yes no
+label:yes no&~3
+grouped:1
+rule:3
+tag:deprecated
+section_id:3
+doc:two grouped {targets} with double-colon (recipe 3)
