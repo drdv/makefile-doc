@@ -218,6 +218,9 @@ that `gawk -d` dumps:
 
 ## The parser against GNU Make
 
+The parser follows the model of [misc/docs/parser-model.tex](../misc/docs/parser-model.tex). Its PDF
+is attached to each release: [parser-model.pdf][parser-model] (the latest).
+
 `test/bin/make-trace` is GNU Make 4.4.1, patched to print how it reads each line of a Makefile.
 `tools/trace-view.awk` prints how the parser reads each line in the same format, and two tests
 compare them: `test/test_make_spec.py` on the example lines of `test/parser.spec`, and
@@ -375,3 +378,5 @@ loaded after it that sets `LAYOUT` (see the section Layout of the script). The o
 stdout.
 
 [^update]: `--update` takes one platform only and never rewrites a known-bug case.
+
+[parser-model]: https://github.com/drdv/makefile-doc/releases/latest/download/parser-model.pdf

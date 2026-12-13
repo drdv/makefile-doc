@@ -493,8 +493,8 @@ awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile | jq -Rs -f misc/rende
 
 ## Limitations
 
-makefile-doc reads the Makefiles line by line, following the syntax of GNU Make (see
-[misc/docs/parser-model.tex](misc/docs/parser-model.tex)), but it does not evaluate them:
+makefile-doc reads the Makefiles line by line, following the syntax of GNU Make (see [the parser
+model][parser-model]), but it does not evaluate them:
 
 - **Conditionals are not evaluated.** The lines of all the branches of an `ifeq` ... `endif` are
   read in order, so an anchor documented in several branches has its docs redefined (with a
@@ -577,3 +577,4 @@ script is organized. See [tools/README.md](tools/README.md) for how a release is
 
 [ci-badge]: https://github.com/drdv/makefile-doc/actions/workflows/main.yml/badge.svg
 [ci]: https://github.com/drdv/makefile-doc/actions/workflows/main.yml
+[parser-model]: https://github.com/drdv/makefile-doc/releases/latest/download/parser-model.pdf
