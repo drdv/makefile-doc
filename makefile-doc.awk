@@ -66,10 +66,10 @@
 #      |  Parsing (parser_*)
 #      v
 #   ANCHORS
-#      |  Transformation (xform_*)
+#      |  Rules resolution (resolve_*)
 #      v
 #   DISPLAY
-#      |  Layout (layout_*), with the encoding of Output formats (fmt_*)
+#      |  Layout (layout_*), written in a given output format (fmt_*)
 #      v
 #   ANSI, HTML or LaTeX
 #
@@ -78,9 +78,9 @@
 #   Options                the options: defaults, checks and derived settings
 #   Output formats         everything that depends on OUTPUT_FORMAT
 #   Parsing                the parser that reads the Makefiles, and its helpers
-#   Transformation         what is displayed: ANCHORS -> DISPLAY
+#   Rules resolution       what is displayed: ANCHORS -> DISPLAY
 #   Rendering              the output: the anchor records, the display records or a layout
-#   Layout                 the arrangement of DISPLAY in ANSI, HTML or LATEX
+#   Layout                 the order, grouping and alignment of DISPLAY
 #   Records                the syntax of the records, and the reader of the anchor records
 #   Flow                   BEGIN and END
 # A function is in the section that owns the variables it writes.
@@ -427,8 +427,8 @@ function init_globals() {
   split("", PARSER_CONTEXT)
 
   # ---------------------------------------------------------------------------------------
-  # The interface between parsing and the transformation. Parsing (or records_read_anchor)
-  # writes it, and the transformation (or render_anchor_records) reads it.
+  # The interface between parsing and the rules resolution. Parsing (or records_read_anchor)
+  # writes it, and the rules resolution (or render_anchor_records) reads it.
   # ---------------------------------------------------------------------------------------
   # every definition of a documented anchor, in file order (a redefinition too):
   # ANCHORS[k, field], k = 1..ANCHOR_COUNT, with the fields
@@ -447,7 +447,7 @@ function init_globals() {
   FILES_PROCESSED = "" # the names of the input files, separated by spaces (see parser_list_files)
 
   # ---------------------------------------------------------------------------------------
-  # Transformation
+  # Rules resolution
   # ---------------------------------------------------------------------------------------
   # the displayed anchors, each from its last definition in ANCHORS, in the order of these
   # definitions: DISPLAY[k, field], k = 1..DISPLAY_COUNT, with the fields
@@ -459,7 +459,7 @@ function init_globals() {
   #   rule       N for the Nth rule of a double-colon target, "" otherwise
   #   label      the name as displayed, e.g., t~2, a b& or CC (fixed)
   #   doc        the doc
-  #   section    the section displayed above it (only if any, see xform_place_sections)
+  #   section    the section displayed above it (only if any, see resolve_place_sections)
   #   section_id the number of that section (only if any)
   # The names, labels, docs and sections are after SUBST.
   # Interface: layouts
@@ -738,7 +738,7 @@ function opt_print_option(name, description, value) {
 
 # Check COLOR, PALETTE and the COLOR_* options.
 #
-# Without colors, every COLOR_* option is 0, so that rendering tests only the color codes.
+# Without colors, every COLOR_* option is 0, so that the layouts test only the color codes.
 function opt_colors() {
   COLOR = COLOR == "" ? opt_default_color() : COLOR
   if (!is_bool(COLOR)) {
@@ -2132,20 +2132,20 @@ INPUT_FORMAT == "MAKEFILE" {
   }
 }
 
-#### Transformation
-# ANCHORS -> DISPLAY: what is displayed (xform_anchors).
+#### Rules resolution
+# ANCHORS -> DISPLAY: what is displayed (resolve_anchors).
 
 # Fill DISPLAY from ANCHORS, and warn about what the options leave out.
-function xform_anchors() {
-  xform_prepare()
-  xform_warn_unmatched_subst()
+function resolve_anchors() {
+  resolve_prepare()
+  resolve_warn_unmatched_subst()
   if (DISPLAY_COUNT == 0 && ANCHOR_COUNT > 0) {
     print_warning("", "all documented targets/variables are hidden in " FILES_PROCESSED)
   }
 }
 
 # Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUBST.
-function xform_prepare(k, key, last, sections, section_ids) { #locals
+function resolve_prepare(k, key, last, sections, section_ids) { #locals
   split("", last)
 
   for (k = 1; k <= ANCHOR_COUNT; k++) {
@@ -2153,7 +2153,7 @@ function xform_prepare(k, key, last, sections, section_ids) { #locals
   }
   # last[key]  the index in ANCHORS of the last definition of the anchor
 
-  xform_place_sections(last, sections, section_ids)
+  resolve_place_sections(last, sections, section_ids)
   # Together (last, sections) give the following rule: the last definition of an anchor
   # decides whether it is displayed and a displayed anchor appears once:
   #   - at the position of its last definition
@@ -2162,8 +2162,8 @@ function xform_prepare(k, key, last, sections, section_ids) { #locals
 
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     key = ANCHORS[k, "kind"] SUBSEP ANCHORS[k, "name"]
-    if (last[key] == k && xform_is_displayed(k)) {
-      xform_add_display_record(k, key, sections, section_ids)
+    if (last[key] == k && resolve_is_displayed(k)) {
+      resolve_add_display_record(k, key, sections, section_ids)
     }
   }
 }
@@ -2172,7 +2172,7 @@ function xform_prepare(k, key, last, sections, section_ids) { #locals
 #
 # HIDE_VARS and HIDE_DEPRECATED only hide anchors: the parsing and the warnings do not depend
 # on them.
-function xform_is_displayed(k) {
+function resolve_is_displayed(k) {
   if (HIDE_VARS && ANCHORS[k, "kind"] == "variable") {
     return 0
   }
@@ -2188,15 +2188,15 @@ function xform_is_displayed(k) {
 #
 # Sections with no documented anchor between them are already merged by the parser. Only the
 # last definition of an anchor takes a section: an earlier one is skipped, like a hidden anchor.
-# last is as in xform_prepare.
+# last is as in resolve_prepare.
 #
 # Fill:
 #   sections[key]:    the section displayed above the anchor
 #   section_ids[key]: the number of that section, in the order of the Makefiles (from 1), the
 #                     same for the target and the variable that it is displayed above
-function xform_place_sections(last,
-                              sections, section_ids, #fill
-                              k, key, kind, waiting, section, count) { #locals
+function resolve_place_sections(last,
+                                sections, section_ids, #fill
+                                k, key, kind, waiting, section, count) { #locals
   split("", sections)
   split("", section_ids)
   # waiting[kind]: 1 if the current section has not been given to an anchor of kind yet
@@ -2211,7 +2211,7 @@ function xform_place_sections(last,
     }
 
     key = kind SUBSEP ANCHORS[k, "name"]
-    if (waiting[kind] && last[key] == k && xform_is_displayed(k)) {
+    if (waiting[kind] && last[key] == k && resolve_is_displayed(k)) {
       sections[key] = section
       section_ids[key] = count
       waiting[kind] = 0
@@ -2222,28 +2222,28 @@ function xform_place_sections(last,
 # Add the record of a displayed anchor to DISPLAY (see init_globals for its fields).
 #
 # k is its last definition in ANCHORS, and key is its key in sections and section_ids.
-function xform_add_display_record(k, key, sections, section_ids,
-                                  scope, fields) { #locals
+function resolve_add_display_record(k, key, sections, section_ids,
+                                    scope, fields) { #locals
   scope = ANCHORS[k, "kind"] == "target" ? "t" : "v"
   if (split(ANCHORS[k, "name"], fields, SUBSEP) == 1) {
     fields[2] = fields[3] = "" # a plain target or a variable (see parser_form_target_name)
   }
   DISPLAY_COUNT++
   DISPLAY[DISPLAY_COUNT, "kind"] = ANCHORS[k, "kind"]
-  DISPLAY[DISPLAY_COUNT, "name"] = xform_apply_subst(fields[1], scope)
+  DISPLAY[DISPLAY_COUNT, "name"] = resolve_apply_subst(fields[1], scope)
   DISPLAY[DISPLAY_COUNT, "grouped"] = fields[2] != "" ? 1 : 0
   DISPLAY[DISPLAY_COUNT, "rule"] = fields[3]
   DISPLAY[DISPLAY_COUNT, "fixed"] = ANCHORS[k, "fixed"]
   DISPLAY[DISPLAY_COUNT, "tag"] = ANCHORS[k, "tag"]
-  DISPLAY[DISPLAY_COUNT, "doc"] = xform_apply_subst(ANCHORS[k, "doc"], "d")
+  DISPLAY[DISPLAY_COUNT, "doc"] = resolve_apply_subst(ANCHORS[k, "doc"], "d")
   if (key in sections) {
-    DISPLAY[DISPLAY_COUNT, "section"] = xform_apply_subst(sections[key], "d")
+    DISPLAY[DISPLAY_COUNT, "section"] = resolve_apply_subst(sections[key], "d")
     DISPLAY[DISPLAY_COUNT, "section_id"] = section_ids[key]
   }
 
   # "(fixed)": the command line cannot change the variable (see parser_is_fixed)
-  DISPLAY[DISPLAY_COUNT, "label"] = xform_apply_subst(anchor_display_name(ANCHORS[k, "name"]),
-                                                      scope)
+  DISPLAY[DISPLAY_COUNT, "label"] = resolve_apply_subst(anchor_display_name(ANCHORS[k, "name"]),
+                                                        scope)
   if (DISPLAY[DISPLAY_COUNT, "fixed"]) {
     DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "label"] " (fixed)"
   }
@@ -2251,11 +2251,11 @@ function xform_add_display_record(k, key, sections, section_ids,
 
 # Return text after the SUBST substitutions whose scope has the letter scope.
 #
-# See xform_scan_subst.
-function xform_apply_subst(text, scope,
-                           matched) { #locals
+# See resolve_scan_subst.
+function resolve_apply_subst(text, scope,
+                             matched) { #locals
   split("", matched)
-  return xform_scan_subst(text, scope, matched)
+  return resolve_scan_subst(text, scope, matched)
 }
 
 # Return text after the SUBST substitutions whose scope has the letter scope, in one pass.
@@ -2269,9 +2269,9 @@ function xform_apply_subst(text, scope,
 #
 # Update:
 #   matched[k] = 1   for each substitution k that is applied
-function xform_scan_subst(text, scope,
-                          matched, #update
-                          result, rest, p, k) { #locals
+function resolve_scan_subst(text, scope,
+                            matched, #update
+                            result, rest, p, k) { #locals
   result = ""
   while ((p = index(text, "$")) > 0) {
     result = result substr(text, 1, p - 1)
@@ -2302,15 +2302,15 @@ function xform_scan_subst(text, scope,
 # Warn about each SUBST substitution that is applied to no name, doc or section of its scope.
 #
 # Every record of ANCHORS is scanned, displayed or not, so that the warning does not depend
-# on HIDE_VARS and HIDE_DEPRECATED. The scan is the one of xform_apply_subst, so the warning
+# on HIDE_VARS and HIDE_DEPRECATED. The scan is the one of resolve_apply_subst, so the warning
 # agrees with what is replaced.
-function xform_warn_unmatched_subst(matched, j, k) { #locals
+function resolve_warn_unmatched_subst(matched, j, k) { #locals
   split("", matched)
   for (j = 1; j <= ANCHOR_COUNT; j++) {
-    xform_scan_subst(anchor_display_name(ANCHORS[j, "name"]),
-                     ANCHORS[j, "kind"] == "target" ? "t" : "v", matched)
-    xform_scan_subst(ANCHORS[j, "doc"], "d", matched)
-    xform_scan_subst(array_get(ANCHORS, j SUBSEP "section"), "d", matched)
+    resolve_scan_subst(anchor_display_name(ANCHORS[j, "name"]),
+                       ANCHORS[j, "kind"] == "target" ? "t" : "v", matched)
+    resolve_scan_subst(ANCHORS[j, "doc"], "d", matched)
+    resolve_scan_subst(array_get(ANCHORS, j SUBSEP "section"), "d", matched)
   }
   for (k = 1; k <= SUBST_COUNT; k++) {
     if (!(k in matched)) {
@@ -2415,9 +2415,9 @@ function render_anchor_record(k,
 }
 
 #### Layout
-# A layout arranges the DISPLAY records in the output format. The functions layout_* are shared
-# by all layouts, and layout_<type>_* belong to the layout <type>, so that the functions of
-# different layouts do not clash.
+# A layout arranges DISPLAY in the output format. The functions layout_* are shared by all
+# layouts, and layout_<type>_* belong to the layout <type>, so that the functions of different
+# layouts do not clash.
 #
 # Another layout is a file given with -f after this script. Its BEGIN sets LAYOUT to its <type>,
 # so that render_print does not print the default layout, and its END prints DISPLAY: END
@@ -2481,7 +2481,7 @@ function layout_doc(doc) {
 # The default layout: the targets, then the variables, each under a header between separators
 # ---------------------------------------------------------------------------------------
 
-# Return the documentation of the DISPLAY records in the output format.
+# Return the documentation of DISPLAY in the output format.
 #
 # The column of names is as wide as the longest name or, with DOC_COLUMN, as wide as needed for
 # the docs to start at that column after the OFFSET spaces (OFFSET wins if DOC_COLUMN is smaller).
@@ -2758,8 +2758,8 @@ INPUT_FORMAT == "ANCHOR_RECORDS" {
 }
 
 #### Flow
-# BEGIN: the initialization and the options; END: the transformation and the rendering (or the
-# help).
+# BEGIN: the initialization and the options; END: the rules resolution and the rendering (or
+# the help).
 
 # Initialize the global variables and, unless LIBRARY is 1, process the options.
 BEGIN {
@@ -2775,7 +2775,7 @@ BEGIN {
   }
 }
 
-# Finish the parsing, then transform and render, or print the help.
+# Finish the parsing, then resolve the rules and render, or print the help.
 #
 # END runs even after an exit in BEGIN, so it does nothing when BEGIN failed.
 END {
@@ -2802,7 +2802,7 @@ END {
     }
 
     if (OUTPUT_FORMAT != "ANCHOR_RECORDS") {
-      xform_anchors() # the anchor records hold every anchor, as parsed
+      resolve_anchors() # the anchor records hold every anchor, as parsed
     }
     render_print()
   }
