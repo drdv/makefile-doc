@@ -16,15 +16,15 @@ tag:default
 section_id:0
 doc:This description refers to S~var as well
 
-kind:target
-name:t3
-tag:default
-section_id:0
-doc:A reference without a substitution, $(complement), is kept (S~y)
-
 kind:variable
 name:X
 tag:default
 section_id:0
 doc:S~var and
 doc:S~y will both be replaced
+
+kind:target
+name:t3
+tag:default
+section_id:0
+doc:A reference without a substitution, $(complement), is kept (S~y)

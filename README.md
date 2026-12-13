@@ -454,7 +454,7 @@ A program that changes the records between the two runs should keep in mind:
 `-v OUTPUT_FORMAT=display` prints the content of the display, without its layout, for programs
 that lay it out themselves, e.g., with a template. It has the syntax of the records: a header with
 the keys `format` (`makefile-doc-display 1`) and `files`, then each displayed anchor, in the order
-of the display (the targets, then the variables), as a block with the keys:
+of the Makefiles (at the place of its last doc), as a block with the keys:
 
 | Key          | Value                                                                    |
 |--------------|--------------------------------------------------------------------------|
