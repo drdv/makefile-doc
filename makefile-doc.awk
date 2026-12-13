@@ -429,7 +429,7 @@ function init_globals() {
   #   tag        the tag of its first line: ##, ##! or ##%
   #   section    the section still pending when it is documented, its lines joined by \n
   #              (only if there is one)
-  #   override   1 for a variable that the command line cannot change (see parser_is_fixed),
+  #   fixed      1 for a variable that the command line cannot change (see parser_is_fixed),
   #              0 otherwise
   #   assignment 1 for a target documented by a target-specific assignment, absent otherwise
   split("", ANCHORS)
@@ -444,7 +444,7 @@ function init_globals() {
   # k = 1..DISPLAY_COUNT, with the fields
   #   kind, tag  as in ANCHORS (of the last definition)
   #   name       the displayed name, after SUBST
-  #   label      the text of the name column: name, with " (fixed)" after it if override is 1
+  #   label      the text of the name column: name, with " (fixed)" after it if fixed is 1
   #   doc        the doc after SUBST
   #   section    the section above it after SUBST (only if there is one, see render_place_sections)
   #   section_id the number of that section (only if there is one)
@@ -1213,13 +1213,13 @@ function fmt_document(body) {
 # to 5). After the last file, END runs parser_finish, which is outside the model.
 
 # Record an anchor as the next record of ANCHORS (see init_globals).
-function parser_add_anchor(kind, name, doc, tag, has_section, section, override, assignment) {
+function parser_add_anchor(kind, name, doc, tag, has_section, section, fixed, assignment) {
   ANCHOR_COUNT++
   ANCHORS[ANCHOR_COUNT, "kind"] = kind
   ANCHORS[ANCHOR_COUNT, "name"] = name
   ANCHORS[ANCHOR_COUNT, "doc"] = doc
   ANCHORS[ANCHOR_COUNT, "tag"] = tag
-  ANCHORS[ANCHOR_COUNT, "override"] = override ? 1 : 0
+  ANCHORS[ANCHOR_COUNT, "fixed"] = fixed ? 1 : 0
   if (has_section) {
     ANCHORS[ANCHOR_COUNT, "section"] = section
   }
@@ -2216,7 +2216,7 @@ function render_add_display_record(k, key, sections, section_ids,
 
   # "(fixed)": the command line cannot change the variable (see parser_is_fixed)
   DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "name"]
-  if (ANCHORS[k, "override"]) {
+  if (ANCHORS[k, "fixed"]) {
     DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "label"] " (fixed)"
   }
 }
@@ -2547,7 +2547,7 @@ function layout_default_separator(character, len_anchors) {
 #   rule       N, only for the Nth rule of a double-colon target
 #   assignment 1, only for a target documented by a target-specific assignment
 #   tag        ##, ##! or ##%
-#   override   1, only for a variable that the command line cannot change
+#   fixed      1, only for a variable that the command line cannot change
 #   doc        one key per line of the doc, at least one
 #   section    one key per line of the section, only if there is a section
 #
@@ -2560,7 +2560,7 @@ function layout_default_separator(character, len_anchors) {
 #   - A line that ends with a CR is an error: with CRLF line endings, the blank lines are not
 #     empty, so the blocks would not be separated.
 #   - A key that is not known is ignored, and so is a block whose kind is not target or variable.
-#   - Grouped, rule or assignment on a variable, and override on a target, are errors.
+#   - Grouped, rule or assignment on a variable, and fixed on a target, are errors.
 #   - format and files are required in the header, and kind, name, tag and doc (which can be
 #     empty) in each block. The blanks around a name are ignored.
 #   - An invalid block is an error: makefile-doc stops without output (exit status 1).
@@ -2587,8 +2587,8 @@ function records_anchor(k,
   if ((k, "assignment") in ANCHORS) { block = block "assignment:1\n" }
 
   block = block "tag:" ANCHORS[k, "tag"] "\n"
-  if (ANCHORS[k, "override"]) {
-    block = block "override:1\n"
+  if (ANCHORS[k, "fixed"]) {
+    block = block "fixed:1\n"
   }
 
   block = block records_lines("doc", ANCHORS[k, "doc"])
@@ -2697,8 +2697,8 @@ function records_read_anchor(block,
   if (kind == "variable" && ("assignment" in values)) {
     records_error("assignment is only for targets")
   }
-  if (kind == "target" && ("override" in values)) {
-    records_error("override is only for variables")
+  if (kind == "target" && ("fixed" in values)) {
+    records_error("fixed is only for variables")
   }
 
   name = strip_blanks(array_get(values, "name"))
@@ -2719,8 +2719,8 @@ function records_read_anchor(block,
   if (rule != "" && rule !~ /^[1-9][0-9]*$/) {
     records_error("rule should be a positive integer")
   }
-  if (("override" in values) && !is_bool(values["override"])) {
-    records_error("override should be 0 or 1")
+  if (("fixed" in values) && !is_bool(values["fixed"])) {
+    records_error("fixed should be 0 or 1")
   }
   if (("assignment" in values) && !is_bool(values["assignment"])) {
     records_error("assignment should be 0 or 1")
@@ -2732,7 +2732,7 @@ function records_read_anchor(block,
   parser_add_anchor(kind, name,
                     array_get(values, "doc"), values["tag"],
                     ("section" in values), array_get(values, "section"),
-                    array_get(values, "override") == "1",
+                    array_get(values, "fixed") == "1",
                     array_get(values, "assignment") == "1" ? 1 : "")
 }
 

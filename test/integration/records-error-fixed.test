@@ -1,0 +1,5 @@
+#: desc: RECORDS input with an invalid fixed: an error
+-v INPUT_FORMAT=records test/fixtures/records.error-fixed
+#: stderr
+makefile-doc:test/fixtures/records.error-fixed: error: block 2: fixed should be 0 or 1
+#: exit: 1

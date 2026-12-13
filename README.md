@@ -416,8 +416,8 @@ block (several if it is documented more than once) with the keys:
 | `grouped`    | `1`, only for grouped targets                                              |
 | `rule`       | `N`, only for the Nth rule of a double-colon target                        |
 | `assignment` | `1`, only for a target documented by a target-specific assignment          |
-| `override`   | `1`, only for a variable that the command line cannot change               |
 | `tag`        | `##`, `##!` or `##%`                                                       |
+| `fixed`      | `1`, only for a variable that the command line cannot change               |
 | `doc`        | a line of the doc (one key per line, at least one, can be empty)           |
 | `section`    | a line of the section above it (one key per line, only if any)             |
 
@@ -434,9 +434,10 @@ A program that changes the records between the two runs should keep in mind:
 - With `OUTPUT_FORMAT=records`, the options of the display (`HIDE_VARS`, `HIDE_DEPRECATED`,
   `SUBST`, `PADDING`, `OFFSET`, `DOC_COLUMN` and the colors) are ignored, and the warnings are
   printed as usual.
+- The `name` of a rule with several targets has one blank between them, e.g., `a b` for `a   b:`.
 - With `INPUT_FORMAT=records`, `format` and `files` are required in the header, and `kind`, `name`,
-  `tag` and `doc` in each block. `grouped`, `rule` or `assignment` on a variable, and `override` on
-  a target, are errors. An invalid block is an error: nothing is printed, and the exit status is 1.
+  `tag` and `doc` in each block. `grouped`, `rule` or `assignment` on a variable, and `fixed` on a
+  target, are errors. An invalid block is an error: nothing is printed, and the exit status is 1.
 - A key that is not known is ignored, and so is a block whose kind is not `target` or `variable`.
 - The records have LF line endings: CRLF line endings are an error, unless awk turns them into LF
   when it reads, as gawk does on Windows. Remove the CRs first, e.g.,

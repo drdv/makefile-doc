@@ -26,7 +26,7 @@ doc:The second rule of t
 kind:variable
 name:CC
 tag:##
-override:1
+fixed:1
 doc:The compiler
 doc:
 doc:(in two paragraphs)

@@ -223,6 +223,8 @@ Table~\ref{tab:obs} lists them.
                          separating colon, without its leading and trailing blanks and
                          \code{\&} (a target) \\
   $\Obs{override}$ & 1 if a variable is set with the qualifier \code{override} \\
+  $\Obs{fixed}$ & 1 if $\Obs{override} = 1$ and the operator is not \code{+=} or \code{?=}:
+                  the command line cannot change the variable \\
   $\Obs{inline}$ & 1 if $L_i$ has an anchor and its comment (section~\ref{sec:lexical})
                    starts with \code{\#\#} but not \code{\#\#@} or \code{\#\#\#}: an inline
                    doc \\
@@ -288,7 +290,8 @@ the line: it is blank, it starts with \code{\#}, or its first word is a keyword.
 Section~\ref{sec:lexical} describes this analysis.\footnote{As a by-product of answering
   questions 3 and 5, the analysis finds the anchor, the comment, the operator and the value of
   the line. From them, $\obs$ derives $\Obs{anchor\_kind}$, $\Obs{anchor\_name}$,
-  $\Obs{override}$, $\Obs{inline}$, $\Obs{inline\_doc}$ and $\Obs{prefix}$ (table~\ref{tab:obs}).}
+  $\Obs{override}$, $\Obs{fixed}$, $\Obs{inline}$, $\Obs{inline\_doc}$ and $\Obs{prefix}$
+  (table~\ref{tab:obs}).}
 
 \subsection{Lexical layer \notelabel{sec:lexical}}
 
@@ -524,7 +527,7 @@ When $e_i = 1$, the anchor of $L_i$ is recorded as the next anchor record $\math
                       S_{i-1} \text{, joined by newlines} & \text{if } s_{i-1} = 1\\
                       \text{absent} & \text{otherwise}
                     \end{cases}\\[12pt]
-    \Acr{override} & 1 \text{ if } \Obs{override} = 1 \text{, 0 otherwise}
+    \Acr{fixed} & 1 \text{ if } \Obs{fixed} = 1 \text{, 0 otherwise}
   \end{array}
   \eqlabel{eq:record}
 \end{equation}
