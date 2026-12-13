@@ -54,6 +54,8 @@
 #     the form name[key]: description. The descriptions of a list are aligned, with their
 #     continuation lines. The code entries are not.
 #   * Globals are upper case (a global in lower case is a local that was not declared).
+#   * "Interface: layouts" in a comment marks a function or a global that layout files may use
+#     (see Layout): changing it can break them.
 #   * Only POSIX awk, for all the major awks: no match() with an array, no arrays of arrays,
 #     no gensub. Groups are read with RSTART and RLENGTH.
 #   * `for (key in array)` has no order. An ordered array uses the keys 1, 2, ..., up to its
@@ -111,6 +113,9 @@
 #### Helpers
 # Pure functions: they use no global variables.
 
+# Return the larger of x and y.
+#
+# Interface: layouts
 function max(x, y) {
   return (x >= y) ? x : y
 }
@@ -134,6 +139,8 @@ function repeated_string(string, n,
 #     continuation bytes (\200 to \277) of the multi-byte characters are not counted.
 #   - The bytes are compared one by one: goawk rejects a regex such as [\200-\277], because
 #     its regexes match UTF-8 characters, not bytes.
+#
+# Interface: layouts
 function text_length(text,
                      n, i, count, c) { #locals
   n = length(text)
@@ -151,6 +158,8 @@ function text_length(text,
 }
 
 # Return n spaces.
+#
+# Interface: layouts
 function spaces(n) {
   return repeated_string(" ", n)
 }
@@ -206,6 +215,8 @@ function strip_blanks(string) {
 #
 # They come, e.g., from the padding and the offset of an empty doc. It uses no regex, because a
 # regex such as /[ \t]+\n/ takes quadratic time on the long runs of spaces of the padding.
+#
+# Interface: layouts
 function strip_trailing_blanks(text,
                                n, lines, k, line, last) { #locals
   last = substr(text, length(text), 1) # lint: ignore[substr: start index] ("" for an empty text)
@@ -235,6 +246,8 @@ function has_odd_terminal_backslashes(string,
 }
 
 # Return the words of a space-separated list, joined with commas and a final "or" ("a, b or c").
+#
+# Interface: layouts
 function or_list(words,
                  n, list, k, text) { #locals
   n = split(words, list, " ")
@@ -248,6 +261,8 @@ function or_list(words,
 # Return 1 if word is one of the blank-separated words of list, 0 otherwise.
 #
 # The comparison is between strings.
+#
+# Interface: layouts
 function is_one_of(word, list,
                    parts, n, k) { #locals
   n = split(list, parts, " ")
@@ -435,10 +450,12 @@ function init_globals() {
   #   doc        the doc after SUBST
   #   section    the section above it after SUBST (only if there is one, see render_place_sections)
   #   section_id the number of that section (only if there is one)
+  # Interface: layouts
   split("", DISPLAY)
   DISPLAY_COUNT = 0
 
   # the layout that prints DISPLAY: the <type> of its functions layout_<type>_* (see Layout)
+  # Interface: layouts
   LAYOUT = "default"
 }
 
@@ -455,6 +472,7 @@ function opt_process() {
     INPUT_FORMAT = "MAKEFILE"
   }
 
+  # Interface: layouts
   OUTPUT_FORMAT = OUTPUT_FORMAT == "" ? "ANSI" : toupper(OUTPUT_FORMAT)
   if (!is_one_of(OUTPUT_FORMAT, OUTPUT_FORMATS)) {
     opt_error("OUTPUT_FORMAT should be " or_list(OUTPUT_FORMATS))
@@ -469,6 +487,7 @@ function opt_process() {
   HIDE_VARS = HIDE_VARS == "" ? 0 : HIDE_VARS
   PADDING = PADDING == "" ? " " : PADDING
   HIDE_DEPRECATED = HIDE_DEPRECATED == "" ? 0 : HIDE_DEPRECATED
+  # Interface: layouts
   OFFSET = OFFSET == "" ? 3 : OFFSET
   WARN = WARN == "" ? 1 : WARN
   if (!is_bool(HIDE_VARS)) {
@@ -504,6 +523,8 @@ function opt_process() {
 #
 # The script goes on, so that all the invalid options are reported, and stops at
 # opt_exit_on_errors.
+#
+# Interface: layouts
 function opt_error(message) {
   printf("%s: error: %s\n", PROGRAM, message) > STDERR
   OPTION_ERRORS++
@@ -512,6 +533,8 @@ function opt_error(message) {
 # Exit with status 1 if an option is invalid (see opt_error).
 #
 # For BEGIN, after the options are checked: ABORT makes END exit before it prints anything.
+#
+# Interface: layouts
 function opt_exit_on_errors() {
   if (OPTION_ERRORS > 0) {
     ABORT = 1
@@ -875,6 +898,7 @@ function fmt_reset() {
   COLOR_SECTION_CODE = ""
   COLOR_BACKTICKS_CODE = ""
   COLOR_RESET_CODE = ""
+  # Interface: layouts
   OUTPUT_HEADER = ""
   OUTPUT_FOOTER = ""
   FMT_LINE_COLOR = ""
@@ -1127,6 +1151,8 @@ function fmt_latex_header(header) { #locals
 # Return text with the escapes of the output format.
 #
 # Call it before adding the colors: their codes are markup that must not be escaped.
+#
+# Interface: layouts
 function fmt_escape(text,
                     k) { #locals
   for (k = 1; k <= FMT_ESCAPE_COUNT; k++) {
@@ -1141,6 +1167,8 @@ function fmt_escape(text,
 # does. Empty lines are not colored. In ANSI, a reset inside text, e.g., after text in
 # backticks, turns off all the colors, so color_code is restored after it
 # (FMT_RESTORE_AFTER_RESET).
+#
+# Interface: layouts
 function fmt_color(text, color_code,
                    n, lines, k) { #locals
   if (color_code == "") {
@@ -1159,6 +1187,8 @@ function fmt_color(text, color_code,
 }
 
 # Return the document: OUTPUT_HEADER, body and OUTPUT_FOOTER.
+#
+# Interface: layouts
 function fmt_document(body) {
   if (FMT_LINE_COLOR != "") {
     body = fmt_color(body, FMT_LINE_COLOR)
@@ -2378,6 +2408,8 @@ function layout_backticks(doc) {
 }
 
 # Return the color code of an anchor, given by the tag of its doc.
+#
+# Interface: layouts
 function layout_anchor_color(tag) {
   if (tag == "##!") {
     return COLOR_ATTENTION_CODE
@@ -2389,6 +2421,8 @@ function layout_anchor_color(tag) {
 
 # Return a section in the output format: escaped, in the section color, with its text in
 # backticks colored.
+#
+# Interface: layouts
 function layout_section(section) {
   section = strip_trailing_blanks(section)
   return fmt_color(layout_backticks(fmt_escape(section)), COLOR_SECTION_CODE)
@@ -2397,6 +2431,8 @@ function layout_section(section) {
 # Return a doc with the escapes of the output format and the colors of the text in backticks.
 #
 # Its lines are kept as they are: each layout aligns them.
+#
+# Interface: layouts
 function layout_doc(doc) {
   return layout_backticks(fmt_escape(doc))
 }
