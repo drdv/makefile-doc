@@ -1240,15 +1240,14 @@ function parser_add_anchor(kind, name, doc, tag, has_section, section, fixed, as
   }
 }
 
-# Parse the line pending in the joiner when the file ends with a backslash, i.e., the last
-# line is continued but there is no next line to join.
+# Parse the line left in the joiner at the end of a file (its last line ends with a backslash).
 #
-# As GNU Make does, the logical line ends at the end of the file, and it is parsed without its
-# last backslash: with the last line foo: \, the file has the rule foo.
+# As GNU Make does, the logical line ends with the file, without its last backslash: with the
+# last line foo: \, the file has the rule foo.
 #
 # awk has no hook at the end of a file, so this is called at the first line of the next file
-# (before the reset) and in END. It does nothing when no line is pending, so calling it twice
-# is harmless (tools/trace-state.awk calls it before the script does).
+# (before the reset) and in END. It does nothing when no line is pending, so it can be called
+# twice (tools/trace-state.awk calls it before the script does).
 function parser_file_end() {
   if (!PARSER_JOINER["joining"]) {
     return
@@ -1766,8 +1765,7 @@ function parser_observe(line,
 
 # Return O_i[prefix], the prefix set by an assignment to .RECIPEPREFIX [note: tab:obs].
 #
-# It comes from the operator and the value [note: sec:limits]. It is "" when the prefix does not
-# change (or is not known), and a tab for an empty value.
+# It is "" when the prefix does not change (or is not known), and a tab for an empty value.
 #
 # As GNU Make:
 #   =              the first character of the value, as written (GNU Make does not expand it), e.g.,
@@ -2186,9 +2184,9 @@ function resolve_is_displayed(k) {
 
 # Give each section to a displayed anchor, by the rule in Docs.
 #
-# Sections with no documented anchor between them are already merged by the parser. Only the
-# last definition of an anchor takes a section: an earlier one is skipped, like a hidden anchor.
-# last is as in resolve_prepare.
+# Sections with no documented anchors between them are already merged by the parser. Only the last
+# definition of an anchor takes a section: an earlier one is skipped, like a hidden anchor. last is
+# as in resolve_prepare.
 #
 # Fill:
 #   sections[key]:    the section displayed above the anchor
@@ -2340,8 +2338,9 @@ function render_print(document) { #locals
   printf("%s", document)
 }
 
-# Return the display records (OUTPUT_FORMAT=DISPLAY_RECORDS): a header, then a block for each
-# record of DISPLAY, in the syntax of the anchor records (see Records).
+# Return the anchor records (OUTPUT_FORMAT=ANCHOR_RECORDS).
+#
+# A header, then a block for each record of ANCHORS (see Records).
 function render_display_records(k, current, text) { #locals
   text = sprintf("format:makefile-doc-display-records %d\nfiles:%s\n", DISPLAY_RECORDS_VERSION,
                  FILES_PROCESSED)
@@ -2459,8 +2458,9 @@ function layout_anchor_color(tag) {
   return COLOR_DEFAULT_CODE
 }
 
-# Return a section in the output format: escaped, in the section color, with its text in
-# backticks colored.
+# Return a section in the output format, in the color of sections.
+#
+# Its lines lose their trailing blanks, and its text in backticks is colored, as in layout_doc.
 #
 # Interface: layouts
 function layout_section(section) {

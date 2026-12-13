@@ -235,7 +235,7 @@ Table~\ref{tab:obs} lists them.
   $\Obs{tag}$ & the tag of a doc line, or of the inline doc: \code{\#\#}, \code{\#\#!} or
                 \code{\#\#\%} (empty otherwise) \\
   $\Obs{prefix}$ & the prefix that $L_i$ assigns to \code{.RECIPEPREFIX}, when it is known from
-                   the line (section~\ref{sec:limits}); none otherwise \\
+                   the line; none otherwise \\
   \bottomrule
 \end{tabular}
 \caption{The observations $\mathcal{O}_i = \obs(L_i)$. \notelabel{tab:obs}}
@@ -561,24 +561,6 @@ Outside the model:
   \item \code{tools/trace-view.awk}: prints how the parser reads each line of a Makefile, in
         the format of GNU Make's trace.
 \end{itemize}
-
-\section{Limits \notelabel{sec:limits}}
-
-Where the model cannot follow GNU Make, because it does not evaluate the Makefile:
-\begin{itemize}
-  \item An included file is read by GNU Make at the \code{include} line; the model reads
-        the files one after another.
-  \item Conditionals are not evaluated: the lines of all their branches are read in order.
-  \item The body of a \code{define} is read as ordinary lines (GNU Make keeps it as the
-        value), so that docs in templates are displayed.
-  \item References are not expanded: a name that contains one is shown as written (e.g.,
-        \code{\$(OBJS)}).
-  \item The new value of \code{.RECIPEPREFIX} is known only when it is written on the line
-        ($\Obs{prefix}$). See the comment above \code{parser\_new\_prefix} in
-        \code{makefile-doc.awk} for details.
-\end{itemize}
-The differences that these limits cause on the fixtures are listed, with their reasons, in
-\code{test/}\allowbreak\code{make\_fixtures.differences} (section~\ref{sec:checks}).
 
 \begin{appendices}
 

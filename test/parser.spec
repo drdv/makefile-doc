@@ -18,7 +18,7 @@
 #   comment      the comment, from its # to the end of the line (absent: no comment)
 #   make         rejects: GNU Make stops with an error on the line (absent: it reads it)
 #                differs: GNU Make reads the line differently, a limit of the model
-#                (see its section Limits); test/test_make_spec.py checks that it differs
+#                (see the section Limitations below); test/test_make_spec.py checks that it differs
 #   note         why the example matters
 # anchor_kind and anchor_name are present only for assignment and rule.
 
@@ -521,7 +521,7 @@ make:        rejects
 note:        not a keyword: ifeq must be followed by whitespace
 
 # ---------------------------------------------------------------------------------------
-# Limits: lines that GNU Make reads differently (real Makefiles simply don't contain them).
+# Limitations: lines that GNU Make reads differently (real Makefiles simply don't contain them).
 # ---------------------------------------------------------------------------------------
 
 id:          limit-define-name

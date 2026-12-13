@@ -12,16 +12,6 @@ run on a chosen _platform_: an awk variant and the environment where it runs. It
 installed on the host machine, a version built from source, or the awk a Linux distribution ships,
 run in a container (see [Platforms](#platforms)).
 
-Everything is run by [pytest](https://docs.pytest.org) through [uv](https://docs.astral.sh/uv). The
-root `Makefile` has the following shortcuts:
-
-```sh
-make test                      # run integration and unit tests with the system's awk
-make test PLATFORM=host-mawk   # ... with another awk (`make platforms` lists them)
-make lint                      # gawk --lint (and ruff on the Python code)
-make check                     # lint, then test
-```
-
 ## Integration tests
 
 An integration test (a _case_) runs `makefile-doc.awk` on a Makefile and compares its output with
@@ -47,9 +37,13 @@ By convention, a fixture covers one small topic, its cases are named `<topic>.te
 `<topic>-<variation>.test` after `Makefile.<topic>` (`<topic>-trace.test` for its trace), and colors
 are off (`-v COLOR=0`) unless the case is about colors or output formats.
 
-Integration tests are run with `uv run pytest test/test_integration.py --platform <name>` (the
-default platform is `host-awk`). The expected output can be updated by passing `--update` to pytest
-(instead of writing it by hand)[^update].
+Integration tests are run with (`host-awk` is the default platform)
+
+```sh
+uv run pytest test/test_integration.py --platform <name>
+```
+
+The expected output can be updated by passing `--update` to pytest (instead of writing it by hand)[^update].
 
 <details>
 <summary>Details</summary>
@@ -71,12 +65,6 @@ default platform is `host-awk`). The expected output can be updated by passing `
   - `skip-windows: REASON`: skips the case on Windows, and pytest shows REASON as the reason.
 - In `help.test`, the version of the script is written `@VERSION@`, so that a release does not
   change the expected output.
-- `test_case` (in `test/test_integration.py`) is parametrized with the cases (one per `.test` file)
-  and the platforms.
-- The cases of `INPUT_FORMAT=ANCHOR_RECORDS` read the files `test/fixtures/anchor-records.*` instead
-  of Makefiles. `test_anchor_records_round_trip` checks, for each fixture and platform, that writing
-  its records (`OUTPUT_FORMAT=ANCHOR_RECORDS`) and reading them back (`INPUT_FORMAT=ANCHOR_RECORDS`)
-  displays the same documentation as reading the fixture itself.
 
 </details>
 
@@ -98,8 +86,7 @@ awk -v LIBRARY=1 -v STDERR=<file> \
 
 `-v LIBRARY=1` is what turns `makefile-doc.awk` into a library: its `BEGIN` block only initializes
 the global state (needed for the unit tests), without processing options, and the content of its
-`END` block is skipped. Setting another option with it is undefined behavior: what happens depends
-on the code that reads that option.
+`END` block is skipped.
 
 ### Writing a unit test
 
@@ -117,12 +104,8 @@ BEGIN {
 }
 ```
 
-A test that changes the global state can call `init_globals()` to reset it.
-
-`STDERR` sends the messages of the script to a file instead of `/dev/stderr`. A test reads them with
-`stderr_text()`, typically to check them, e.g., `check("bad option", stderr_text(), "makefile-doc:
-error: ...\n")`. A message left unread fails the test file, so that no error or warning goes
-unnoticed.
+A test that changes the global state can call `init_globals()` to reset it. `STDERR` sends the
+messages of the script to a file instead of `/dev/stderr`. A test reads them with `stderr_text()`.
 
 <details>
 <summary>Details</summary>
@@ -156,10 +139,6 @@ not ok 2 - max: larger first
 #   want: "2"
 1..2
 ```
-
-As with integration tests, unit tests are parametrized with the test files and the platforms.
-`test_unit` (in `test/test_unit.py`) runs a test file, reads its TAP output, and reports each check
-as a pytest subtest.
 
 </details>
 
@@ -221,7 +200,7 @@ that `gawk -d` dumps:
 The parser follows the model of [misc/docs/parser-model.tex](../misc/docs/parser-model.tex). Its PDF
 is attached to each release: [parser-model.pdf][parser-model] (the latest).
 
-`test/bin/make-trace` is GNU Make 4.4.1, patched to print how it reads each line of a Makefile.
+`test/bin/make-trace` is GNU Make 4.4.1, is patched to print how it reads each line of a Makefile.
 `tools/trace-view.awk` prints how the parser reads each line in the same format, and two tests
 compare them: `test/test_make_spec.py` on the example lines of `test/parser.spec`, and
 `test/test_make_fixtures.py` on the fixtures.
@@ -341,28 +320,28 @@ flowchart TD
     begin --> settings[("Options and settings")]
 
     subgraph input ["Input (INPUT_FORMAT)"]
-        makefiles["Makefiles (stdin)"]
-        records_in["Records (stdin)"]
+        makefiles["Makefiles"]
+        anchor_records_in["Anchor records"]
     end
 
     makefiles --> parsing["Parsing"]
-    parsing --> interface[("Interface variables")]
-    records_in --> interface
+    parsing --> anchors[("ANCHORS")]
+    anchor_records_in --> anchors
     begin -- "constants" --> parsing
     settings -.-> parsing
 
     subgraph end_ ["END"]
-        content["Rules resolution"] --> display[("DISPLAY")]
-        display --> layout["Layout (default, or LAYOUT)"]
+        resolution["Rules resolution"] --> display[("DISPLAY")]
+        display --> layout["Layout"]
         layout --> formats["Output formats"]
     end
 
-    interface --> content
-    interface -- "ANCHOR_RECORDS" --> records_out["Anchor records"]
-    display -- "DISPLAY_RECORDS" --> display_stream["Display records"]
-    settings -- "HIDE_VARS, HIDE_DEPRECATED, SUBST" --> content
+    anchors --> resolution
+    anchors -- "ANCHOR_RECORDS" --> anchor_records["Anchor records"]
+    display -- "DISPLAY_RECORDS" --> display_records["Display records"]
+    settings -- "HIDE_VARS, HIDE_DEPRECATED, SUBST" --> resolution
     settings -- "PADDING, OFFSET, DOC_COLUMN" --> layout
-    layout_files["Layout files (-f, misc/layouts)"] -.-> layout
+    layout_file["Layout file"] -.-> layout
     settings -- "colors, OUTPUT_FORMAT" --> formats
     formats -- "ANSI" --> ansi["Terminal text"]
     formats -- "HTML" --> html["HTML fragment"]
@@ -370,11 +349,7 @@ flowchart TD
 ```
 
 Parsing reads no option except `RECIPEPREFIX` (the recipe prefix at the start) and `BLANK_ENDS_DOC`.
-A Makefile is therefore always parsed the same way, whatever the display options, and gives the same
-interface variables. The rules resolution (`resolve_anchors`) then decides what is displayed (which
-anchors, under which names, with which docs and sections) and fills `DISPLAY`, and a layout prints
-it in the output format: the default layout of the script, or a layout file loaded after it that
-sets `LAYOUT` (see the section Layout of the script). The output always goes to stdout.
+A Makefile is therefore always parsed the same way, whatever the display options.
 
 [^update]: `--update` takes one platform only and never rewrites a known-bug case.
 
