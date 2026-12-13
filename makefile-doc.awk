@@ -62,6 +62,17 @@
 #     *_COUNT.
 
 #### Structure of the code
+#   Makefiles
+#      |  Parsing (parser_*)
+#      v
+#   ANCHORS
+#      |  Transformation (xform_*)
+#      v
+#   DISPLAY
+#      |  Layout (layout_*), with the encoding of Output formats (fmt_*)
+#      v
+#   ANSI, HTML or LaTeX
+#
 #   Helpers                pure functions (no global variables)
 #   Global initialization  init_globals: the global variables, grouped by who writes them
 #   Options                the options: defaults, checks and derived settings
@@ -72,10 +83,7 @@
 #   Layout                 the arrangement of DISPLAY in ANSI, HTML or LATEX
 #   Records                the syntax of the records, and the reader of the anchor records
 #   Flow                   BEGIN and END
-# A function is in the section that owns the variables it writes. Options and Output formats
-# write the settings (opt_process, then fmt_init). Parsing, or Records with
-# INPUT_FORMAT=ANCHOR_RECORDS, writes the interface, which Transformation or Rendering reads
-# (see init_globals), and Layout reads DISPLAY, which Transformation writes.
+# A function is in the section that owns the variables it writes.
 
 #### Terminology
 #   * A Makefile rule (without patterns) has the form
