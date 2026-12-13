@@ -67,10 +67,10 @@
 #   Options                the options: defaults, checks and derived settings
 #   Output formats         everything that depends on OUTPUT_FORMAT
 #   Parsing                the parser that reads the Makefiles, and its helpers
-#   Rendering              what is displayed (the array DISPLAY), and its blocks of KEY:VALUE
-#                          lines (OUTPUT_FORMAT=DISPLAY_RECORDS)
+#   Rendering              what is displayed (the array DISPLAY), and the display records
+#                          (OUTPUT_FORMAT=DISPLAY_RECORDS)
 #   Layout                 the arrangement of DISPLAY in ANSI, HTML or LATEX
-#   Records                the interface as text (OUTPUT_FORMAT and INPUT_FORMAT=ANCHOR_RECORDS)
+#   Records                the anchor records (OUTPUT_FORMAT and INPUT_FORMAT=ANCHOR_RECORDS)
 #   Flow                   BEGIN and END
 # A function is in the section that owns the variables it writes. Options and Output formats
 # write the settings (opt_process, then fmt_init). Parsing, or Records with
@@ -441,19 +441,19 @@ function init_globals() {
   # ---------------------------------------------------------------------------------------
   # Rendering
   # ---------------------------------------------------------------------------------------
-  # the anchors to display, in the order of their last definition: DISPLAY[k, field],
-  # k = 1..DISPLAY_COUNT, with the fields
-  #   kind, tag  as in ANCHORS (of the last definition)
-  #   fixed      as in ANCHORS (of the last definition)
-  #   name       the name without the fields of a target (see parser_form_target_name), after
-  #              SUBST
+  # the displayed anchors, each from its last definition in ANCHORS, in the order of these
+  # definitions: DISPLAY[k, field], k = 1..DISPLAY_COUNT, with the fields
+  #   kind       as in ANCHORS
+  #   tag        as in ANCHORS
+  #   fixed      as in ANCHORS
+  #   name       the name without the fields of a target (see parser_form_target_name)
   #   grouped    1 for grouped targets, 0 otherwise
   #   rule       N for the Nth rule of a double-colon target, "" otherwise
-  #   label      the text of the name column: the name with its fields (see
-  #              anchor_display_name) after SUBST, with " (fixed)" after it if fixed is 1
-  #   doc        the doc after SUBST
-  #   section    the section above it after SUBST (only if there is one, see render_place_sections)
-  #   section_id the number of that section (only if there is one)
+  #   label      the name as displayed, e.g., t~2, a b& or CC (fixed)
+  #   doc        the doc
+  #   section    the section displayed above it (only if any, see render_place_sections)
+  #   section_id the number of that section (only if any)
+  # The names, labels, docs and sections are after SUBST.
   # Interface: layouts
   split("", DISPLAY)
   DISPLAY_COUNT = 0
@@ -828,10 +828,8 @@ function opt_define_ansi_params(k) { #locals
 # Everything that depends on OUTPUT_FORMAT (ANSI, HTML or LATEX): the color codes, the
 # escapes, the header and the footer. The color options are checked in Options. In this
 # section, only fmt_init reads OUTPUT_FORMAT: it calls the fmt_init_* function of the format.
-# Rendering calls fmt_escape, fmt_color and fmt_document, and uses the color codes.
-# ANCHOR_RECORDS is not rendered (see Records), so fmt_init has no branch for it. Neither has
-# DISPLAY_RECORDS: it keeps the defaults of fmt_reset (no escapes, no colors), so the text is
-# written as it is (see render_display).
+# Layout calls fmt_escape, fmt_color and fmt_document, and uses the color codes. The anchor
+# records and the display records do not use this section: they are written as they are.
 #
 # To add a format:
 #   - add its name to OUTPUT_FORMATS (the checks of OUTPUT_FORMAT and the help use it)
@@ -2128,9 +2126,8 @@ INPUT_FORMAT == "MAKEFILE" {
 
 #### Rendering
 # The documentation is displayed in two stages. render_prepare decides what is displayed and
-# writes the DISPLAY records. A layout (see Layout) then arranges them in the output format, or
-# render_display writes them in the DISPLAY_RECORDS format. render_print runs both and prints
-# the result.
+# fills DISPLAY. A layout (see Layout) then arranges it in the output format, or
+# render_display writes it as display records. render_print runs both and prints the result.
 
 # Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUBST.
 function render_prepare(k, key, last, sections, section_ids) { #locals
@@ -2308,7 +2305,7 @@ function render_warn_unmatched_subst(matched, j, k) { #locals
   }
 }
 
-# Print the warnings to stderr, then the documentation or the DISPLAY_RECORDS format to stdout.
+# Print the warnings to stderr, then the documentation or the display records to stdout.
 #
 # With a LAYOUT other than default, the documentation is left to that layout.
 function render_print(document) { #locals
@@ -2327,32 +2324,8 @@ function render_print(document) { #locals
   printf("%s", document)
 }
 
-# Return DISPLAY in the DISPLAY_RECORDS format.
-#
-# The DISPLAY_RECORDS format is the content of the display, without its layout, in the syntax
-# of the ANCHOR_RECORDS format (see Records): a header with the keys
-#   format      makefile-doc-display-records DISPLAY_RECORDS_VERSION
-#   files       FILES_PROCESSED
-#
-# then each displayed anchor, in the order of its last definition, as a block with the keys:
-#
-#   kind        anchor kind: target or variable
-#   name        anchor name, e.g., t for t~2 and CC for CC (fixed)
-#   label       anchor name as displayed, e.g., t~2 or CC (fixed)
-#   grouped     1, only for grouped targets
-#   rule        N, only for the Nth rule of a double-colon target
-#   tag         default, attention or deprecated (for ##, ##! and ##%)
-#   fixed       1, only for a variable that the command line cannot change
-#   section_id  the number of the section it falls under (0 before the first section)
-#   doc         a line of the doc (one key per line, at least one, can be empty)
-#   section     a line of the section displayed above it (one key per line, only if any)
-#
-# HIDE_VARS, HIDE_DEPRECATED, SUBST and the placement of the sections are applied, while PADDING,
-# OFFSET, DOC_COLUMN and the colors are ignored. The values have no escapes and keep their
-# backticks, and the lines of a doc keep the blanks that align them, counted from the start of the
-# column of docs. A section has the same section_id in the list of targets and in the list of
-# variables, and the numbers follow the order of the Makefiles. The numbers can have gaps: a
-# section with no displayed anchor still takes one.
+# Return the display records (OUTPUT_FORMAT=DISPLAY_RECORDS): a header, then a block for each
+# record of DISPLAY, in the syntax of the anchor records (see Records).
 function render_display(k, current, text) { #locals
   text = sprintf("format:makefile-doc-display-records %d\nfiles:%s\n", DISPLAY_RECORDS_VERSION,
                  FILES_PROCESSED)
@@ -2367,8 +2340,7 @@ function render_display(k, current, text) { #locals
   return text
 }
 
-# Return the record k of DISPLAY, under the section numbered section_id, as a block of the
-# DISPLAY_RECORDS format.
+# Return the record k of DISPLAY as a block, under the section numbered section_id.
 function render_display_block(k, section_id,
                               doc, block) { #locals
   doc = strip_trailing_blanks(DISPLAY[k, "doc"])
