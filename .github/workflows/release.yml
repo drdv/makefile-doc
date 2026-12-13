@@ -2,8 +2,8 @@ name: Release
 
 # Pushing a tag (e.g., v1.10) runs the tests (the CI workflow), checks that the tag is the
 # version of makefile-doc.awk and of the README, and creates a draft release with
-# makefile-doc.awk and its checksum, and the message of the tag as notes; the draft is then
-# reviewed and published on GitHub.
+# makefile-doc.awk, its checksum and the PDF of the parser model, and the message of the tag as
+# notes; the draft is then reviewed and published on GitHub.
 on:
   push:
     tags:
@@ -35,11 +35,20 @@ jobs:
       - name: compute the checksum
         run: sha256sum makefile-doc.awk > makefile-doc.awk.sha256
 
+      - name: set up Tectonic
+        uses: wtfjoke/setup-tectonic@v4
+        with:
+          github-token: ${{ github.token }}
+
+      - name: build the PDF of the parser model
+        run: tectonic --outdir . misc/docs/parser-model.tex
+
       - name: create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           subject=$(git tag -l --format='%(contents:subject)' "$GITHUB_REF_NAME")
           body=$(git tag -l --format='%(contents:body)' "$GITHUB_REF_NAME")
-          gh release create "$GITHUB_REF_NAME" makefile-doc.awk makefile-doc.awk.sha256 \
+          gh release create "$GITHUB_REF_NAME" \
+            makefile-doc.awk makefile-doc.awk.sha256 parser-model.pdf \
             --draft --title "$GITHUB_REF_NAME: $subject" --notes "$body"
