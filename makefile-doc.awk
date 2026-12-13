@@ -1135,7 +1135,7 @@ function fmt_latex_header(header) { #locals
   header = header "\\pagestyle{empty}\n"
   header = header "\\begin{document}\n"
   header = header "\n"
-  header = header "\\begin{varwidth}{\\linewidth}\n"
+  header = header "\\begin{varwidth}{\\maxdimen}\n"
   if (HEX_COLORS["BG"] != "") {
     header = header "\\pagecolor{" color_name("BG") "}\n"
   }

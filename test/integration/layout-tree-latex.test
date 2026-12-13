@@ -41,7 +41,7 @@
 \fi
 \begin{document}
 
-\begin{varwidth}{\linewidth}
+\begin{varwidth}{\maxdimen}
 
 \begin{alltt}
 Targets

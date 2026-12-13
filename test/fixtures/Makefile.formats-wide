@@ -1,0 +1,4 @@
+# A line of the output wider than the page of LaTeX (letter or A4): the PDF must show it whole.
+
+## A doc that starts after a long name, so that its line is wider than the page of LaTeX
+a-target-whose-long-name-pushes-its-doc-to-the-right:

@@ -34,7 +34,7 @@
 \pagestyle{empty}
 \begin{document}
 
-\begin{varwidth}{\linewidth}
+\begin{varwidth}{\maxdimen}
 \pagecolor{makefile-doc-bg}
 
 \begin{alltt}
