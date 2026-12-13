@@ -1,0 +1,5 @@
+#: desc: ANCHOR_RECORDS input with assignment for a variable: an error
+-v INPUT_FORMAT=anchor_records test/fixtures/anchor-records.error-assignment-variable
+#: stderr
+makefile-doc:test/fixtures/anchor-records.error-assignment-variable: error: block 2: assignment is only for targets
+#: exit: 1

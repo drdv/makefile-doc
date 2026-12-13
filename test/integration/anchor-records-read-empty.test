@@ -1,0 +1,4 @@
+#: desc: ANCHOR_RECORDS input with a header only: a warning that names the Makefile of the header
+-v INPUT_FORMAT=anchor_records test/fixtures/anchor-records.read-empty
+#: stderr
+makefile-doc: warning: no documented targets/variables in Makefile.empty

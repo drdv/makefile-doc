@@ -1,5 +1,0 @@
-#: desc: RECORDS input with a target with fixed: an error
--v INPUT_FORMAT=records test/fixtures/records.error-fixed-target
-#: stderr
-makefile-doc:test/fixtures/records.error-fixed-target: error: block 2: fixed is only for variables
-#: exit: 1

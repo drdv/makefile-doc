@@ -1,0 +1,5 @@
+#: desc: ANCHOR_RECORDS input with a target with fixed: an error
+-v INPUT_FORMAT=anchor_records test/fixtures/anchor-records.error-fixed-target
+#: stderr
+makefile-doc:test/fixtures/anchor-records.error-fixed-target: error: block 2: fixed is only for variables
+#: exit: 1

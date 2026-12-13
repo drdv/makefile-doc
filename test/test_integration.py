@@ -161,13 +161,13 @@ def test_case(awk: Awk, case: Case, request: pytest.FixtureRequest) -> None:
 @pytest.mark.parametrize(
     "makefile", sorted((ROOT / "test/fixtures").glob("Makefile.*")), ids=lambda path: path.name
 )
-def test_records_round_trip(awk: Awk, makefile: Path) -> None:
-    """The docs displayed from the RECORDS output of a Makefile are the docs of the Makefile."""
+def test_anchor_records_round_trip(awk: Awk, makefile: Path) -> None:
+    """The docs displayed from the ANCHOR_RECORDS output of a Makefile are its docs."""
     path = makefile.relative_to(ROOT).as_posix()
     direct = awk("-v", "COLOR=1", "-f", SCRIPT, path)
-    records = awk("-v", "OUTPUT_FORMAT=RECORDS", "-f", SCRIPT, path)
+    records = awk("-v", "OUTPUT_FORMAT=ANCHOR_RECORDS", "-f", SCRIPT, path)
     displayed = awk(
-        "-v", "COLOR=1", "-v", "INPUT_FORMAT=RECORDS", "-f", SCRIPT, stdin=records.stdout
+        "-v", "COLOR=1", "-v", "INPUT_FORMAT=ANCHOR_RECORDS", "-f", SCRIPT, stdin=records.stdout
     )
 
     assert records.returncode == 0

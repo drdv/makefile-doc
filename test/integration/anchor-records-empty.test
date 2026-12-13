@@ -1,0 +1,7 @@
+#: desc: ANCHOR_RECORDS output of a Makefile without docs: a warning and the header only
+-v OUTPUT_FORMAT=anchor_records test/fixtures/Makefile.empty
+#: stderr
+makefile-doc: warning: no documented targets/variables in test/fixtures/Makefile.empty
+#: stdout
+format:makefile-doc-anchor-records 1
+files:test/fixtures/Makefile.empty

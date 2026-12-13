@@ -207,21 +207,21 @@ help: ## Show this help
 		-f makefile-doc.awk $(MAKEFILE_LIST)
 ```
 
-| Option            | Values (default)                                | Meaning                                  |
-|-------------------|-------------------------------------------------|------------------------------------------|
-| `HIDE_VARS`       | (`0`), `1`                                      | hide documented variables                |
-| `HIDE_DEPRECATED` | (`0`), `1`                                      | hide deprecated anchors                  |
-| `PADDING`         | one character (space)                           | fills the column of names                |
-| `OFFSET`          | `0`, `1`, `2`, (`3`), ...                       | spaces between the names and docs        |
-| `DOC_COLUMN`      | (after the longest name), `0`, `1`, `2`, ...    | column where the docs start[^doc-column] |
-| `WARN`            | `0`, (`1`)                                      | print warnings to stderr                 |
-| `COLOR`           | `0`, (`1`)                                      | `0` turns off all colors                 |
-| `INPUT_FORMAT`    | (`MAKEFILE`), `RECORDS`                         | format of the input                      |
-| `OUTPUT_FORMAT`   | (`ANSI`), `HTML`, `LATEX`, `DISPLAY`, `RECORDS` | format of the output                     |
-| `PALETTE`         | see [HTML and LaTeX](#html-and-latex)           | colors of the HTML and LaTeX output      |
-| `SUBST`           | see [Substitutions](#substitutions)             | values of references in names and docs   |
-| `BLANK_ENDS_DOC`  | (`0`), `1`                                      | a blank line drops the doc above it      |
-| `RECIPEPREFIX`    | one character (tab)                             | the initial recipe prefix                |
+| Option            | Values (default)                                               | Meaning                                  |
+|-------------------|----------------------------------------------------------------|------------------------------------------|
+| `HIDE_VARS`       | (`0`), `1`                                                     | hide documented variables                |
+| `HIDE_DEPRECATED` | (`0`), `1`                                                     | hide deprecated anchors                  |
+| `PADDING`         | one character (space)                                          | fills the column of names                |
+| `OFFSET`          | `0`, `1`, `2`, (`3`), ...                                      | spaces between the names and docs        |
+| `DOC_COLUMN`      | (after the longest name), `0`, `1`, `2`, ...                   | column where the docs start[^doc-column] |
+| `WARN`            | `0`, (`1`)                                                     | print warnings to stderr                 |
+| `COLOR`           | `0`, (`1`)                                                     | `0` turns off all colors                 |
+| `INPUT_FORMAT`    | (`MAKEFILE`), `ANCHOR_RECORDS`                                 | format of the input                      |
+| `OUTPUT_FORMAT`   | (`ANSI`), `HTML`, `LATEX`, `DISPLAY_RECORDS`, `ANCHOR_RECORDS` | format of the output                     |
+| `PALETTE`         | see [HTML and LaTeX](#html-and-latex)                          | colors of the HTML and LaTeX output      |
+| `SUBST`           | see [Substitutions](#substitutions)                            | values of references in names and docs   |
+| `BLANK_ENDS_DOC`  | (`0`), `1`                                                     | a blank line drops the doc above it      |
+| `RECIPEPREFIX`    | one character (tab)                                            | the initial recipe prefix                |
 
 Warnings, e.g., about redefined docs, are printed to stderr as `makefile-doc:FILE:LINE: warning:
 MESSAGE`. An invalid option is an error (`makefile-doc: error: MESSAGE`): all the invalid options
@@ -348,9 +348,9 @@ There are two types of output formats (`OUTPUT_FORMAT`):
 
 1. **for reading:** `ANSI` (the default), `HTML` and `LATEX` render the documentation, arranged by a
    layout, for the terminal or a document;
-2. **for other programs:** `RECORDS` gives the output of the parser, and `DISPLAY` the input of the
-   layout. A program can change the records and give them back to the script, or lay out the display
-   stream in its own way (see [misc/render](misc/render)).
+2. **for other programs:** `ANCHOR_RECORDS` gives the output of the parser, and `DISPLAY_RECORDS`
+   the input of the layout. A program can change the anchor records and give them back to the
+   script, or lay out the display records in its own way (see [misc/render](misc/render)).
 
 ### HTML and LaTeX
 
@@ -393,21 +393,21 @@ help: ## Show this help
 
 </details>
 
-### Records
+### Anchor records
 
-`-v OUTPUT_FORMAT=records` prints the output of the parser as records (described below), and `-v
-INPUT_FORMAT=records` displays records instead of reading Makefiles, so other programs can read or
-change them in between:
+`-v OUTPUT_FORMAT=anchor_records` prints the output of the parser as records (described below), and
+`-v INPUT_FORMAT=anchor_records` displays records instead of reading Makefiles, so other programs
+can read or change them in between:
 
 ```sh
-awk -v OUTPUT_FORMAT=records -f makefile-doc.awk Makefile | ... |
-    awk -v INPUT_FORMAT=records -f makefile-doc.awk
+awk -v OUTPUT_FORMAT=anchor_records -f makefile-doc.awk Makefile | ... |
+    awk -v INPUT_FORMAT=anchor_records -f makefile-doc.awk
 ```
 
 The records are blocks separated by a blank line, with one `KEY:VALUE` per line (the value is the
 rest of the line after the first colon). The first block must be a header, with the keys `format`
-(`makefile-doc 1`) and `files` (the Makefiles). Each documented anchor follows, in file order, as a
-block (several if it is documented more than once) with the keys:
+(`makefile-doc-anchor-records 1`) and `files` (the Makefiles). Each documented anchor follows, in
+file order, as a block (several if it is documented more than once) with the keys:
 
 | Key          | Value                                                                      |
 |--------------|----------------------------------------------------------------------------|
@@ -431,30 +431,31 @@ A program that changes the records between the two runs should keep in mind:
 <details>
 <summary>Details</summary>
 
-- With `OUTPUT_FORMAT=records`, the options of the display (`HIDE_VARS`, `HIDE_DEPRECATED`,
+- With `OUTPUT_FORMAT=anchor_records`, the options of the display (`HIDE_VARS`, `HIDE_DEPRECATED`,
   `SUBST`, `PADDING`, `OFFSET`, `DOC_COLUMN` and the colors) are ignored, and the warnings are
   printed as usual.
 - The `name` of a rule with several targets has one blank between them, e.g., `a b` for `a   b:`.
-- With `INPUT_FORMAT=records`, `format` and `files` are required in the header, and `kind`, `name`,
-  `tag` and `doc` in each block. `grouped`, `rule` or `assignment` on a variable, and `fixed` on a
-  target, are errors. An invalid block is an error: nothing is printed, and the exit status is 1.
+- With `INPUT_FORMAT=anchor_records`, `format` and `files` are required in the header, and `kind`,
+  `name`, `tag` and `doc` in each block. `grouped`, `rule` or `assignment` on a variable, and
+  `fixed` on a target, are errors. An invalid block is an error: nothing is printed, and the exit
+  status is 1.
 - A key that is not known is ignored, and so is a block whose kind is not `target` or `variable`.
 - The records have LF line endings: CRLF line endings are an error, unless awk turns them into LF
   when it reads, as gawk does on Windows. Remove the CRs first, e.g.,
 
   ```sh
   tr -d '\r' < records.txt | \
-      awk -v INPUT_FORMAT=records -f makefile-doc.awk
+      awk -v INPUT_FORMAT=anchor_records -f makefile-doc.awk
   ```
 
 </details>
 
-### Display stream
+### Display records
 
-`-v OUTPUT_FORMAT=display` prints the content of the display, without its layout, for programs
-that lay it out themselves, e.g., with a template. It has the syntax of the records: a header with
-the keys `format` (`makefile-doc-display 1`) and `files`, then each displayed anchor, in the order
-of the Makefiles (at the place of its last doc), as a block with the keys:
+`-v OUTPUT_FORMAT=display_records` prints the content of the display, without its layout, for
+programs that lay it out themselves, e.g., with a template. It has the syntax of the anchor records:
+a header with the keys `format` (`makefile-doc-display-records 1`) and `files`, then each displayed
+anchor, in the order of the Makefiles (at the place of its last doc), as a block with the keys:
 
 | Key          | Value                                                                    |
 |--------------|--------------------------------------------------------------------------|
@@ -469,10 +470,10 @@ of the Makefiles (at the place of its last doc), as a block with the keys:
 | `doc`        | a line of the doc (one key per line, at least one, can be empty)         |
 | `section`    | a line of the section displayed above it (one key per line, only if any) |
 
-For example, [misc/render/json.jq](misc/render/json.jq) converts the stream to JSON:
+For example, [misc/render/json.jq](misc/render/json.jq) converts these records to JSON:
 
 ```sh
-awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile | jq -Rs -f misc/render/json.jq
+awk -v OUTPUT_FORMAT=display_records -f makefile-doc.awk Makefile | jq -Rs -f misc/render/json.jq
 ```
 
 <details>
@@ -492,7 +493,7 @@ awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile | jq -Rs -f misc/rende
 - A section has the same `section_id` in the list of targets and in the list of variables, and the
   numbers follow the order of the Makefiles, so a program can show the targets and the variables of
   a section together. The numbers can have gaps: a section with no displayed anchor still takes one.
-- `INPUT_FORMAT=records` does not read this stream.
+- `INPUT_FORMAT=anchor_records` does not read these records.
 
 </details>
 

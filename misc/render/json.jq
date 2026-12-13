@@ -1,6 +1,7 @@
-# Convert the DISPLAY output of makefile-doc to JSON:
+# Convert the DISPLAY_RECORDS output of makefile-doc to JSON:
 #
-#   awk -v OUTPUT_FORMAT=display -f makefile-doc.awk Makefile | jq -Rs -f misc/render/json.jq
+#   awk -v OUTPUT_FORMAT=display_records -f makefile-doc.awk Makefile |
+#     jq -Rs -f misc/render/json.jq
 #
 # The result is {"files": ..., "anchors": [...]}: each anchor has kind, name, label, tag,
 # section_id (a number), doc (a list of lines) and section (a list of lines, or null), and

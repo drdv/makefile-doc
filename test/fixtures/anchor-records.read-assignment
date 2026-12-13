@@ -1,0 +1,15 @@
+format:makefile-doc-anchor-records 1
+files:Makefile
+
+kind:target
+name:t
+rule:1
+assignment:1
+tag:default
+doc:A target documented by a target-specific assignment
+
+kind:target
+name:u
+assignment:0
+tag:default
+doc:A target documented by a rule

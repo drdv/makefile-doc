@@ -561,7 +561,7 @@ function test_parser_resolve_assignments(context, k, names) { #locals
   }
   check("parser_resolve_assignments: the next rule, the last rule, a target without double-colon " \
         "rules, grouped targets, a rule", names, "t~1 t~2 t~3 u g&~1 t~2")
-  check("parser_resolve_assignments: the records stay marked with 1, as read from RECORDS",
+  check("parser_resolve_assignments: the records stay marked with 1, as read from ANCHOR_RECORDS",
         ANCHORS[1, "assignment"] ANCHORS[3, "assignment"] ANCHORS[4, "assignment"], "111")
 
   init_globals()
@@ -591,7 +591,7 @@ function test_parser_resolve_assignments(context, k, names) { #locals
 }
 
 # records_read_anchor marks a target-specific assignment as parsing does, so that a round trip
-# through RECORDS keeps ANCHORS
+# through ANCHOR_RECORDS keeps ANCHORS
 function test_records_read_assignment() {
   init_globals()
   records_read_anchor("kind:target\nname:t\nrule:2\nassignment:1\ntag:default\ndoc:d")

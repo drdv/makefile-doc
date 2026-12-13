@@ -1,0 +1,5 @@
+#: desc: ANCHOR_RECORDS input with a key given twice: an error
+-v INPUT_FORMAT=anchor_records test/fixtures/anchor-records.error-repeated
+#: stderr
+makefile-doc:test/fixtures/anchor-records.error-repeated: error: block 2: tag is given more than once
+#: exit: 1

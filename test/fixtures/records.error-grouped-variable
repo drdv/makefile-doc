@@ -1,8 +1,0 @@
-format:makefile-doc 1
-files:Makefile
-
-kind:variable
-name:V
-grouped:1
-tag:default
-doc:A variable

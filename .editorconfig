@@ -42,5 +42,5 @@ charset = utf-8-bom
 end_of_line = crlf
 
 # CRLF line endings are the point of this fixture
-[test/fixtures/records.error-crlf]
+[test/fixtures/anchor-records.error-crlf]
 end_of_line = crlf
