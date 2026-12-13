@@ -1,8 +1,8 @@
-# Check the sections Transformation, Rendering and Layout of the script: what is displayed
-# (xform_prepare), the display records, and the default layout (layout_default_document).
+# Check the sections Rules resolution, Rendering and Layout of the script: what is displayed
+# (resolve_prepare), the display records, and the default layout (layout_default_document).
 
 # ---------------------------------------------------------------------------------------
-# interface -> DISPLAY: what is displayed (xform_prepare)
+# interface -> DISPLAY: what is displayed (resolve_prepare)
 # ---------------------------------------------------------------------------------------
 
 # Start a check from the settings of a run without options and without colors: the
@@ -39,35 +39,35 @@ function add_anchors() {
   add_anchor("target", "t", "attention", " second", "")
 }
 
-function test_xform_prepare() {
+function test_resolve_prepare() {
   default_settings()
   add_anchors()
-  xform_prepare()
-  check("xform_prepare: each anchor once, in the order of their last definition",
+  resolve_prepare()
+  check("resolve_prepare: each anchor once, in the order of their last definition",
         displayed_names(), "V old t")
-  check("xform_prepare: the last definition gives the doc and tag",
+  check("resolve_prepare: the last definition gives the doc and tag",
         DISPLAY[3, "doc"] " " DISPLAY[3, "tag"], " second attention")
-  check("xform_prepare: a section goes to the next displayed anchor of each kind",
+  check("resolve_prepare: a section goes to the next displayed anchor of each kind",
         DISPLAY[1, "section"] "|" DISPLAY[2, "section"] "|" (("3", "section") in DISPLAY),
         " S1| S2|0")
-  check("xform_prepare: the sections are numbered, the same for a target and a variable",
+  check("resolve_prepare: the sections are numbered, the same for a target and a variable",
         DISPLAY[1, "section_id"] DISPLAY[2, "section_id"], "12")
 
   default_settings()
   HIDE_VARS = 1
   HIDE_DEPRECATED = 1
   add_anchors()
-  xform_prepare()
-  check("xform_prepare: hidden anchors are left out", displayed_names(), "t")
-  check("xform_prepare: a section skips hidden anchors",
+  resolve_prepare()
+  check("resolve_prepare: hidden anchors are left out", displayed_names(), "t")
+  check("resolve_prepare: a section skips hidden anchors",
         DISPLAY[1, "section"], " S2")
 
   default_settings()
   HIDE_VARS = 1
   add_anchor("variable", "V", "default", " v", " S")
   add_anchor("target", "t", "default", " doc", "")
-  xform_prepare()
-  check("xform_prepare: a section first given to a hidden variable still goes to a target",
+  resolve_prepare()
+  check("resolve_prepare: a section first given to a hidden variable still goes to a target",
         DISPLAY[1, "section"], " S")
 
   default_settings()
@@ -75,64 +75,64 @@ function test_xform_prepare() {
   add_anchor("target", "old", "deprecated", " deprecated", " S1")
   add_anchor("target", "t1", "default", " one", " S2")
   add_anchor("target", "t2", "default", " two", "")
-  xform_prepare()
-  check("xform_prepare: a section with no displayed anchor before the next one is dropped",
+  resolve_prepare()
+  check("resolve_prepare: a section with no displayed anchor before the next one is dropped",
         DISPLAY[1, "section"] "|" (("2", "section") in DISPLAY), " S2|0")
 
   default_settings()
   add_anchor("target", "build", "default", " one", " S1")
   add_anchor("target", "test", "default", " test", "")
   add_anchor("target", "build", "default", " two", " S2")
-  xform_prepare()
-  check("xform_prepare: a section skips the earlier definitions of an anchor",
+  resolve_prepare()
+  check("resolve_prepare: a section skips the earlier definitions of an anchor",
         displayed_names() "|" DISPLAY[1, "section"] "|" DISPLAY[2, "section"],
         "test build| S1| S2")
 
   default_settings()
   opt_process_subst("$(T):T")
   add_anchor("target", "$(T)", "default", " doc", "")
-  xform_prepare()
-  check("xform_prepare: the label is the displayed name", DISPLAY[1, "label"], "T")
+  resolve_prepare()
+  check("resolve_prepare: the label is the displayed name", DISPLAY[1, "label"], "T")
 
   default_settings()
   parser_add_anchor("variable", "V", " doc", "default", 0, "", 1, "")
-  xform_prepare()
-  check("xform_prepare: the label of a variable set with override",
+  resolve_prepare()
+  check("resolve_prepare: the label of a variable set with override",
         DISPLAY[1, "name"] "|" DISPLAY[1, "label"], "V|V (fixed)")
 
   default_settings()
   opt_process_subst("$(T):T")
   add_anchor("target", "$(T) b" SUBSEP "&" SUBSEP "2", "default", " doc", "")
-  xform_prepare()
-  check("xform_prepare: the name and the label of grouped double-colon targets, after SUBST",
+  resolve_prepare()
+  check("resolve_prepare: the name and the label of grouped double-colon targets, after SUBST",
         DISPLAY[1, "name"] "|" DISPLAY[1, "label"] "|" DISPLAY[1, "grouped"] "|" \
         DISPLAY[1, "rule"], "T b|T b&~2|1|2")
 }
 
-function test_xform_apply_subst() {
+function test_resolve_apply_subst() {
   default_settings()
   opt_process_subst("t$(D):out;d$(D):doc;$(A):$(B);$(B):b")
-  check("xform_apply_subst: every occurrence", xform_apply_subst("$(D)/a $(D)/b", "t"),
+  check("resolve_apply_subst: every occurrence", resolve_apply_subst("$(D)/a $(D)/b", "t"),
         "out/a out/b")
-  check("xform_apply_subst: the value of the scope", xform_apply_subst("$(D)/a", "d"), "doc/a")
-  check("xform_apply_subst: not in the scope", xform_apply_subst("$(D)/a", "v"), "$(D)/a")
-  check("xform_apply_subst: a value is not substituted again",
-        xform_apply_subst("$(A) $(B)", "v"), "$(B) b")
-  check("xform_apply_subst: a reference inside a longer one",
-        xform_apply_subst("$(X_$(B))", "v"), "$(X_b)")
-  check("xform_apply_subst: $$ is an escaped $",
-        xform_apply_subst("$$(D) $$$(D) $$", "t"), "$$(D) $$out $$")
-  check("xform_apply_subst: a $ at the end", xform_apply_subst("a$", "t"), "a$")
+  check("resolve_apply_subst: the value of the scope", resolve_apply_subst("$(D)/a", "d"), "doc/a")
+  check("resolve_apply_subst: not in the scope", resolve_apply_subst("$(D)/a", "v"), "$(D)/a")
+  check("resolve_apply_subst: a value is not substituted again",
+        resolve_apply_subst("$(A) $(B)", "v"), "$(B) b")
+  check("resolve_apply_subst: a reference inside a longer one",
+        resolve_apply_subst("$(X_$(B))", "v"), "$(X_b)")
+  check("resolve_apply_subst: $$ is an escaped $",
+        resolve_apply_subst("$$(D) $$$(D) $$", "t"), "$$(D) $$out $$")
+  check("resolve_apply_subst: a $ at the end", resolve_apply_subst("a$", "t"), "a$")
 }
 
-function test_xform_warn_unmatched_subst() {
+function test_resolve_warn_unmatched_subst() {
   default_settings()
   HIDE_VARS = 1
   add_anchor("target", "$(T)", "default", " doc", "")
   add_anchor("variable", "V", "default", " uses $(D)", " section $(S)")
   opt_process_subst("t$(T):t;v$(T):x;d$(D):d;t$(D):x;d$(S):s;$(N):n")
-  xform_warn_unmatched_subst()
-  check("xform_warn_unmatched_subst: a reference outside its scope or nowhere (also if hidden)",
+  resolve_warn_unmatched_subst()
+  check("resolve_warn_unmatched_subst: a reference outside its scope or nowhere (also if hidden)",
         stderr_text(),
         "makefile-doc: warning: SUBST: $(T) matches nothing in the scope v\n" \
         "makefile-doc: warning: SUBST: $(D) matches nothing in the scope t\n" \
@@ -141,8 +141,8 @@ function test_xform_warn_unmatched_subst() {
   default_settings()
   add_anchor("target", "t", "default", " uses $(A), $$(E) and $(P_$(Q))", "")
   opt_process_subst("$(A):$(B);$(B):b;$(E):e;$(P_$(Q)):p;$(Q):q")
-  xform_warn_unmatched_subst()
-  check("xform_warn_unmatched_subst: only the references that are replaced match",
+  resolve_warn_unmatched_subst()
+  check("resolve_warn_unmatched_subst: only the references that are replaced match",
         stderr_text(),
         "makefile-doc: warning: SUBST: $(B) matches nothing in the scope tvd\n" \
         "makefile-doc: warning: SUBST: $(E) matches nothing in the scope tvd\n" \
@@ -159,21 +159,21 @@ function test_render_display_record() {
   OUTPUT_FORMAT = "DISPLAY_RECORDS"
   fmt_init()
   add_anchor("target", "t", "attention", "x <y>", " S ")
-  xform_prepare()
+  resolve_prepare()
   check("render_display_record: kind, name, label, tag, the doc, the section",
         render_display_record(1, 1),
         "kind:target\nname:t\nlabel:t\ntag:attention\nsection_id:1\ndoc:x <y>\nsection: S\n")
 
   default_settings()
   add_anchor("variable", "V", "default", "", "")
-  xform_prepare()
+  resolve_prepare()
   check("render_display_record: an empty doc, no section", render_display_record(1, 0),
         "kind:variable\nname:V\nlabel:V\ntag:default\nsection_id:0\ndoc:\n")
 
   default_settings()
   add_anchor("target", "a b" SUBSEP "&" SUBSEP "2", "default", "", "")
   parser_add_anchor("variable", "V", "", "default", 0, "", 1, "")
-  xform_prepare()
+  resolve_prepare()
   check("render_display_record: grouped and rule", render_display_record(1, 0),
         "kind:target\nname:a b\nlabel:a b&~2\ngrouped:1\nrule:2\ntag:default\n" \
         "section_id:0\ndoc:\n")
@@ -274,7 +274,7 @@ function test_layout_default_document() {
   PADDING = "."
   add_anchor("variable", "VAR", "default", "v", "S")
   add_anchor("target", "t", "default", "doc", "")
-  xform_prepare()
+  resolve_prepare()
   check("layout_default_document: the targets, then the variables (no colors)",
         layout_default_document(),
         "------------------\n" \
@@ -295,10 +295,10 @@ function test_layout_default_document() {
 }
 
 BEGIN {
-  # interface -> DISPLAY: what is displayed (xform_prepare)
-  test_xform_prepare()
-  test_xform_apply_subst()
-  test_xform_warn_unmatched_subst()
+  # interface -> DISPLAY: what is displayed (resolve_prepare)
+  test_resolve_prepare()
+  test_resolve_apply_subst()
+  test_resolve_warn_unmatched_subst()
 
   # DISPLAY -> display records
   test_render_display_record()

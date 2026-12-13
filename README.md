@@ -44,11 +44,10 @@ Running `make` prints:
 The script started as a more elaborate version of [this
 one-liner](https://gist.github.com/prwhite/8168133). It has since grown around three parts:
 
-- **a parser**: follows closely the syntax of GNU Make
-- **a layout engine**: decides the order, grouping and alignment of the documented targets and
+- **a parser**: follows closely the syntax of GNU Make, and finds the documented targets and
   variables (which we call _anchors_)
-- **a formatter**: renders the layout in ANSI, HTML or LaTeX, or emits the parsed data as is, for
-  use by other tools
+- **a layout engine**: decides the order, grouping and alignment of the displayed anchors
+- **a formatter**: writes the layout as ANSI, HTML or LaTeX
 
 **Contents:**
 [Install](#install) ·
