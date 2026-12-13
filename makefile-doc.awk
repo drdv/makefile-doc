@@ -75,9 +75,7 @@
 # A function is in the section that owns the variables it writes. Options and Output formats
 # write the settings (opt_process, then fmt_init). Parsing, or Records with
 # INPUT_FORMAT=RECORDS, writes the interface, which Rendering or Records reads (see
-# init_globals), and Layout reads DISPLAY, which Rendering writes. Layout uses the section
-# Output formats only through the functions fmt_* and the color codes. The other sections do
-# not use it.
+# init_globals), and Layout reads DISPLAY, which Rendering writes.
 
 #### Terminology
 #   * A Makefile rule (without patterns) has the form
