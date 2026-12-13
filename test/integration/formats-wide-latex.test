@@ -36,7 +36,7 @@
 
 \begin{alltt}
 ----------------------------------------------------
-Available targets:
+Targets:
 ----------------------------------------------------
 a-target-whose-long-name-pushes-its-doc-to-the-right   A doc that starts after a long name, so that its line is wider than the page of LaTeX
 ----------------------------------------------------

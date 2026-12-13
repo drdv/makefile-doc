@@ -3,8 +3,8 @@
 #: stderr
 makefile-doc: warning: SUBST: $(X) matches nothing in the scope tvd
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 configure   Configure (runs: cd build; cmake ..)
-------------------
+----------

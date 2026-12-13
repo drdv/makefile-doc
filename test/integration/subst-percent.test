@@ -2,13 +2,13 @@
 #: issue: 68
 -v COLOR=0 -v SUBST='$(TARGET):%.o' test/fixtures/Makefile.subst-percent
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 %.o   Some target:
 
-------------------
+----------
 Variables:
-------------------
+----------
 AWK   Some variable:
-------------------
+----------

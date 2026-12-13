@@ -36,19 +36,19 @@
 \begin{varwidth}{\maxdimen}
 
 \begin{alltt}
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 Section with <tags> & ampersands
 test   Run the tests (use AWK=<variant> & co)
 a b&   Grouped targets (displayed with a &)
 
-------------------
+----------
 Variables:
-------------------
+----------
 Section with <tags> & ampersands
 VAR    A variable with a \textbackslash{} backslash and \{braces\}
-------------------
+----------
 \end{alltt}
 \end{varwidth}
 \end{document}

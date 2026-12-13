@@ -7,7 +7,7 @@
 <div class="makefile-doc">
 <pre>
 ------------------------
-Available targets:
+Targets:
 ------------------------
 t&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;&lt;   A target with a short name
 longer-target-name&lt;&lt;&lt;&lt;&lt;&lt;   More characters

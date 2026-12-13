@@ -277,18 +277,18 @@ function test_layout_default_document() {
   resolve_prepare()
   check("layout_default_document: the targets, then the variables (no colors)",
         layout_default_document(),
-        "------------------\n" \
-        "Available targets:\n" \
-        "------------------\n" \
+        "----------\n" \
+        "Targets:\n" \
+        "----------\n" \
         "S\n" \
         "t..   doc\n" \
         "\n" \
-        "------------------\n" \
+        "----------\n" \
         "Variables:\n" \
-        "------------------\n" \
+        "----------\n" \
         "S\n" \
         "VAR   v\n" \
-        "------------------\n")
+        "----------\n")
 
   default_settings()
   check("layout_default_document: nothing displayed", layout_default_document(), "")

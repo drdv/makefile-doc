@@ -2,7 +2,7 @@
 -v COLOR=0 test/fixtures/Makefile.targets-grouped
 #: stdout
 --------------------
-Available targets:
+Targets:
 --------------------
 
 ----- Independent Targets -----

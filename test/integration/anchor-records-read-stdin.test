@@ -12,21 +12,21 @@
 </style>
 <div class="makefile-doc">
 <pre>
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 <span class="makefile-doc-section">----- Main -----</span>
 <span class="makefile-doc-default">build     </span>   Build the project
 <span class="makefile-doc-attention">a b&amp;      </span>   Two grouped targets
 <span class="makefile-doc-deprecated">t~2       </span>   The second rule of t
 
-------------------
+----------
 Variables:
-------------------
+----------
 <span class="makefile-doc-section">----- Main -----</span>
 <span class="makefile-doc-default">CC (fixed)</span>   The compiler
 
              (in two paragraphs)
-------------------
+----------
 </pre>
 </div>

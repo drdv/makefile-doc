@@ -2,7 +2,7 @@
 -v COLOR=0 test/fixtures/Makefile.targets-forms
 #: stdout
 ------------------
-Available targets:
+Targets:
 ------------------
 %.tab.c %.tab.h      A pattern rule
 %.c                  Another pattern rule

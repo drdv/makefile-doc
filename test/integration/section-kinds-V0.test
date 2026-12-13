@@ -1,9 +1,9 @@
 #: desc: With HIDE_VARS=1, a section still goes to the targets after it, and a section with only variables is hidden
 -v COLOR=0 -v HIDE_VARS=1 test/fixtures/Makefile.section-kinds
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 Build
 build     Compile
 Test
@@ -13,4 +13,4 @@ Release
 publish   Deprecated, and alone in its section
 Install
 install   Install the binaries
-------------------
+----------

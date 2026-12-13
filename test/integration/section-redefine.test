@@ -3,11 +3,11 @@
 #: stderr
 makefile-doc:test/fixtures/Makefile.section-redefine:11: warning: redefined docs of target 't1'
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 
 ------ S2 ------
 
 t1   t2
-------------------
+----------

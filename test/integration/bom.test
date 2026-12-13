@@ -2,7 +2,7 @@
 -v COLOR=0 test/fixtures/Makefile.bom
 #: stdout
 --------------------
-Available targets:
+Targets:
 --------------------
 first                  The doc of the first line, after a UTF-8 BOM (GNU Make skips the BOM)
 a-longer-target-name   A BOM in the middle of a line is kept: [﻿]

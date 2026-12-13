@@ -3,9 +3,9 @@
 #: stderr
 makefile-doc:test/fixtures/Makefile.vars-disabled-redefined:7: warning: redefined docs of variable 'V'
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 Section 2
 t   A target
-------------------
+----------

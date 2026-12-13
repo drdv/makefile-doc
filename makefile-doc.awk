@@ -359,7 +359,7 @@ function init_globals() {
   fmt_define_html_attributes()
   fmt_define_latex_functions()
 
-  HEADER_TARGETS = "Available targets:"
+  HEADER_TARGETS = "Targets:"
   HEADER_VARIABLES = "Variables:"
 
   # ---------------------------------------------------------------------------------------

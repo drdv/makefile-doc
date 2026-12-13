@@ -1,13 +1,13 @@
 #: desc: OUTPUT_FORMAT is not case sensitive
 -v COLOR=0 -v OUTPUT_FORMAT=Ansi test/fixtures/Makefile.options
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 t   A target
 
-------------------
+----------
 Variables:
-------------------
+----------
 V   A variable
-------------------
+----------

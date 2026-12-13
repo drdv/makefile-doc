@@ -1,11 +1,11 @@
 #: desc: HIDE_DEPRECATED=1 hides the anchors documented with ##%
 -v HIDE_DEPRECATED=1 test/fixtures/Makefile.docs-tags
 #: stdout
-------------------
-Available targets:
-------------------
+----------
+Targets:
+----------
 [31mt1[0m   Use ##! for targets that are significant in some way
      (only the first line needs the exclamation mark)
 [31mt2[0m   Inline docs with ##!
 [34mt5[0m   A normal target
-------------------
+----------
