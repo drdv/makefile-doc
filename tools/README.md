@@ -13,8 +13,8 @@ The version is defined in `makefile-doc.awk` (e.g., `VERSION = "v1.9"`). The rel
    `release-message.md`, it only sets the version, without committing or tagging.
 3. Manually push the commit and the tag: `git push -u origin BRANCH TAG`.
 4. CI (`.github/workflows/release.yml`) runs the tests, checks that the tag matches the version in
-   both `makefile-doc.awk` and the README, and creates a draft release including `makefile-doc.awk`
-   and its checksum as assets.
+   both `makefile-doc.awk` and the README, and creates a draft release including `makefile-doc.awk`,
+   its checksum and `parser-model.pdf` as assets.
 5. Review the draft release on GitHub and publish it.
 
 ## Tracing the parser
