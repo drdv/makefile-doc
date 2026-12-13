@@ -1571,7 +1571,7 @@ function parser_qualifiers(text,
   return len + 1
 }
 
-# Mask line [note: sec:lexical]: return it with its references and escape pairs replaced by _.
+# Mask line: return it with its references and escape pairs replaced by _.
 #
 # The result has the same length as line. The replaced parts are:
 #   $(...) ${...}   a reference, up to its matching bracket
@@ -1887,7 +1887,7 @@ function parser_targets(obs,
 # Every rule of t:: counts (k_i = rule), documented or not, so that its Nth rule is t~N, as
 # GNU Make numbers them, and the documented rules can have gaps. A target-specific assignment
 # is not a rule and does not count. The counters are in context, across files. This is
-# outside the model [note: sec:output].
+# outside the model.
 function parser_count_double_colon(obs, k, targets,
                                    context, #update
                                    key) { #locals
@@ -1951,7 +1951,7 @@ function parser_finish(context) {
 #   - otherwise, the record keeps the plain name t, as for a single-colon target
 # The colon of the assignment does not matter, as in GNU Make.
 #
-# This is outside the model [note: sec:output].
+# This is outside the model.
 function parser_resolve_assignments(context,
                                     k, fields, total, n) { #locals
   for (k = 1; k <= ANCHOR_COUNT; k++) {
@@ -1971,8 +1971,7 @@ function parser_resolve_assignments(context,
 # Warn about each redefined doc, in file order.
 #
 # This runs after the last file, when the names are final (see parser_resolve_assignments). The
-# warning gives the file and line of the later record, whose doc wins. This is outside the model
-# [note: sec:output].
+# warning gives the file and line of the later record, whose doc wins. This is outside the model.
 function parser_warn_redefinitions(context,
                                    k, key, seen) { #locals
   for (k = 1; k <= ANCHOR_COUNT; k++) {
@@ -2007,7 +2006,7 @@ function parser_memory_lines(memory, key, n,
 #         (a target-specific assignment gets it after the last file, see
 #         parser_resolve_assignments)
 # The fields keep a target named t~1 apart from the first rule of t::. anchor_display_name
-# returns the name as displayed. This is outside the model [note: sec:output].
+# returns the name as displayed. This is outside the model.
 function parser_form_target_name(obs, targets, context,
                                  grouped, n) { #locals
   grouped = obs["grouped"] ? "&" : ""
