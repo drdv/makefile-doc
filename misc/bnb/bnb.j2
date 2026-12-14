@@ -1,0 +1,21 @@
+{#
+  Render the DISPLAY stream of the Makefile and trace.mk of the branch and bound demo.
+
+  A section is a heading. A node of the search tree (n, n-1, n-1-0, ...) is indented by its
+  depth and labeled by its last decision (+3: item 3 taken, -3: item 3 left). The best node
+  (##!) is green, and the infeasible and pruned nodes (##%) are dim.
+#}
+{% set color = {"default": "", "attention": ansi(32), "deprecated": ansi(2)} %}
+{% for anchor in anchors %}
+{% if anchor.section %}
+{{ ansi(1) }}{{ anchor.section | join(" ") }}{{ ansi(0) }}
+{% endif %}
+{% if anchor.name == "n" or anchor.name.startswith("n-") %}
+{% set depth = anchor.name.count("-") %}
+{% set label = "root" if depth == 0 else ("+" if anchor.name[-1] == "1" else "-") ~ depth %}
+{% set text = pad("  " * depth ~ label, 14) ~ anchor.doc | join(" ") %}
+  {{ color[anchor.tag] }}{{ text }}{{ ansi(0) }}
+{% else %}
+  {{ pad(anchor.name, width) }}   {{ anchor.doc | join(" ") }}
+{% endif %}
+{% endfor %}
