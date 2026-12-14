@@ -466,7 +466,8 @@ function init_globals() {
   #   label      the name as displayed, e.g., t~2, a b& or CC (fixed)
   #   doc        the doc
   #   section    the section displayed above it (only if any, see resolve_place_sections)
-  #   section_id the number of that section (only if any)
+  #   section_id the number of the section it falls under, in the list of its kind (0 before
+  #              the first section)
   # The names, labels, docs and sections are after SUBST.
   # Interface: layouts
   split("", DISPLAY)
@@ -2144,7 +2145,7 @@ function resolve_anchors() {
 }
 
 # Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUBST.
-function resolve_prepare(k, key, latest, last, sections, section_ids) { #locals
+function resolve_prepare(k, key, latest, last, sections, section_ids, kind, current) { #locals
   split("", latest)
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     latest[anchor_key(ANCHORS[k, "kind"], ANCHORS[k, "name"], ANCHORS[k, "grouped"],
@@ -2163,9 +2164,15 @@ function resolve_prepare(k, key, latest, last, sections, section_ids) { #locals
   #   - with the doc and tag of its last definition
   #   - with the section given to its last definition, if any
 
+  # current[kind]: the number of the last section in the list of kind so far
+  current["target"] = current["variable"] = 0
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     if ((k in last) && resolve_is_displayed(k)) {
-      resolve_add_display_record(k, sections, section_ids)
+      kind = ANCHORS[k, "kind"]
+      if (k in sections) {
+        current[kind] = section_ids[k]
+      }
+      resolve_add_display_record(k, sections, current[kind])
     }
   }
 }
@@ -2222,8 +2229,8 @@ function resolve_place_sections(last,
 
 # Add the record of a displayed anchor to DISPLAY (see init_globals for its fields).
 #
-# k is its last definition in ANCHORS.
-function resolve_add_display_record(k, sections, section_ids,
+# k is its last definition in ANCHORS, and section_id the number of the section it falls under.
+function resolve_add_display_record(k, sections, section_id,
                                     scope) { #locals
   scope = ANCHORS[k, "kind"] == "target" ? "t" : "v"
   DISPLAY_COUNT++
@@ -2234,9 +2241,9 @@ function resolve_add_display_record(k, sections, section_ids,
   DISPLAY[DISPLAY_COUNT, "fixed"] = ANCHORS[k, "fixed"]
   DISPLAY[DISPLAY_COUNT, "tag"] = ANCHORS[k, "tag"]
   DISPLAY[DISPLAY_COUNT, "doc"] = resolve_apply_subst(ANCHORS[k, "doc"], "d")
+  DISPLAY[DISPLAY_COUNT, "section_id"] = section_id
   if (k in sections) {
     DISPLAY[DISPLAY_COUNT, "section"] = resolve_apply_subst(sections[k], "d")
-    DISPLAY[DISPLAY_COUNT, "section_id"] = section_ids[k]
   }
 
   # "(fixed)": the command line cannot change the variable (see parser_is_fixed)
@@ -2343,22 +2350,17 @@ function render_print(document) { #locals
 # Return the anchor records (OUTPUT_FORMAT=ANCHOR_RECORDS).
 #
 # A header, then a block for each record of ANCHORS (see Records).
-function render_display_records(k, current, text) { #locals
+function render_display_records(k, text) { #locals
   text = sprintf("format:makefile-doc-display-records %d\nfiles:%s\n", DISPLAY_RECORDS_VERSION,
                  FILES_PROCESSED)
-  # current[kind]: the section_id of the last section in the list of kind so far
-  current["target"] = current["variable"] = 0
   for (k = 1; k <= DISPLAY_COUNT; k++) {
-    if ((k, "section_id") in DISPLAY) {
-      current[DISPLAY[k, "kind"]] = DISPLAY[k, "section_id"]
-    }
-    text = text "\n" render_display_record(k, current[DISPLAY[k, "kind"]])
+    text = text "\n" render_display_record(k)
   }
   return text
 }
 
-# Return the record k of DISPLAY as a block, under the section numbered section_id.
-function render_display_record(k, section_id,
+# Return the record k of DISPLAY as a block.
+function render_display_record(k,
                                doc, block) { #locals
   doc = strip_trailing_blanks(DISPLAY[k, "doc"])
 
@@ -2372,7 +2374,7 @@ function render_display_record(k, section_id,
     block = block "fixed:1\n"
   }
 
-  block = block "section_id:" section_id "\n" records_lines("doc", doc)
+  block = block "section_id:" DISPLAY[k, "section_id"] "\n" records_lines("doc", doc)
   if ((k, "section") in DISPLAY) {
     block = block records_lines("section", strip_trailing_blanks(DISPLAY[k, "section"]))
   }

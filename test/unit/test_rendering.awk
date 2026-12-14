@@ -52,6 +52,8 @@ function test_resolve_prepare() {
         " S1| S2|0")
   check("resolve_prepare: the sections are numbered, the same for a target and a variable",
         DISPLAY[1, "section_id"] DISPLAY[2, "section_id"], "12")
+  check("resolve_prepare: an anchor without a section has the section_id of the one above it",
+        DISPLAY[3, "section_id"], "2")
 
   default_settings()
   HIDE_VARS = 1
@@ -161,23 +163,23 @@ function test_render_display_record() {
   add_anchor("target", "t", "attention", "x <y>", " S ")
   resolve_prepare()
   check("render_display_record: kind, name, label, tag, the doc, the section",
-        render_display_record(1, 1),
+        render_display_record(1),
         "kind:target\nname:t\nlabel:t\ntag:attention\nsection_id:1\ndoc:x <y>\nsection: S\n")
 
   default_settings()
   add_anchor("variable", "V", "default", "", "")
   resolve_prepare()
-  check("render_display_record: an empty doc, no section", render_display_record(1, 0),
+  check("render_display_record: an empty doc, no section", render_display_record(1),
         "kind:variable\nname:V\nlabel:V\ntag:default\nsection_id:0\ndoc:\n")
 
   default_settings()
   add_anchor("target", "a b", "default", "", "", 1, 2)
   parser_add_anchor("variable", "V", 0, "", "", "default", 0, "", 1, 0)
   resolve_prepare()
-  check("render_display_record: grouped and rule", render_display_record(1, 0),
+  check("render_display_record: grouped and rule", render_display_record(1),
         "kind:target\nname:a b\nlabel:a b&~2\ngrouped:1\nrule:2\ntag:default\n" \
         "section_id:0\ndoc:\n")
-  check("render_display_record: fixed", render_display_record(2, 0),
+  check("render_display_record: fixed", render_display_record(2),
         "kind:variable\nname:V\nlabel:V (fixed)\ntag:default\nfixed:1\nsection_id:0\ndoc:\n")
 }
 

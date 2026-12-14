@@ -118,35 +118,29 @@ function layout_tree_group_by_kind(kind,
 #
 # The anchors before the first section, and those of a section with a blank title, have their
 # branches at the top. The sections are in the order of their section_id.
-function layout_tree_group_by_section(k, kind, ids, titles, current, last, s, title, root) { #locals
-  # ids[k]: the section of the record k, which DISPLAY gives only on the first anchor of each
-  # kind in a section
-  current["target"] = current["variable"] = 0
+function layout_tree_group_by_section(k, titles, last, s, title, root) { #locals
   last = 0
   for (k = 1; k <= DISPLAY_COUNT; k++) {
-    kind = DISPLAY[k, "kind"]
-    if ((k, "section_id") in DISPLAY) {
-      current[kind] = DISPLAY[k, "section_id"]
-      titles[current[kind]] = DISPLAY[k, "section"]
+    if ((k, "section") in DISPLAY) {
+      titles[DISPLAY[k, "section_id"]] = DISPLAY[k, "section"]
     }
-    ids[k] = current[kind]
-    last = max(last, ids[k])
+    last = max(last, DISPLAY[k, "section_id"])
   }
 
   for (s = 0; s <= last; s++) {
     title = (s in titles) ? layout_tree_title(titles[s]) : ""
     root = title == "" ? 0 : layout_tree_add_node(0, title, 0)
-    layout_tree_add_kind_branch(root, "target", s, ids)
-    layout_tree_add_kind_branch(root, "variable", s, ids)
+    layout_tree_add_kind_branch(root, "target", s)
+    layout_tree_add_kind_branch(root, "variable", s)
   }
 }
 
 # Add under parent a branch with the anchors of kind in the section s, if there are any.
-function layout_tree_add_kind_branch(parent, kind, s, ids,
+function layout_tree_add_kind_branch(parent, kind, s,
                                      k, branch) { #locals
   branch = -1
   for (k = 1; k <= DISPLAY_COUNT; k++) {
-    if (DISPLAY[k, "kind"] == kind && ids[k] == s) {
+    if (DISPLAY[k, "kind"] == kind && DISPLAY[k, "section_id"] == s) {
       if (branch < 0) {
         branch = layout_tree_add_node(parent, layout_tree_heading(kind), 0)
       }
