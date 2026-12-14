@@ -475,33 +475,26 @@ function test_parser_record_anchor(context, obs, state, memory) { #locals
   init_globals()
 }
 
-function test_parser_form_target_name(context, obs) { #locals
+function test_parser_target_rule(context, obs) { #locals
   init_globals()
   obs["anchor_name"] = "a \t b"
   check("parser_targets: blanks collapsed", parser_targets(obs), "a b")
   obs["grouped"] = 0
   obs["double"] = 0
-  check("parser_form_target_name: a plain target", parser_form_target_name(obs, "a b", context),
-        "a b")
-  obs["grouped"] = 1
-  check("parser_form_target_name: grouped", parser_form_target_name(obs, "a b", context),
-        "a b" SUBSEP "&" SUBSEP "")
-
-  obs["grouped"] = 0
-  obs["double"] = 1
   obs["line_kind"] = "rule"
-  parser_count_double_colon(obs, "rule", "t", context)
-  check("parser_form_target_name: first double-colon rule",
-        parser_form_target_name(obs, "t", context), "t" SUBSEP "" SUBSEP "1")
-  parser_count_double_colon(obs, "rule", "t", context)
-  check("parser_form_target_name: second double-colon rule",
-        parser_form_target_name(obs, "t", context), "t" SUBSEP "" SUBSEP "2")
-  check("parser_form_target_name: the counter is not advanced",
-        parser_form_target_name(obs, "t", context), "t" SUBSEP "" SUBSEP "2")
+  check("parser_target_rule: a single-colon rule", parser_target_rule(obs, "a b", context), "")
 
-  obs["double"] = 0
-  check("parser_form_target_name: a target named t~1 is not the first rule of t::",
-        parser_form_target_name(obs, "t~1", context), "t~1")
+  obs["double"] = 1
+  parser_count_double_colon(obs, "rule", "t", context)
+  check("parser_target_rule: first double-colon rule", parser_target_rule(obs, "t", context), 1)
+  parser_count_double_colon(obs, "rule", "t", context)
+  check("parser_target_rule: second double-colon rule", parser_target_rule(obs, "t", context), 2)
+  check("parser_target_rule: the counter is not advanced", parser_target_rule(obs, "t", context),
+        2)
+  obs["grouped"] = 1
+  parser_count_double_colon(obs, "rule", "t", context)
+  check("parser_target_rule: grouped targets have their own counter",
+        parser_target_rule(obs, "t", context), 1)
 }
 
 # parser_record_anchor for a target-specific assignment: the plain name, the number of rules
@@ -539,24 +532,25 @@ function test_parser_resolve_assignments(context, k, names) { #locals
   init_globals()
   context["dc" SUBSEP "t"] = 3
   context["dc" SUBSEP "g&"] = 1
-  parser_add_anchor("target", "t", "", "##", 0, "", 0, 1)
+  parser_add_anchor("target", "t", 0, "", "", "##", 0, "", 0, 1)
   context["before", ANCHOR_COUNT] = 0
-  parser_add_anchor("target", "t", "", "##", 0, "", 0, 1)
+  parser_add_anchor("target", "t", 0, "", "", "##", 0, "", 0, 1)
   context["before", ANCHOR_COUNT] = 1
-  parser_add_anchor("target", "t", "", "##", 0, "", 0, 1)
+  parser_add_anchor("target", "t", 0, "", "", "##", 0, "", 0, 1)
   context["before", ANCHOR_COUNT] = 3
-  parser_add_anchor("target", "u", "", "##", 0, "", 0, 1)
+  parser_add_anchor("target", "u", 0, "", "", "##", 0, "", 0, 1)
   context["before", ANCHOR_COUNT] = 0
-  parser_add_anchor("target", "g" SUBSEP "&" SUBSEP "", "", "##", 0, "", 0, 1)
+  parser_add_anchor("target", "g", 1, "", "", "##", 0, "", 0, 1)
   context["before", ANCHOR_COUNT] = 0
-  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "2", "", "##", 0, "", 0, 0)
+  parser_add_anchor("target", "t", 0, "2", "", "##", 0, "", 0, 0)
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     context["where", k] = "f:" k
   }
   parser_resolve_assignments(context)
   names = ""
   for (k = 1; k <= ANCHOR_COUNT; k++) {
-    names = names (k == 1 ? "" : " ") anchor_display_name(ANCHORS[k, "name"])
+    names = names (k == 1 ? "" : " ") \
+            anchor_display_name(ANCHORS[k, "name"], ANCHORS[k, "grouped"], ANCHORS[k, "rule"])
   }
   check("parser_resolve_assignments: the next rule, the last rule, a target without double-colon " \
         "rules, grouped targets, a rule", names, "t~1 t~2 t~3 u g&~1 t~2")
@@ -565,15 +559,15 @@ function test_parser_resolve_assignments(context, k, names) { #locals
 
   init_globals()
   context["dc" SUBSEP "t"] = 1
-  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "1", "", "##", 0, "", 0, 0)
-  parser_add_anchor("target", "t", "", "##", 0, "", 0, 1)
+  parser_add_anchor("target", "t", 0, "1", "", "##", 0, "", 0, 0)
+  parser_add_anchor("target", "t", 0, "", "", "##", 0, "", 0, 1)
   context["before", ANCHOR_COUNT] = 1
-  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "1", "", "##", 0, "", 0, 0)
-  parser_add_anchor("target", "v", "", "##", 0, "", 0, 1)
+  parser_add_anchor("target", "t", 0, "1", "", "##", 0, "", 0, 0)
+  parser_add_anchor("target", "v", 0, "", "", "##", 0, "", 0, 1)
   context["before", ANCHOR_COUNT] = 0
-  parser_add_anchor("target", "v", "", "##", 0, "", 0, 0)
-  parser_add_anchor("variable", "V", "", "##", 0, "", 0, 0)
-  parser_add_anchor("variable", "V", "", "##", 0, "", 0, 0)
+  parser_add_anchor("target", "v", 0, "", "", "##", 0, "", 0, 0)
+  parser_add_anchor("variable", "V", 0, "", "", "##", 0, "", 0, 0)
+  parser_add_anchor("variable", "V", 0, "", "", "##", 0, "", 0, 0)
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     context["where", k] = "f:" k
   }
@@ -596,7 +590,7 @@ function test_records_read_assignment() {
   records_read_anchor("kind:target\nname:t\nrule:2\nassignment:1\ntag:default\ndoc:d")
   records_read_anchor("kind:target\nname:u\nassignment:0\ntag:default\ndoc:d")
   check("records_read_anchor: assignment:1 marks the record with 1",
-        ANCHORS[1, "assignment"] " " anchor_display_name(ANCHORS[1, "name"]), "1 t~2")
+        ANCHORS[1, "assignment"] " " ANCHORS[1, "name"] "~" ANCHORS[1, "rule"], "1 t~2")
   check("records_read_anchor: assignment:0 is the same as no key", ANCHORS[2, "assignment"], 0)
   init_globals()
 }
@@ -862,7 +856,7 @@ BEGIN {
   test_parser_blank()
   test_parser_carry()
   test_parser_record_anchor()
-  test_parser_form_target_name()
+  test_parser_target_rule()
   test_parser_count_double_colon()
   test_parser_record_assignment()
   test_parser_resolve_assignments()
