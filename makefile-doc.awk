@@ -330,7 +330,7 @@ function init_globals() {
   # ---------------------------------------------------------------------------------------
   # Constants (never changed after init_globals)
   # ---------------------------------------------------------------------------------------
-  VERSION = "v3.1" # the source of truth for the version (tools/release.py updates it)
+  VERSION = "v3.2" # the source of truth for the version (tools/release.py updates it)
   # the values of OUTPUT_FORMAT (see fmt_init)
   OUTPUT_FORMATS = "ANSI HTML LATEX DISPLAY_RECORDS ANCHOR_RECORDS"
   INPUT_FORMATS = "MAKEFILE ANCHOR_RECORDS" # the values of INPUT_FORMAT

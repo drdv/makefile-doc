@@ -66,7 +66,7 @@ one-liner](https://gist.github.com/prwhite/8168133). It has since grown around t
 Define the first target of your `Makefile` (or set `.DEFAULT_GOAL := help`) as:
 
 ```Makefile
-help: VER := v3.1
+help: VER := v3.2
 help: URL := https://github.com/drdv/makefile-doc/releases/download/$(VER)/makefile-doc.awk
 help: SCR := $(HOME)/.local/share/makefile-doc/makefile-doc-$(VER).awk
 help: ## Show this help
