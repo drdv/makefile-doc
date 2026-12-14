@@ -1228,9 +1228,10 @@ function fmt_document(body) {
 #  3. k_i and e_i                        (parser_kind, parser_documented)
 #  4. anchor record                      (parser_record_anchor, see init_globals)
 #  5. state and memory transitions       (parser_step, parser_carry)
-# Step 4 reads the state and the memory before step 5 changes them. The rule FNR == 1 at the
-# end of the section runs step 1, and the rule { ... } after it runs parser_process (steps 2
-# to 5). After the last file, END runs parser_finish, which is outside the model.
+# Step 4 reads the state and the memory before step 5 changes them. At the end of the section,
+# the rule FNR == 1 && INPUT_FORMAT == "MAKEFILE" runs step 1, and the rule
+# INPUT_FORMAT == "MAKEFILE" after it runs parser_process (steps 2 to 5). After the last file,
+# END runs parser_finish, which is outside the model.
 
 # Record an anchor as the next record of ANCHORS (see init_globals).
 function parser_add_anchor(kind, name, grouped, rule, doc, tag, has_section, section, fixed,
@@ -2347,9 +2348,9 @@ function render_print(document) { #locals
   printf("%s", document)
 }
 
-# Return the anchor records (OUTPUT_FORMAT=ANCHOR_RECORDS).
+# Return the display records (OUTPUT_FORMAT=DISPLAY_RECORDS).
 #
-# A header, then a block for each record of ANCHORS (see Records).
+# A header, then a block for each record of DISPLAY (see Records).
 function render_display_records(k, text) { #locals
   text = sprintf("format:makefile-doc-display-records %d\nfiles:%s\n", DISPLAY_RECORDS_VERSION,
                  FILES_PROCESSED)
