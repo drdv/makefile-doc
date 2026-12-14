@@ -549,7 +549,7 @@ function test_parser_resolve_assignments(context, k, names) { #locals
   context["before", ANCHOR_COUNT] = 0
   parser_add_anchor("target", "g" SUBSEP "&" SUBSEP "", "", "##", 0, "", 0, 1)
   context["before", ANCHOR_COUNT] = 0
-  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "2", "", "##", 0, "", 0, "")
+  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "2", "", "##", 0, "", 0, 0)
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     context["where", k] = "f:" k
   }
@@ -565,15 +565,15 @@ function test_parser_resolve_assignments(context, k, names) { #locals
 
   init_globals()
   context["dc" SUBSEP "t"] = 1
-  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "1", "", "##", 0, "", 0, "")
+  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "1", "", "##", 0, "", 0, 0)
   parser_add_anchor("target", "t", "", "##", 0, "", 0, 1)
   context["before", ANCHOR_COUNT] = 1
-  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "1", "", "##", 0, "", 0, "")
+  parser_add_anchor("target", "t" SUBSEP "" SUBSEP "1", "", "##", 0, "", 0, 0)
   parser_add_anchor("target", "v", "", "##", 0, "", 0, 1)
   context["before", ANCHOR_COUNT] = 0
-  parser_add_anchor("target", "v", "", "##", 0, "", 0, "")
-  parser_add_anchor("variable", "V", "", "##", 0, "", 0, "")
-  parser_add_anchor("variable", "V", "", "##", 0, "", 0, "")
+  parser_add_anchor("target", "v", "", "##", 0, "", 0, 0)
+  parser_add_anchor("variable", "V", "", "##", 0, "", 0, 0)
+  parser_add_anchor("variable", "V", "", "##", 0, "", 0, 0)
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     context["where", k] = "f:" k
   }
@@ -597,7 +597,7 @@ function test_records_read_assignment() {
   records_read_anchor("kind:target\nname:u\nassignment:0\ntag:default\ndoc:d")
   check("records_read_anchor: assignment:1 marks the record with 1",
         ANCHORS[1, "assignment"] " " anchor_display_name(ANCHORS[1, "name"]), "1 t~2")
-  check("records_read_anchor: assignment:0 is the same as no key", (2, "assignment") in ANCHORS, 0)
+  check("records_read_anchor: assignment:0 is the same as no key", ANCHORS[2, "assignment"], 0)
   init_globals()
 }
 

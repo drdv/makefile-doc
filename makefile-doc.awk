@@ -440,7 +440,7 @@ function init_globals() {
   #              (only if there is one)
   #   fixed      1 for a variable that the command line cannot change (see parser_is_fixed),
   #              0 otherwise
-  #   assignment 1 for a target documented by a target-specific assignment, absent otherwise
+  #   assignment 1 for a target documented by a target-specific assignment, 0 otherwise
   split("", ANCHORS)
   ANCHOR_COUNT = 0
 
@@ -1232,11 +1232,9 @@ function parser_add_anchor(kind, name, doc, tag, has_section, section, fixed, as
   ANCHORS[ANCHOR_COUNT, "doc"] = doc
   ANCHORS[ANCHOR_COUNT, "tag"] = tag
   ANCHORS[ANCHOR_COUNT, "fixed"] = fixed ? 1 : 0
+  ANCHORS[ANCHOR_COUNT, "assignment"] = assignment ? 1 : 0
   if (has_section) {
     ANCHORS[ANCHOR_COUNT, "section"] = section
-  }
-  if (assignment != "") {
-    ANCHORS[ANCHOR_COUNT, "assignment"] = assignment
   }
 }
 
@@ -1915,7 +1913,7 @@ function parser_record_anchor(obs, targets, state, memory, line_number,
                               kind, name, doc, tag, assignment, before) { #locals
   kind = obs["anchor_kind"]
   name = kind == "target" ? parser_form_target_name(obs, targets, context) : obs["anchor_name"]
-  assignment = ""
+  assignment = 0
   if (kind == "target" && obs["line_kind"] == "assignment") {
     assignment = 1
     before = array_get(context, parser_double_colon_key(obs, targets)) + 0
@@ -1931,7 +1929,7 @@ function parser_record_anchor(obs, targets, state, memory, line_number,
                     parser_memory_lines(memory, "section", memory["sn"]),
                     obs["fixed"], assignment)
   context["where", ANCHOR_COUNT] = array_get(context, "file") ":" line_number
-  if (assignment != "") {
+  if (assignment) {
     context["before", ANCHOR_COUNT] = before
   }
 }
@@ -1955,7 +1953,7 @@ function parser_finish(context) {
 function parser_resolve_assignments(context,
                                     k, fields, total, n) { #locals
   for (k = 1; k <= ANCHOR_COUNT; k++) {
-    if ((k, "assignment") in ANCHORS) {
+    if (ANCHORS[k, "assignment"]) {
       if (split(ANCHORS[k, "name"], fields, SUBSEP) == 1) {
         fields[2] = "" # a plain target (otherwise a grouped one)
       }
@@ -2397,7 +2395,7 @@ function render_anchor_record(k,
   block = "kind:" ANCHORS[k, "kind"] "\n" "name:" fields[1] "\n"
   if (fields[2] != "") { block = block "grouped:1\n" }
   if (fields[3] != "") { block = block "rule:" fields[3] "\n" }
-  if ((k, "assignment") in ANCHORS) { block = block "assignment:1\n" }
+  if (ANCHORS[k, "assignment"]) { block = block "assignment:1\n" }
 
   block = block "tag:" ANCHORS[k, "tag"] "\n"
   if (ANCHORS[k, "fixed"]) {
@@ -2744,7 +2742,7 @@ function records_read_anchor(block,
                     array_get(values, "doc"), values["tag"],
                     ("section" in values), array_get(values, "section"),
                     array_get(values, "fixed") == "1",
-                    array_get(values, "assignment") == "1" ? 1 : "")
+                    array_get(values, "assignment") == "1")
 }
 
 # Read a block of the ANCHOR_RECORDS input: the header of a file, or a record.

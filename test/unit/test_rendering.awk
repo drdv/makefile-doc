@@ -20,7 +20,7 @@ function default_settings() {
 
 # add a record to the interface, as the parser does (section "": none)
 function add_anchor(kind, name, tag, doc, section) {
-  parser_add_anchor(kind, name, doc, tag, section != "", section, 0, "")
+  parser_add_anchor(kind, name, doc, tag, section != "", section, 0, 0)
 }
 
 # the displayed names, in order, separated by spaces
@@ -95,7 +95,7 @@ function test_resolve_prepare() {
   check("resolve_prepare: the label is the displayed name", DISPLAY[1, "label"], "T")
 
   default_settings()
-  parser_add_anchor("variable", "V", " doc", "default", 0, "", 1, "")
+  parser_add_anchor("variable", "V", " doc", "default", 0, "", 1, 0)
   resolve_prepare()
   check("resolve_prepare: the label of a variable set with override",
         DISPLAY[1, "name"] "|" DISPLAY[1, "label"], "V|V (fixed)")
@@ -172,7 +172,7 @@ function test_render_display_record() {
 
   default_settings()
   add_anchor("target", "a b" SUBSEP "&" SUBSEP "2", "default", "", "")
-  parser_add_anchor("variable", "V", "", "default", 0, "", 1, "")
+  parser_add_anchor("variable", "V", "", "default", 0, "", 1, 0)
   resolve_prepare()
   check("render_display_record: grouped and rule", render_display_record(1, 0),
         "kind:target\nname:a b\nlabel:a b&~2\ngrouped:1\nrule:2\ntag:default\n" \
