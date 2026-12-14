@@ -37,7 +37,7 @@ helps to study a difference. It prints how the parser and GNU Make read lines, s
 with its masked line. With Makefiles as arguments, each Makefile is read whole and only its lines
 that differ are printed:
 
-  ```sh
-  echo 'x $(a lib(a.o) : b' | uv run python tools/compare.py
-  uv run python tools/compare.py Makefile
-  ```
+```sh
+echo 'x $(a lib(a.o) : b' | uv run python tools/compare.py
+uv run python tools/compare.py Makefile
+```

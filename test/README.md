@@ -200,7 +200,7 @@ that `gawk -d` dumps:
 The parser follows the model of [misc/docs/parser-model.tex](../misc/docs/parser-model.tex). Its PDF
 is attached to each release: [parser-model.pdf][parser-model] (the latest).
 
-`test/bin/make-trace` is GNU Make 4.4.1, is patched to print how it reads each line of a Makefile.
+`test/bin/make-trace` is GNU Make 4.4.1, patched to print how it reads each line of a Makefile.
 `tools/trace-view.awk` prints how the parser reads each line in the same format, and two tests
 compare them: `test/test_make_spec.py` on the example lines of `test/parser.spec`, and
 `test/test_make_fixtures.py` on the fixtures.

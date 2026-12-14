@@ -262,7 +262,7 @@ cannot tell[^tty]. The shell of the recipe can, so the help target can turn them
 
 ```Makefile
 help: ## Show this help
-    @c=; [ -t 1 ] || c=0; awk -v COLOR=$$c \
+	@c=; [ -t 1 ] || c=0; awk -v COLOR=$$c \
 		-f makefile-doc.awk $(MAKEFILE_LIST)
 ```
 
