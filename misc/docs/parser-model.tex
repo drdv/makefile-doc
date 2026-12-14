@@ -8,6 +8,7 @@
 \usepackage{lmodern}
 \usepackage{xcolor}
 \usepackage[colorlinks=true,linkcolor=teal,hypertexnames=false]{hyperref}
+\usepackage{float}
 
 \newcommand{\code}[1]{\mbox{\texttt{#1}}}
 \newcommand{\obs}{\mathrm{obs}}
@@ -33,11 +34,10 @@
 
 \section{Purpose \notelabel{sec:purpose}}
 
-The parser reads one or more Makefiles and attaches each doc, and each section, to an
-\emph{anchor}: a target or a variable. This note models it as a state machine: a small
-state that evolves line by line, driven by observations of each line. The code follows the
-model, and its comments refer to the labels printed in gray in this note, e.g.,
-\code{[note: tab:questions]}.
+The parser reads one or more Makefiles and attaches each doc, and each section, to an \emph{anchor}:
+a target or a variable. This note models it as a state machine: a small state that evolves line by
+line, driven by observations of each line. The code follows the model, and its comments refer to the
+labels printed in gray in this note, e.g., \code{[note: tab:questions]}.
 
 \section{Input \notelabel{sec:input}}
 
@@ -50,223 +50,242 @@ model, and its comments refer to the labels printed in gray in this note, e.g.,
     doesn't use the actual text of a recipe line: all it needs to recognize is that the line is a
     recipe line (which it detects from the state of the model and the first character of the
     line).}). The model reads the resulting logical lines $L_1, L_2, \dots$
-\item \textbf{Files in order.} The files are read whole, one after another (for \code{make help}, in
-  the order of \code{\$(MAKEFILE\_LIST)}). A line continued at the end of a file ends there, without
-  its backslash (as in GNU Make).
+\item \textbf{Files in order.} The files are read whole, one after another (normally, in the order
+  of \code{\$(MAKEFILE\_LIST)}). A line continued at the end of a file ends there, without its
+  backslash (as in GNU Make).
 \end{itemize}
 
 \section{Notation \notelabel{sec:notation}}
 
-Lower-case letters denote flags ($b_i$, $r_i$, $d_i$, $s_i$, $e_i$), a character (the recipe prefix
-$p_i$) and the kind of the line ($k_i$); upper-case letters are text (the lines $L_i$ and the memory
-$D_i$, $S_i$); calligraphic letters are records (the observations $\mathcal{O}_i$ and the anchor
-records $\mathcal{A}_n$). A bar marks a quantity after the reset at the first line of a file
-(section~\ref{sec:derived}). Table~\ref{tab:notation} lists the notation.
+Table~\ref{tab:notation} lists the notation. Lower-case letters denote flags ($b_i$, $r_i$, $d_i$,
+$s_i$, $e_i$), a character (the recipe prefix $p_i$) and the kind of the line ($k_i$); upper-case
+letters are text (the lines $L_i$ and the memory $D_i$, $S_i$); calligraphic letters are records
+(the observations $\mathcal{O}_i$ and the anchor records $\mathcal{A}_n$). A bar marks a quantity
+after the reset at the first line of a file (section~\ref{sec:derived}).
 
-\begin{table}
-\centering
-\begin{tabular}{@{}lP{0.68\textwidth}@{}}
-  \toprule
-  $L_i$ & the $i$-th logical line, over all files \\
-  $D_i$ & the pending doc after line $i$: a sequence of doc lines, each a pair (text, tag)
-          (section~\ref{sec:memory}) \\
-  $S_i$ & the pending section after line $i$: a sequence of texts \\
-  \midrule
-  $b_i \in \{0,1\}$ & $L_i$ is the first line of a file \\
-  $r_i \in \{0,1\}$ & a rule is open: a line that starts with the recipe prefix is a recipe line \\
-  $d_i \in \{0,1\}$ & a doc is pending \\
-  $s_i \in \{0,1\}$ & a section is pending \\
-  $p_i$ & the recipe prefix (a character) \\
-  $x_i = (r_i, d_i, s_i, p_i)$ & the state \emph{after} line $i$: the state that line
-                                 $i+1$ is read with \\
-  $k_i$ & the kind of the line $L_i$ (section~\ref{sec:kinds}) \\
-  $e_i \in \{0,1\}$ & $L_i$ is an anchor that gets documented \\
-  $\bar r_{i-1}$, $\bar d_{i-1}$, $\bar D_{i-1}$, $\bar x_{i-1}$ & the same quantities after
-      the reset at the first line of a file \eqref{eq:reset} \\
-  $\mathcal{O}_i[\field{name}]$ & an observation of $L_i$ (section~\ref{sec:observations}) \\
-  $\mathcal{A}_n[\field{name}]$ & a field of the $n$-th anchor record
-                                  (section~\ref{sec:output}) \\
-  \bottomrule
-\end{tabular}
-\caption{Notation. \notelabel{tab:notation}}
-\end{table}
-
-The indices follow the state: $D_i$ is the pending doc \emph{after} line $i$, so line $i$
-is read with $D_{i-1}$. Table~\ref{tab:indices} gives an example.
-
-\begin{table}
-\centering
-\begin{tabular}{@{}rlll@{}}
-  \toprule
-  $i$ & $L_i$ & $\Obs{text}$ & the texts of $D_i$ \\
-  \midrule
-  1 & \code{\ \ \#\# Compile the} & \code{Compile the} & $\langle$\code{Compile the}$\rangle$ \\
-  2 & \code{\#\# project} & \code{project} &
-      $\langle$\code{Compile the}, \code{project}$\rangle$ \\
-  3 & \code{build:} & & $\emptyseq$ (the doc of \code{build}: $D_2$) \\
-  \bottomrule
-\end{tabular}
-\caption{An example of the indices of $D_i$. \notelabel{tab:indices}}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{@{}lP{0.68\textwidth}@{}}
+    \toprule
+    $L_i$
+    & the $i$-th logical line, over all files \\
+    $D_i$
+    & the pending doc after line $i$: a sequence of doc lines (section~\ref{sec:memory}) \\
+    $S_i$
+    & the pending section after line $i$: a sequence of section lines \\
+    \midrule
+    $b_i \in \{0,1\}$
+    & $L_i$ is the first line of a file \\
+    $r_i \in \{0,1\}$
+    & a rule is open: a line starting with the recipe prefix is a recipe line \\
+    $d_i \in \{0,1\}$
+    & a doc is pending \\
+    $s_i \in \{0,1\}$
+    & a section is pending \\
+    $p_i$
+    & the recipe prefix (a character) \\
+    $x_i = (r_i, d_i, s_i, p_i)$
+    & the state \emph{after} line $i$: the state that line $i+1$ is read with \\
+    $k_i$
+    & the kind of the line $L_i$ (section~\ref{sec:kinds}) \\
+    $e_i \in \{0,1\}$
+    & $L_i$ is an anchor that gets documented \\
+    $\bar r_{i-1}$, $\bar d_{i-1}$, $\bar D_{i-1}$, $\bar x_{i-1}$
+    & quantities after the reset at the first line of a file \eqref{eq:reset} \\
+    $\mathcal{O}_i[\field{name}]$
+    & an observation of $L_i$ (section~\ref{sec:observations}) \\
+    $\mathcal{A}_n[\field{name}]$
+    & a field of the $n$-th anchor record (section~\ref{sec:output}) \\
+    \bottomrule
+  \end{tabular}
+  \caption{Notation. \notelabel{tab:notation}}
 \end{table}
 
 \section{Overview \notelabel{sec:overview}}
 
-What the parser uses to read line $i$ falls into five groups, and it produces one output
-(table~\ref{tab:overview}).
-
-\begin{table}
-\centering
-\begin{tabular}{@{}lP{0.66\textwidth}@{}}
-  \toprule
-  Group & Content \\
-  \midrule
-  Environment & given with each line, not read from it: $b_i$ \\
-  State & what decides how lines are read: $x_i = (r_i, d_i, s_i, p_i)$
-          (section~\ref{sec:state}) \\
-  Memory & the pending text, carried from line to line but never deciding anything:
-           $D_i$, $S_i$ (section~\ref{sec:memory}) \\
-  Observations & read from the text of $L_i$ only: $\mathcal{O}_i[\ldots]$
-                 (section~\ref{sec:observations}) \\
-  Derived & computed for line $i$ from the groups above, and not carried to the next line:
-            the reset, $k_i$, $e_i$ (section~\ref{sec:derived}) \\
-  \midrule
-  Output & the anchor records $\mathcal{A}_1, \dots, \mathcal{A}_m$, one for each
-           documented anchor (section~\ref{sec:output}) \\
-  \bottomrule
-\end{tabular}
-\caption{What the parser uses to read a line, and its output. \notelabel{tab:overview}}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{@{}lP{0.66\textwidth}@{}}
+    \toprule
+    Group
+    & Content \\
+    \midrule
+    Environment
+    & given with each line, not read from it: $b_i$ \\
+    State
+    & what decides how lines are read: $x_i = (r_i, d_i, s_i, p_i)$ (section~\ref{sec:state}) \\
+    Memory
+    & the pending text: $D_i$, $S_i$ (section~\ref{sec:memory}) \\
+    Observations
+    & read only from the text of $L_i$: $\mathcal{O}_i[\ldots]$ (section~\ref{sec:observations}) \\
+    Derived
+    & computed for line $i$ from the groups above, and not carried
+      to the next line: the reset, $k_i$, $e_i$ (section~\ref{sec:derived}) \\
+    \midrule
+    Output
+    & the anchor records $\mathcal{A}_1, \dots, \mathcal{A}_m$, one per documented anchor
+      (section~\ref{sec:output}) \\
+    \bottomrule
+  \end{tabular}
+  \caption{What the parser uses to read a line, and its output. \notelabel{tab:overview}}
 \end{table}
 
-For each line $i$, the parser does the following, in this order:
+What the parser uses to read line $i$ falls into five groups, and it produces one output
+(table~\ref{tab:overview}). For each line $i$, the parser does the following, in this order:
 \begin{enumerate}
-  \item if $L_i$ is the first line of a file ($b_i = 1$), it resets the state and the
-        pending doc (section~\ref{sec:derived});
-  \item it computes the observations $\mathcal{O}_i$ from $L_i$ alone;
-  \item it derives the kind of the line, $k_i$, and whether the line is a documented anchor,
-        $e_i$ (section~\ref{sec:derived});
-  \item if $e_i = 1$, it produces the next anchor record $\mathcal{A}_n$, from the state
-        and the memory \emph{before} their transitions ($\bar x_{i-1}$, $\bar D_{i-1}$ and
-        $S_{i-1}$);
-  \item it updates the state from $\bar x_{i-1}$ to $x_i$, and the memory from
-        $(\bar D_{i-1}, S_{i-1})$ to $(D_i, S_i)$.
+\item if $L_i$ is the first line of a file ($b_i = 1$), it resets the state and the pending doc
+  (section~\ref{sec:derived});
+\item it computes the observations $\mathcal{O}_i$ from $L_i$ alone;
+\item it derives the kind of the line, $k_i$, and whether the line is a documented anchor, $e_i$
+  (section~\ref{sec:derived});
+\item if $e_i = 1$, it produces the next anchor record $\mathcal{A}_n$, from the state and the
+  memory ($\bar x_{i-1}$, $\bar D_{i-1}$ and $S_{i-1}$) \emph{before} their update;
+\item it updates the state from $\bar x_{i-1}$ to $x_i$, and the memory from
+  $(\bar D_{i-1}, S_{i-1})$ to $(D_i, S_i)$.
 \end{enumerate}
 Then the parser reads line $i+1$, whose observations do not depend on anything before it.
 
 \section{Kinds of lines \notelabel{sec:kinds}}
+
+\begin{table}[H]
+  \centering
+  \begin{tabular}{@{}lP{0.7\textwidth}@{}}
+    \toprule
+    Kind of line
+    & Lines \\
+    \midrule
+    \kind{recipe}
+    & a line that starts with the prefix while a rule is open, including a line
+      that holds only the prefix (derived, section~\ref{sec:derived}) \\
+    \kind{neutral}
+    & a blank line, any other comment, a conditional (\code{ifeq}, \code{ifneq},
+      \code{ifdef}, \code{ifndef}, \code{else}, \code{endif}) \\
+    \kind{doc}
+    & a comment that starts with \code{\#\#}, \code{\#\#!} or \code{\#\#\%},
+      and is neither a \kind{section} nor a \kind{banner} \\
+    \kind{section}
+    & a comment that starts with \code{\#\#@} \\
+    \kind{banner}
+    & a comment that starts with at least three \code{\#},
+      e.g., \code{\#\#\#} or \code{\#\#\# Build} \\
+    \kind{rule}
+    & \code{t: dep}, \code{t::}, \code{t1 t2 \&: dep},
+      \code{\%.o: \%.c}, \code{\$(OBJS): \%.o: \%.c} \\
+    \kind{special rule}
+    & a rule whose targets are all special: \code{.PHONY: t}, \code{.DEFAULT:}, \ldots,
+      or a rule without targets, \code{: dep}, which GNU Make ignores with its recipe lines \\
+    \kind{assignment}
+    & \code{V := 1} (any operator, after \code{export}, \code{unexport}, \code{override},
+      \code{private}), \code{t: V := 1}, \code{define V} (also after the qualifiers) \\
+    \kind{other}
+    & a directive (\code{include}, \code{vpath}, \code{export V}, \code{unexport}, \ldots),
+      \code{\$(info \ldots)}, anything else \\
+    \bottomrule
+  \end{tabular}
+  \caption{The kinds of lines. \notelabel{tab:kinds}}
+\end{table}
 
 We define the kind of a line by the role it plays in a Makefile documented with makefile-doc: a
 recipe line, a rule, an assignment, a doc, a section, and so on. The kind is what the parser looks
 at to decide how the line changes the state: whether it opens or closes a rule, and whether it
 starts, keeps or drops a pending doc or section. Table~\ref{tab:kinds} lists the kinds.
 
-Two lines can have the same role, and so the same kind, even if their anchors differ: \code{V := 1}
-documents a variable and \code{t: V := 1} a target\footnote{\code{t: V := 1} is a target-specific
-  variable assignment: its anchor is the target \code{t}, so a target-specific variable cannot be
-  documented as a variable.}, but both lines are of kind \kind{assignment}: they close the rule and
-take the pending doc.
-
-\begin{table}
-\centering
-\begin{tabular}{@{}lP{0.7\textwidth}@{}}
-  \toprule
-  Kind of line & Lines \\
-  \midrule
-  \kind{recipe} & a line that starts with the prefix while a rule is open, including a line
-                  that holds only the prefix (derived, section~\ref{sec:derived}) \\
-  \kind{neutral} & a blank line, any other comment, a conditional (\code{ifeq}, \code{ifneq},
-                   \code{ifdef}, \code{ifndef}, \code{else}, \code{endif}) \\
-  \kind{doc} & a comment that starts with \code{\#\#}, \code{\#\#!} or \code{\#\#\%},
-               and is neither a \kind{section} nor a \kind{banner} \\
-  \kind{section} & a comment that starts with \code{\#\#@} \\
-  \kind{banner} & a comment that starts with at least three \code{\#}, e.g., \code{\#\#\#} or
-                  \code{\#\#\# Build} \\
-  \kind{rule} & \code{t: dep}, \code{t::}, \code{t1 t2 \&: dep}, \code{\%.o: \%.c},
-                \code{\$(OBJS): \%.o: \%.c} \\
-  \kind{special rule} & a rule whose targets are all special: \code{.PHONY: t},
-                        \code{.DEFAULT:}, \ldots, or a rule without targets, \code{: dep},
-                        which GNU Make ignores with its recipe lines \\
-  \kind{assignment} & \code{V := 1} (any operator, after \code{export}, \code{unexport},
-                      \code{override}, \code{private}), \code{t: V := 1}, \code{define V}
-                      (also after the qualifiers) \\
-  \kind{other} & a directive (\code{include}, \code{vpath}, \code{export V},
-                 \code{unexport}, \ldots), \code{\$(info \ldots)}, anything
-                 else \\
-  \bottomrule
-\end{tabular}
-\caption{The kinds of lines. \notelabel{tab:kinds}}
-\end{table}
+Note that two lines can have the same role, and so the same kind, even if their anchors differ:
+\code{V := 1} documents a variable and \code{t: V := 1} a target\footnote{\code{t: V := 1} is a
+  target-specific variable assignment: its anchor is the target \code{t}, so a target-specific
+  variable cannot be documented as a variable.}, but both lines are of kind \kind{assignment}: they
+close the rule and take the pending doc.
 
 \section{Observations \notelabel{sec:observations}}
 
-The observations describe a line on its own: $\mathcal{O}_i = \obs(L_i)$ reads the text of
-$L_i$ and nothing else (neither the state, nor the memory, nor the environment).
-Table~\ref{tab:obs} lists them.
+The observations describe a line on its own: $\mathcal{O}_i = \obs(L_i)$ reads the text of $L_i$ and
+nothing else (neither the state, nor the memory, nor the environment). Table~\ref{tab:obs} lists
+them.
 
 \begin{table}
-\centering
-\begin{tabular}{@{}lP{0.66\textwidth}@{}}
-  \toprule
-  Observation & Content \\
-  \midrule
-  $\Obs{line\_kind}$ & the kind of the line as if no rule were open: the first question of
-                       table~\ref{tab:questions} answered yes, \kind{other} if none \\
-  $\Obs{first\_char}$ & the first character of $L_i$ (empty for an empty line) \\
-  $\Obs{blank}$ & 1 if $L_i$ is blank: empty, or only blanks \\
-  $\Obs{anchor\_kind}$ & the kind of the anchor of $L_i$: \code{variable} for an assignment
-                         whose operator comes before any separating colon, or a
-                         \code{define}; \code{target} for a rule or a target-specific
-                         assignment; none otherwise, a special rule included
-                         (section~\ref{sec:lexical}) \\
-  $\Obs{anchor\_name}$ & the name of the anchor, as written: the word before the operator,
-                         after the qualifiers (a variable), or the text before the
-                         separating colon, without its leading and trailing blanks and
-                         \code{\&} (a target) \\
-  $\Obs{override}$ & 1 if a variable is set with the qualifier \code{override} \\
-  $\Obs{fixed}$ & 1 if $\Obs{override} = 1$ and the operator is not \code{+=} or \code{?=}:
-                  the command line cannot change the variable \\
-  $\Obs{inline}$ & 1 if $L_i$ has an anchor and its comment (section~\ref{sec:lexical})
-                   starts with \code{\#\#} but not \code{\#\#@} or \code{\#\#\#}: an inline
-                   doc \\
-  $\Obs{inline\_doc}$ & that comment without its tag and the one blank after it (empty if
-                        there is none) \\
-  $\Obs{text}$ & $L_i$ without its leading blanks, its tag and the one blank after it, if
-                 $\Obs{line\_kind}$ is \kind{doc} or \kind{section} (empty otherwise) \\
-  $\Obs{tag}$ & the tag of a doc line, or of the inline doc: \code{\#\#}, \code{\#\#!} or
-                \code{\#\#\%} (empty otherwise) \\
-  $\Obs{prefix}$ & the prefix that $L_i$ assigns to \code{.RECIPEPREFIX}, when it is known from
-                   the line; none otherwise \\
-  \bottomrule
-\end{tabular}
-\caption{The observations $\mathcal{O}_i = \obs(L_i)$. \notelabel{tab:obs}}
+  \centering
+  \begin{tabular}{@{}lP{0.66\textwidth}@{}}
+    \toprule
+    Observation
+    & Content \\
+    \midrule
+    $\Obs{line\_kind}$
+    & the kind of the line as if no rule were open: the first question of
+      table~\ref{tab:questions} answered yes, \kind{other} if none \\
+    $\Obs{first\_char}$
+    & the first character of $L_i$ (empty for an empty line) \\
+    $\Obs{blank}$
+    & 1 if $L_i$ is blank: empty, or only blanks \\
+    $\Obs{anchor\_kind}$
+    & the kind of the anchor of $L_i$: \code{variable} for an assignment whose operator comes before
+      any separating colon, or a \code{define}; \code{target} for a rule or a target-specific
+      assignment; none otherwise, a special rule included (section~\ref{sec:lexical}) \\
+    $\Obs{anchor\_name}$
+    & the name of the anchor, as written: the word before the operator, after the qualifiers
+      (a variable); or the text before the separating colon, without its leading and trailing blanks
+      and \code{\&} (a target) \\
+    $\Obs{override}$
+    & 1 if a variable is set with the qualifier \code{override} \\
+    $\Obs{fixed}$
+    & 1 if $\Obs{override} = 1$ and the operator is not \code{+=} or \code{?=}:
+      the command line cannot change the variable \\
+    $\Obs{inline}$
+    & 1 if $L_i$ has an anchor and its comment (section~\ref{sec:lexical})
+      starts with \code{\#\#} but not \code{\#\#@} or \code{\#\#\#}: an inline doc \\
+    $\Obs{inline\_doc}$
+    & that comment without its tag and the one blank after it (empty if there is none) \\
+    $\Obs{text}$
+    & $L_i$ without its leading blanks, its tag and the one blank after it, if
+      $\Obs{line\_kind}$ is \kind{doc} or \kind{section} (empty otherwise) \\
+    $\Obs{tag}$
+    & the tag of a doc line, or of the inline doc: \code{\#\#}, \code{\#\#!} or \code{\#\#\%}
+      (empty otherwise) \\
+    $\Obs{prefix}$
+    & the prefix that $L_i$ assigns to \code{.RECIPEPREFIX}, when it is known from
+      the line; none otherwise \\
+    \bottomrule
+  \end{tabular}
+  \caption{The observations $\mathcal{O}_i = \obs(L_i)$. \notelabel{tab:obs}}
 \end{table}
 
-\paragraph{The kind of the line.} A line can look like several things at once: \code{export V = 1}
-starts with a directive but is an assignment, and \code{include := x} starts with \code{include} but
-assigns a variable. So $\obs$ finds $\Obs{line\_kind}$ by asking the questions of
-table~\ref{tab:questions} in order: the first question answered yes gives the kind, and the kind is
-\kind{other} if none is. For the two examples above, the order decides: question 3 (an assignment)
-comes before question 4 (a keyword), so both are labeled as assignments.
+\subsection{The kind of the line}
+
+A line can look like several things at once: \code{export V = 1} starts with a directive but is an
+assignment, and \code{include := x} starts with \code{include} but assigns a variable. So $\obs$
+finds $\Obs{line\_kind}$ by asking the questions of table~\ref{tab:questions} in order: the first
+question answered yes gives the kind, and the kind is \kind{other} if none is. For the two examples
+above, the order decides: question 3 (an assignment) comes before question 4 (a keyword), so both
+are labeled as assignments.
 
 \begin{table}
-\centering
-\begin{tabular}{@{}rP{0.46\textwidth}l@{}}
-  \toprule
-  & Question & $\Obs{line\_kind}$ \\
-  \midrule
-  1 & Is the line blank? & \kind{neutral} \\
-  2 & Is it a comment: banner, section, doc, plain comment? &
-      \kind{banner}, \kind{section}, \kind{doc}, \kind{neutral} \\
-  3 & Is it an assignment? & \kind{assignment} \\
-  4 & Does it start with a keyword (\code{define} also after the qualifiers)? &
-      conditional: \kind{neutral} \\
+  \centering
+  \begin{tabular}{@{}rP{0.46\textwidth}l@{}}
+    \toprule
+    & Question
+    & $\Obs{line\_kind}$ \\
+    \midrule
+    1
+    & Is the line blank?
+    & \kind{neutral} \\
+    2
+    & Is it a comment: banner, section, doc, plain comment?
+    & \kind{banner}, \kind{section}, \kind{doc}, \kind{neutral} \\
+    3
+    & Is it an assignment?
+    & \kind{assignment} \\
+    4
+    & Does it start with a keyword (\code{define} also after the qualifiers)?
+    & conditional: \kind{neutral} \\
     & & \code{define}: \kind{assignment} \\
     & & directive: \kind{other} \\
-  5 & Is it a rule? & target-specific assignment: \kind{assignment} \\
+    5
+    & Is it a rule? & target-specific assignment: \kind{assignment} \\
     & & otherwise: question 6 \\
-  6 & Are its targets special? & \kind{special rule}, else \kind{rule} \\
-  \bottomrule
-\end{tabular}
-\caption{The questions that give $\Obs{line\_kind}$. \notelabel{tab:questions}}
+    6
+    & Are its targets special? & \kind{special rule}, else \kind{rule} \\
+    \bottomrule
+  \end{tabular}
+  \caption{The questions that give $\Obs{line\_kind}$. \notelabel{tab:questions}}
 \end{table}
 
 Leading blanks are not part of the syntax: a line that starts with a tab is read like any
@@ -278,28 +297,25 @@ other. Whether it is a recipe line depends on the state, not on the observations
 Questions 1, 2 and 4 can be answered from the start of the line: it is blank, it starts with
 \code{\#}, or its first word is a keyword. Questions 3, 5 and 6 need a lexical analysis of the whole
 line, following the rules of GNU Make (question 6 reuses the name of the target found for question
-5).
-
-Escapes, \code{\$\$} and references change where a line splits. Rather than matching around them,
-$\obs$ masks them first, then searches the masked line:
+5). Instead of matching around escapes, \code{\$\$} and references, $\obs$ masks them first, then
+searches the masked line:
 \[
   \text{logical line} \;\to\; \text{masked line} \;\to\; \text{searches}
   \;\to\; \text{questions 3 and 5, the anchor, the comment.}
 \]
 
-\paragraph{Masking.} The masked line is the line with its references (\code{\$(\ldots)},
+\paragraph{Masking:} The masked line is the line with its references (\code{\$(\ldots)},
 \code{\$\{\ldots\}}, \code{\$@}), its \code{\$\$} and its escape pairs (\code{\textbackslash\#},
 \code{\textbackslash:}, \ldots) replaced by a placeholder. It has the length of the line (see
 \code{parser\_mask}).
 
-\paragraph{Searches.} $\obs$ searches the masked line for the operator, the separating colon and the
+\paragraph{Searches:} $\obs$ searches the masked line for the operator, the separating colon and the
 comment, which answer questions 3 and 5 (see \code{parser\_scan}).
 
 \section{Derived quantities \notelabel{sec:derived}}
 
-\paragraph{Reset.} At the first line of a file ($b_i = 1$), no rule is open and no doc is
-pending: $r$ and $d$ of the state are reset to 0, and the pending doc $D$ in the memory is
-emptied:
+\paragraph{Reset:} At the first line of a file ($b_i = 1$), no rule is open and no doc is pending:
+$r$ and $d$ of the state are reset to 0, and the pending doc $D$ in the memory is emptied:
 \begin{equation}
   \bar r_{i-1} =
   \begin{cases}
@@ -323,8 +339,8 @@ emptied:
 The section, the prefix and the memory of the section carry over to the next file. The
 state after the reset is $\bar x_{i-1} = (\bar r_{i-1}, \bar d_{i-1}, s_{i-1}, p_{i-1})$.
 
-\paragraph{Kind of the line.} A line is a recipe line if a rule is open and the line starts
-with the prefix; otherwise its kind is observed:
+\paragraph{Kind of the line:} A line is a recipe line if a rule is open and the line starts with the
+prefix; otherwise its kind is observed:
 \begin{equation}
   k_i =
   \begin{cases}
@@ -336,8 +352,8 @@ with the prefix; otherwise its kind is observed:
 The other observations of a recipe line are not used: the equations below depend on them
 only for the kinds of lines that are not \kind{recipe}.
 
-\paragraph{Documented anchor.} An anchor is a line of kind \kind{rule} or
-\kind{assignment}. It gets documented if a doc is pending or it has an inline doc:
+\paragraph{Documented anchor:} An anchor is a line of kind \kind{rule} or \kind{assignment}. It gets
+documented if a doc is pending or it has an inline doc:
 \begin{equation}
   e_i =
   \begin{cases}
@@ -352,66 +368,96 @@ only for the kinds of lines that are not \kind{recipe}.
 
 \begin{align}
   x_0 &= (0,\ 0,\ 0,\ p_0)
-  \qquad \text{($p_0$: the \code{RECIPEPREFIX} option, a tab by default)}
-  \eqlabel{eq:x0}\\[6pt]
+        \qquad \text{($p_0$: the \code{RECIPEPREFIX} option, a tab by default)}
+        \eqlabel{eq:x0}\\[6pt]
   r_i &=
-  \begin{cases}
-    1 & \text{if } k_i \in \{\kind{recipe}, \kind{rule}, \kind{special rule}\}\\
-    0 & \text{if } k_i \in \{\kind{assignment}, \kind{other}\}\\
-    \bar r_{i-1} & \text{if } k_i \in \{\kind{neutral}, \kind{doc}, \kind{section},
-                   \kind{banner}\}
-  \end{cases}
-  \eqlabel{eq:r}\\[6pt]
+        \begin{cases}
+          1 & \text{if } k_i \in \{\kind{recipe}, \kind{rule}, \kind{special rule}\}\\
+          0 & \text{if } k_i \in \{\kind{assignment}, \kind{other}\}\\
+          \bar r_{i-1} & \text{if } k_i \in \{\kind{neutral}, \kind{doc}, \kind{section},
+                         \kind{banner}\}
+        \end{cases}
+        \eqlabel{eq:r}\\[6pt]
   d_i &=
-  \begin{cases}
-    1 & \text{if } k_i = \kind{doc}\\
-    0 & \text{if } k_i \in \{\kind{recipe}, \kind{banner}, \kind{rule}, \kind{assignment},
-                              \kind{other}\}\\
-    0 & \text{if } \Obs{blank} = 1 \text{ and the option \code{BLANK\_ENDS\_DOC} is 1}\\
-    \bar d_{i-1} & \text{otherwise: } k_i \in \{\kind{neutral}, \kind{section},
-                   \kind{special rule}\}
-  \end{cases}
-  \eqlabel{eq:d}\\[6pt]
+        \begin{cases}
+          1 & \text{if } k_i = \kind{doc}\\
+          0 & \text{if } k_i \in \{\kind{recipe}, \kind{banner}, \kind{rule}, \kind{assignment},
+              \kind{other}\}\\
+          0 & \text{if } \Obs{blank} = 1 \text{ and the option \code{BLANK\_ENDS\_DOC} is 1}\\
+          \bar d_{i-1} & \text{otherwise: } k_i \in \{\kind{neutral}, \kind{section},
+                         \kind{special rule}\}
+        \end{cases}
+        \eqlabel{eq:d}\\[6pt]
   s_i &=
-  \begin{cases}
-    1 & \text{if } k_i = \kind{section}\\
-    0 & \text{if } e_i = 1\\
-    s_{i-1} & \text{otherwise}
-  \end{cases}
-  \eqlabel{eq:s}\\[6pt]
+        \begin{cases}
+          1 & \text{if } k_i = \kind{section}\\
+          0 & \text{if } e_i = 1\\
+          s_{i-1} & \text{otherwise}
+        \end{cases}
+        \eqlabel{eq:s}\\[6pt]
   p_i &=
-  \begin{cases}
-    \Obs{prefix} & \text{if } k_i \ne \kind{recipe} \text{ and } \Obs{prefix} \text{ is not
-                   none}\\
-    p_{i-1} & \text{otherwise}
-  \end{cases}
-  \eqlabel{eq:p}
+        \begin{cases}
+          \Obs{prefix} & \text{if } k_i \ne \kind{recipe} \text{ and } \Obs{prefix} \text{ is not
+                         none}\\
+          p_{i-1} & \text{otherwise}
+        \end{cases}
+        \eqlabel{eq:p}
 \end{align}
 
 \noindent Table~\ref{tab:state-by-kind} gives the equations \eqref{eq:r}, \eqref{eq:d} and
 \eqref{eq:s} by kind of line. Every anchor drops the pending doc, documented or not; only a
 documented one takes the section.
 
-\begin{table}
-\centering
-\begin{tabular}{@{}llll@{}}
-  \toprule
-  $k_i$ & $r_i$ & $d_i$ & $s_i$ \\
-  \midrule
-  \kind{recipe} & $1$ & $0$ & $s_{i-1}$ \\
-  \kind{neutral} & $\bar r_{i-1}$ & $\bar d_{i-1}$ & $s_{i-1}$ \\
-  \kind{doc} & $\bar r_{i-1}$ & $1$ & $s_{i-1}$ \\
-  \kind{section} & $\bar r_{i-1}$ & $\bar d_{i-1}$ & $1$ \\
-  \kind{banner} & $\bar r_{i-1}$ & $0$ & $s_{i-1}$ \\
-  \kind{rule} & $1$ & $0$ & $s_{i-1} \land \lnot e_i$ \\
-  \kind{special rule} & $1$ & $\bar d_{i-1}$ & $s_{i-1}$ \\
-  \kind{assignment} & $0$ & $0$ & $s_{i-1} \land \lnot e_i$ \\
-  \kind{other} & $0$ & $0$ & $s_{i-1}$ \\
-  \bottomrule
-\end{tabular}
-\caption{Equations \eqref{eq:r}--\eqref{eq:s} by kind of line. With the option
-  \code{BLANK\_ENDS\_DOC}, $d_i = 0$ for a \kind{neutral} line that is blank.
-  \notelabel{tab:state-by-kind}}
+\begin{table}[H]
+  \centering
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    $k_i$
+    & $r_i$
+    & $d_i$
+    & $s_i$ \\
+    \midrule
+    \kind{recipe}
+    & $1$
+    & $0$
+    & $s_{i-1}$ \\
+    \kind{neutral}
+    & $\bar r_{i-1}$
+    & $\bar d_{i-1}$
+    & $s_{i-1}$ \\
+    \kind{doc}
+    & $\bar r_{i-1}$
+    & $1$
+    & $s_{i-1}$ \\
+    \kind{section}
+    & $\bar r_{i-1}$
+    & $\bar d_{i-1}$
+    & $1$ \\
+    \kind{banner}
+    & $\bar r_{i-1}$
+    & $0$
+    & $s_{i-1}$ \\
+    \kind{rule}
+    & $1$
+    & $0$
+    & $s_{i-1} \land \lnot e_i$ \\
+    \kind{special rule}
+    & $1$
+    & $\bar d_{i-1}$
+    & $s_{i-1}$ \\
+    \kind{assignment}
+    & $0$
+    & $0$
+    & $s_{i-1} \land \lnot e_i$ \\
+    \kind{other}
+    & $0$
+    & $0$
+    & $s_{i-1}$ \\
+    \bottomrule
+  \end{tabular}
+  \caption{Equations \eqref{eq:r}--\eqref{eq:s} by kind of line. With the option
+    \code{BLANK\_ENDS\_DOC}, $d_i = 0$ for a \kind{neutral} line that is blank.
+    \notelabel{tab:state-by-kind}}
 \end{table}
 
 \section{Memory \notelabel{sec:memory}}
@@ -419,14 +465,14 @@ documented one takes the section.
 The memory holds the pending text. It does not affect the state, the kind of a line, or
 which anchors get documented: those depend only on the environment, the state and the
 observations. It gives the content of the records: the doc and the section of each
-documented anchor ($d_i$ and $s_i$ say whether something is pending, $D_i$ and $S_i$ hold
-it).
+documented anchor.
 
 The memory keeps the order of the lines, so $D_i$ and $S_i$ are sequences. A sequence is
 written $\langle t_1, \dots, t_m \rangle$, $\emptyseq$ is the empty sequence, and
 $\langle t_1, \dots, t_m \rangle \frown t = \langle t_1, \dots, t_m, t \rangle$ appends $t$.
 A line of $D_i$ is a pair (text, tag), and the tag of $D_i$ is the tag of its first line; a
 line of $S_i$ is a text.
+
 \begin{equation}
   D_0 = S_0 = \emptyseq
   \eqlabel{eq:memory0}
@@ -449,12 +495,37 @@ line of $S_i$ is a text.
   \end{cases}
   \eqlabel{eq:S}
 \end{equation}
-By \eqref{eq:reset}, \eqref{eq:d}, \eqref{eq:s}, \eqref{eq:D} and \eqref{eq:S},
+We have:
 \[
   D_i \ne \emptyseq \iff d_i = 1, \qquad S_i \ne \emptyseq \iff s_i = 1.
 \]
-The record of a documented anchor (section~\ref{sec:output}) reads the memory \emph{before}
-its transition, $\bar D_{i-1}$ and $S_{i-1}$: a documented anchor empties $D_i$ and $S_i$.
+Recording a documented anchor (section~\ref{sec:output}) consumes the memory
+(table~\ref{tab:indices} gives an example).
+\begin{table}
+  \centering
+  \begin{tabular}{@{}rlll@{}}
+    \toprule
+    $i$
+    & $L_i$
+    & $\Obs{text}$
+    & the texts of $D_i$ \\
+    \midrule
+    1
+    & \code{\ \ \#\# Compile the}
+    & \code{Compile the}
+    & $\langle$\code{Compile the}$\rangle$ \\
+    2
+    & \code{\#\# project}
+    & \code{project}
+    & $\langle$\code{Compile the}, \code{project}$\rangle$ \\
+    3
+    & \code{build:}
+    &
+    & $\emptyseq$ (the doc of \code{build}: $D_2$) \\
+    \bottomrule
+  \end{tabular}
+  \caption{An example of the evolution of $D_i$. \notelabel{tab:indices}}
+\end{table}
 
 \section{Output \notelabel{sec:output}}
 
@@ -462,35 +533,38 @@ When $e_i = 1$, the anchor of $L_i$ is recorded as the next anchor record $\math
 (the entry $n$ of the array \code{ANCHORS}, the output of the parser):
 \begin{equation}
   \begin{array}{@{}l@{\quad}l@{}}
-    \Acr{kind} & \Obs{anchor\_kind}\\[3pt]
-    \Acr{name} & \Obs{anchor\_name}\\[3pt]
-    \Acr{doc} & \begin{cases}
-                  \text{the texts of } \bar D_{i-1} \text{, joined by newlines} &
-                    \text{if } \bar d_{i-1} = 1\\
-                  \Obs{inline\_doc} & \text{otherwise}
-                \end{cases}\\[12pt]
-    \Acr{tag} & \text{the meaning of } t \text{: \code{default}, \code{attention} or
-                \code{deprecated} for \code{\#\#}, \code{\#\#!} or \code{\#\#\%}, with}\\[3pt]
-              & t = \begin{cases}
-                  \text{the tag of } \bar D_{i-1} \text{ (of its first line)} &
-                    \text{if } \bar d_{i-1} = 1\\
-                  \Obs{tag} & \text{otherwise}
-                \end{cases}\\[12pt]
-    \Acr{section} & \begin{cases}
-                      S_{i-1} \text{, joined by newlines} & \text{if } s_{i-1} = 1\\
-                      \text{absent} & \text{otherwise}
-                    \end{cases}\\[12pt]
-    \Acr{assignment} & 1 \text{ if } \Obs{anchor\_kind} = \code{target} \text{ and }
-                       k_i = \kind{assignment}\text{, 0 otherwise}\\[3pt]
-    \Acr{fixed} & 1 \text{ if } \Obs{fixed} = 1 \text{, 0 otherwise}
+    \Acr{kind}
+    & \Obs{anchor\_kind}\\[3pt]
+    \Acr{name}
+    & \Obs{anchor\_name}\\[3pt]
+    \Acr{doc}
+    & \begin{cases}
+      \text{the texts of } \bar D_{i-1} \text{, joined by newlines} & \text{if } \bar d_{i-1} = 1\\
+      \Obs{inline\_doc} & \text{otherwise}
+    \end{cases}\\[12pt]
+    \Acr{tag}
+    & \text{the meaning of } t \text{: \code{default}, \code{attention} or
+      \code{deprecated} for \code{\#\#}, \code{\#\#!} or \code{\#\#\%}, with}\\[3pt]
+    & t = \begin{cases}
+      \text{the tag of } \bar D_{i-1} \text{ (of its first line)} & \text{if } \bar d_{i-1} = 1\\
+      \Obs{tag} & \text{otherwise}
+    \end{cases}\\[12pt]
+    \Acr{section}
+    & \begin{cases}
+      S_{i-1} \text{, joined by newlines} & \text{if } s_{i-1} = 1\\
+      \text{absent} & \text{otherwise}
+    \end{cases}\\[12pt]
+    \Acr{assignment}
+    & 1 \text{ if } \Obs{anchor\_kind} = \code{target} \text{ and }
+      k_i = \kind{assignment}\text{, 0 otherwise}\\[3pt]
+    \Acr{fixed}
+    & 1 \text{ if } \Obs{fixed} = 1 \text{, 0 otherwise}
   \end{array}
   \eqlabel{eq:record}
 \end{equation}
-A pending doc wins over the inline doc, which never enters the memory. The output of the
-parser is the sequence of records $\mathcal{A}_1, \dots, \mathcal{A}_m$, in the order of the
-lines.
-
-The record of a target also has the fields \field{grouped} and \field{rule}, which are outside the
-model (see \code{parser\_record\_anchor}).
+A pending doc wins over the inline doc, which never enters the memory. The output of the parser is
+the sequence of records $\mathcal{A}_1, \dots, \mathcal{A}_m$, in the order of the lines. The record
+of a target also has the fields \field{grouped} and \field{rule}, which are outside the model (see
+\code{parser\_record\_anchor}).
 
 \end{document}
