@@ -81,7 +81,8 @@ function trace_print(k, joined, prefix) { #locals
     printf("%4d ============ => %s:[%s]%s\n",
            TRACE_LINE,
            ANCHORS[ANCHOR_COUNT, "kind"],
-           anchor_display_name(ANCHORS[ANCHOR_COUNT, "name"]),
+           anchor_display_name(ANCHORS[ANCHOR_COUNT, "name"], ANCHORS[ANCHOR_COUNT, "grouped"],
+                               ANCHORS[ANCHOR_COUNT, "rule"]),
            ((ANCHOR_COUNT, "section") in ANCHORS) ? " +section" : "")
   }
   TRACE_ANCHOR_INDEX = ANCHOR_COUNT

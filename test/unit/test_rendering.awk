@@ -18,9 +18,9 @@ function default_settings() {
   fmt_init()
 }
 
-# add a record to the interface, as the parser does (section "": none)
-function add_anchor(kind, name, tag, doc, section) {
-  parser_add_anchor(kind, name, doc, tag, section != "", section, 0, 0)
+# add a record to ANCHORS, as the parser does (section "": none, grouped and rule: optional)
+function add_anchor(kind, name, tag, doc, section, grouped, rule) {
+  parser_add_anchor(kind, name, grouped ? 1 : 0, rule "", doc, tag, section != "", section, 0, 0)
 }
 
 # the displayed names, in order, separated by spaces
@@ -95,14 +95,14 @@ function test_resolve_prepare() {
   check("resolve_prepare: the label is the displayed name", DISPLAY[1, "label"], "T")
 
   default_settings()
-  parser_add_anchor("variable", "V", " doc", "default", 0, "", 1, 0)
+  parser_add_anchor("variable", "V", 0, "", " doc", "default", 0, "", 1, 0)
   resolve_prepare()
   check("resolve_prepare: the label of a variable set with override",
         DISPLAY[1, "name"] "|" DISPLAY[1, "label"], "V|V (fixed)")
 
   default_settings()
   opt_process_subst("$(T):T")
-  add_anchor("target", "$(T) b" SUBSEP "&" SUBSEP "2", "default", " doc", "")
+  add_anchor("target", "$(T) b", "default", " doc", "", 1, 2)
   resolve_prepare()
   check("resolve_prepare: the name and the label of grouped double-colon targets, after SUBST",
         DISPLAY[1, "name"] "|" DISPLAY[1, "label"] "|" DISPLAY[1, "grouped"] "|" \
@@ -171,8 +171,8 @@ function test_render_display_record() {
         "kind:variable\nname:V\nlabel:V\ntag:default\nsection_id:0\ndoc:\n")
 
   default_settings()
-  add_anchor("target", "a b" SUBSEP "&" SUBSEP "2", "default", "", "")
-  parser_add_anchor("variable", "V", "", "default", 0, "", 1, 0)
+  add_anchor("target", "a b", "default", "", "", 1, 2)
+  parser_add_anchor("variable", "V", 0, "", "", "default", 0, "", 1, 0)
   resolve_prepare()
   check("render_display_record: grouped and rule", render_display_record(1, 0),
         "kind:target\nname:a b\nlabel:a b&~2\ngrouped:1\nrule:2\ntag:default\n" \

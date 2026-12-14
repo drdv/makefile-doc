@@ -289,15 +289,18 @@ function is_hex_color(value) {
   return length(value) == 6 && value ~ /^[0-9A-Fa-f]+$/
 }
 
-# Return the readable name of an anchor from its key in ANCHORS (see parser_form_target_name).
+# Return the readable name of an anchor from its fields in ANCHORS, e.g., t~2 or a b&.
 #
 # It is the name in the warnings, and the name in which SUBST replaces references.
-function anchor_display_name(key,
-                             fields) { #locals
-  if (split(key, fields, SUBSEP) == 1) {
-    return key
-  }
-  return fields[1] fields[2] (fields[3] != "" ? "~" fields[3] : "")
+function anchor_display_name(name, grouped, rule) {
+  return name (grouped ? "&" : "") (rule != "" ? "~" rule : "")
+}
+
+# Return the key of an anchor from its fields in ANCHORS, the same for all its definitions.
+#
+# The fields keep a target named t~1 apart from the first rule of t::.
+function anchor_key(kind, name, grouped, rule) {
+  return kind SUBSEP name SUBSEP grouped SUBSEP rule
 }
 
 # Return the name of the color of label in the HTML and LaTeX output, e.g., makefile-doc-default.
@@ -433,7 +436,10 @@ function init_globals() {
   # every definition of a documented anchor, in file order (a redefinition too):
   # ANCHORS[k, field], k = 1..ANCHOR_COUNT, with the fields
   #   kind       target or variable
-  #   name       its key: as written for a variable, see parser_form_target_name for a target
+  #   name       as written for a variable, the targets for a target (see parser_targets)
+  #   grouped    1 for grouped targets, 0 otherwise
+  #   rule       N for the Nth rule of a double-colon target (see parser_target_rule), ""
+  #              otherwise
   #   doc        its lines without their tags, joined by \n
   #   tag        the meaning of the tag of its first line (see parser_tag_meaning)
   #   section    the section still pending when it is documented, its lines joined by \n
@@ -454,9 +460,9 @@ function init_globals() {
   #   kind       as in ANCHORS
   #   tag        as in ANCHORS
   #   fixed      as in ANCHORS
-  #   name       the name without the fields of a target (see parser_form_target_name)
-  #   grouped    1 for grouped targets, 0 otherwise
-  #   rule       N for the Nth rule of a double-colon target, "" otherwise
+  #   name       as in ANCHORS
+  #   grouped    as in ANCHORS
+  #   rule       as in ANCHORS
   #   label      the name as displayed, e.g., t~2, a b& or CC (fixed)
   #   doc        the doc
   #   section    the section displayed above it (only if any, see resolve_place_sections)
@@ -1225,10 +1231,13 @@ function fmt_document(body) {
 # to 5). After the last file, END runs parser_finish, which is outside the model.
 
 # Record an anchor as the next record of ANCHORS (see init_globals).
-function parser_add_anchor(kind, name, doc, tag, has_section, section, fixed, assignment) {
+function parser_add_anchor(kind, name, grouped, rule, doc, tag, has_section, section, fixed,
+                           assignment) {
   ANCHOR_COUNT++
   ANCHORS[ANCHOR_COUNT, "kind"] = kind
   ANCHORS[ANCHOR_COUNT, "name"] = name
+  ANCHORS[ANCHOR_COUNT, "grouped"] = grouped ? 1 : 0
+  ANCHORS[ANCHOR_COUNT, "rule"] = rule
   ANCHORS[ANCHOR_COUNT, "doc"] = doc
   ANCHORS[ANCHOR_COUNT, "tag"] = tag
   ANCHORS[ANCHOR_COUNT, "fixed"] = fixed ? 1 : 0
@@ -1890,33 +1899,39 @@ function parser_count_double_colon(obs, k, targets,
                                    context, #update
                                    key) { #locals
   if (obs["double"] && k == "rule") {
-    key = parser_double_colon_key(obs, targets)
+    key = parser_double_colon_key(targets, obs["grouped"])
     context[key] = array_get(context, key) + 1
   }
 }
 
-# Return the key in context of the counter of the double-colon target of obs (see parser_targets).
-function parser_double_colon_key(obs, targets) {
-  return "dc" SUBSEP targets (obs["grouped"] ? "&" : "")
+# Return the key in context of the counter of the double-colon target targets (see parser_targets).
+function parser_double_colon_key(targets, grouped) {
+  return "dc" SUBSEP targets (grouped ? "&" : "")
 }
 
 # Record a documented anchor (e_i = 1) as the next record A_n of ANCHORS [note: eq:record].
 #
 # The file and line of the record go to context, for the warnings of parser_warn_redefinitions.
 #
-# A target documented by a target-specific assignment keeps its plain name, and the number of
-# rules of its double-colon target read so far goes to context. Whether the target has
-# double-colon rules is known only after the last file, so parser_resolve_assignments gives the
-# final name.
+# A target documented by a target-specific assignment has no rule yet, and the number of rules
+# of its double-colon target read so far goes to context. Whether the target has double-colon
+# rules is known only after the last file, so parser_resolve_assignments gives its rule.
 function parser_record_anchor(obs, targets, state, memory, line_number,
                               context, #update
-                              kind, name, doc, tag, assignment, before) { #locals
+                              kind, name, grouped, rule, doc, tag, assignment, before) { #locals
   kind = obs["anchor_kind"]
-  name = kind == "target" ? parser_form_target_name(obs, targets, context) : obs["anchor_name"]
+  name = obs["anchor_name"]
+  grouped = 0
+  rule = ""
+  if (kind == "target") {
+    name = targets
+    grouped = obs["grouped"]
+    rule = parser_target_rule(obs, targets, context)
+  }
   assignment = 0
   if (kind == "target" && obs["line_kind"] == "assignment") {
     assignment = 1
-    before = array_get(context, parser_double_colon_key(obs, targets)) + 0
+    before = array_get(context, parser_double_colon_key(targets, grouped)) + 0
   }
   if (state["d"]) {
     doc = parser_memory_lines(memory, "doc", memory["dn"])
@@ -1925,7 +1940,7 @@ function parser_record_anchor(obs, targets, state, memory, line_number,
     doc = obs["inline_doc"]
     tag = obs["tag"]
   }
-  parser_add_anchor(kind, name, doc, parser_tag_meaning(tag), state["s"],
+  parser_add_anchor(kind, name, grouped, rule, doc, parser_tag_meaning(tag), state["s"],
                     parser_memory_lines(memory, "section", memory["sn"]),
                     obs["fixed"], assignment)
   context["where", ANCHOR_COUNT] = array_get(context, "file") ":" line_number
@@ -1951,16 +1966,14 @@ function parser_finish(context) {
 #
 # This is outside the model.
 function parser_resolve_assignments(context,
-                                    k, fields, total, n) { #locals
+                                    k, total, n) { #locals
   for (k = 1; k <= ANCHOR_COUNT; k++) {
     if (ANCHORS[k, "assignment"]) {
-      if (split(ANCHORS[k, "name"], fields, SUBSEP) == 1) {
-        fields[2] = "" # a plain target (otherwise a grouped one)
-      }
-      total = array_get(context, "dc" SUBSEP fields[1] fields[2]) + 0
+      total = array_get(context, parser_double_colon_key(ANCHORS[k, "name"],
+                                                         ANCHORS[k, "grouped"])) + 0
       if (total > 0) {
         n = context["before", k] + 1
-        ANCHORS[k, "name"] = fields[1] SUBSEP fields[2] SUBSEP (n < total ? n : total)
+        ANCHORS[k, "rule"] = n < total ? n : total
       }
     }
   }
@@ -1973,10 +1986,12 @@ function parser_resolve_assignments(context,
 function parser_warn_redefinitions(context,
                                    k, key, seen) { #locals
   for (k = 1; k <= ANCHOR_COUNT; k++) {
-    key = ANCHORS[k, "kind"] SUBSEP ANCHORS[k, "name"]
+    key = anchor_key(ANCHORS[k, "kind"], ANCHORS[k, "name"], ANCHORS[k, "grouped"],
+                     ANCHORS[k, "rule"])
     if (key in seen) {
-      print_warning(context["where", k], sprintf("redefined docs of %s '%s'",
-                    ANCHORS[k, "kind"], anchor_display_name(ANCHORS[k, "name"])))
+      print_warning(context["where", k], sprintf("redefined docs of %s '%s'", ANCHORS[k, "kind"],
+                    anchor_display_name(ANCHORS[k, "name"], ANCHORS[k, "grouped"],
+                                        ANCHORS[k, "rule"])))
     }
     seen[key] = 1
   }
@@ -1992,27 +2007,15 @@ function parser_memory_lines(memory, key, n,
   return lines
 }
 
-# Return the key of a documented target in ANCHORS.
+# Return N if obs is the Nth rule of a double-colon target, "" otherwise.
 #
-# The key is
-#   name                    for a plain target
-#   name SUBSEP g SUBSEP n  for a grouped or a double-colon target
-# with
-#   name  the targets (see parser_targets)
-#   g     & if the targets are grouped, "" otherwise
-#   n     N for the Nth rule of a double-colon target (see parser_count_double_colon), "" otherwise
-#         (a target-specific assignment gets it after the last file, see
-#         parser_resolve_assignments)
-# The fields keep a target named t~1 apart from the first rule of t::. anchor_display_name
-# returns the name as displayed. This is outside the model.
-function parser_form_target_name(obs, targets, context,
-                                 grouped, n) { #locals
-  grouped = obs["grouped"] ? "&" : ""
-  n = ""
+# The rules are counted by parser_count_double_colon. A target-specific assignment gets its rule
+# after the last file (see parser_resolve_assignments). This is outside the model.
+function parser_target_rule(obs, targets, context) {
   if (obs["double"] && obs["line_kind"] == "rule") {
-    n = context[parser_double_colon_key(obs, targets)]
+    return context[parser_double_colon_key(targets, obs["grouped"])]
   }
-  return (grouped != "" || n != "") ? targets SUBSEP grouped SUBSEP n : targets
+  return ""
 }
 
 # ---------------------------------------------------------------------------------------
@@ -2140,13 +2143,17 @@ function resolve_anchors() {
 }
 
 # Fill DISPLAY from ANCHORS and HIDE_VARS, HIDE_DEPRECATED, SUBST.
-function resolve_prepare(k, key, last, sections, section_ids) { #locals
-  split("", last)
-
+function resolve_prepare(k, key, latest, last, sections, section_ids) { #locals
+  split("", latest)
   for (k = 1; k <= ANCHOR_COUNT; k++) {
-    last[ANCHORS[k, "kind"] SUBSEP ANCHORS[k, "name"]] = k
+    latest[anchor_key(ANCHORS[k, "kind"], ANCHORS[k, "name"], ANCHORS[k, "grouped"],
+                      ANCHORS[k, "rule"])] = k
   }
-  # last[key]  the index in ANCHORS of the last definition of the anchor
+  split("", last)
+  for (key in latest) {
+    last[latest[key]] = 1
+  }
+  # last[k]  1 if the record k of ANCHORS is the last definition of its anchor
 
   resolve_place_sections(last, sections, section_ids)
   # Together (last, sections) give the following rule: the last definition of an anchor
@@ -2156,9 +2163,8 @@ function resolve_prepare(k, key, last, sections, section_ids) { #locals
   #   - with the section given to its last definition, if any
 
   for (k = 1; k <= ANCHOR_COUNT; k++) {
-    key = ANCHORS[k, "kind"] SUBSEP ANCHORS[k, "name"]
-    if (last[key] == k && resolve_is_displayed(k)) {
-      resolve_add_display_record(k, key, sections, section_ids)
+    if ((k in last) && resolve_is_displayed(k)) {
+      resolve_add_display_record(k, sections, section_ids)
     }
   }
 }
@@ -2186,12 +2192,12 @@ function resolve_is_displayed(k) {
 # as in resolve_prepare.
 #
 # Fill:
-#   sections[key]:    the section displayed above the anchor
-#   section_ids[key]: the number of that section, in the order of the Makefiles (from 1), the
-#                     same for the target and the variable that it is displayed above
+#   sections[k]:    the section displayed above the anchor of the record k of ANCHORS
+#   section_ids[k]: the number of that section, in the order of the Makefiles (from 1), the
+#                   same for the target and the variable that it is displayed above
 function resolve_place_sections(last,
                                 sections, section_ids, #fill
-                                k, key, kind, waiting, section, count) { #locals
+                                k, kind, waiting, section, count) { #locals
   split("", sections)
   split("", section_ids)
   # waiting[kind]: 1 if the current section has not been given to an anchor of kind yet
@@ -2205,10 +2211,9 @@ function resolve_place_sections(last,
       waiting["target"] = waiting["variable"] = 1
     }
 
-    key = kind SUBSEP ANCHORS[k, "name"]
-    if (waiting[kind] && last[key] == k && resolve_is_displayed(k)) {
-      sections[key] = section
-      section_ids[key] = count
+    if (waiting[kind] && (k in last) && resolve_is_displayed(k)) {
+      sections[k] = section
+      section_ids[k] = count
       waiting[kind] = 0
     }
   }
@@ -2216,29 +2221,27 @@ function resolve_place_sections(last,
 
 # Add the record of a displayed anchor to DISPLAY (see init_globals for its fields).
 #
-# k is its last definition in ANCHORS, and key is its key in sections and section_ids.
-function resolve_add_display_record(k, key, sections, section_ids,
-                                    scope, fields) { #locals
+# k is its last definition in ANCHORS.
+function resolve_add_display_record(k, sections, section_ids,
+                                    scope) { #locals
   scope = ANCHORS[k, "kind"] == "target" ? "t" : "v"
-  if (split(ANCHORS[k, "name"], fields, SUBSEP) == 1) {
-    fields[2] = fields[3] = "" # a plain target or a variable (see parser_form_target_name)
-  }
   DISPLAY_COUNT++
   DISPLAY[DISPLAY_COUNT, "kind"] = ANCHORS[k, "kind"]
-  DISPLAY[DISPLAY_COUNT, "name"] = resolve_apply_subst(fields[1], scope)
-  DISPLAY[DISPLAY_COUNT, "grouped"] = fields[2] != "" ? 1 : 0
-  DISPLAY[DISPLAY_COUNT, "rule"] = fields[3]
+  DISPLAY[DISPLAY_COUNT, "name"] = resolve_apply_subst(ANCHORS[k, "name"], scope)
+  DISPLAY[DISPLAY_COUNT, "grouped"] = ANCHORS[k, "grouped"]
+  DISPLAY[DISPLAY_COUNT, "rule"] = ANCHORS[k, "rule"]
   DISPLAY[DISPLAY_COUNT, "fixed"] = ANCHORS[k, "fixed"]
   DISPLAY[DISPLAY_COUNT, "tag"] = ANCHORS[k, "tag"]
   DISPLAY[DISPLAY_COUNT, "doc"] = resolve_apply_subst(ANCHORS[k, "doc"], "d")
-  if (key in sections) {
-    DISPLAY[DISPLAY_COUNT, "section"] = resolve_apply_subst(sections[key], "d")
-    DISPLAY[DISPLAY_COUNT, "section_id"] = section_ids[key]
+  if (k in sections) {
+    DISPLAY[DISPLAY_COUNT, "section"] = resolve_apply_subst(sections[k], "d")
+    DISPLAY[DISPLAY_COUNT, "section_id"] = section_ids[k]
   }
 
   # "(fixed)": the command line cannot change the variable (see parser_is_fixed)
-  DISPLAY[DISPLAY_COUNT, "label"] = resolve_apply_subst(anchor_display_name(ANCHORS[k, "name"]),
-                                                        scope)
+  DISPLAY[DISPLAY_COUNT, "label"] = \
+    resolve_apply_subst(anchor_display_name(ANCHORS[k, "name"], ANCHORS[k, "grouped"],
+                                            ANCHORS[k, "rule"]), scope)
   if (DISPLAY[DISPLAY_COUNT, "fixed"]) {
     DISPLAY[DISPLAY_COUNT, "label"] = DISPLAY[DISPLAY_COUNT, "label"] " (fixed)"
   }
@@ -2302,7 +2305,8 @@ function resolve_scan_subst(text, scope,
 function resolve_warn_unmatched_subst(matched, j, k) { #locals
   split("", matched)
   for (j = 1; j <= ANCHOR_COUNT; j++) {
-    resolve_scan_subst(anchor_display_name(ANCHORS[j, "name"]),
+    resolve_scan_subst(anchor_display_name(ANCHORS[j, "name"], ANCHORS[j, "grouped"],
+                                           ANCHORS[j, "rule"]),
                        ANCHORS[j, "kind"] == "target" ? "t" : "v", matched)
     resolve_scan_subst(ANCHORS[j, "doc"], "d", matched)
     resolve_scan_subst(array_get(ANCHORS, j SUBSEP "section"), "d", matched)
@@ -2386,15 +2390,10 @@ function render_anchor_records(k, text) { #locals
 }
 
 # Return the record k of ANCHORS as a block.
-function render_anchor_record(k,
-                              fields, block) { #locals
-  if (split(ANCHORS[k, "name"], fields, SUBSEP) == 1) {
-    fields[2] = fields[3] = "" # a plain target or a variable (see parser_form_target_name)
-  }
-
-  block = "kind:" ANCHORS[k, "kind"] "\n" "name:" fields[1] "\n"
-  if (fields[2] != "") { block = block "grouped:1\n" }
-  if (fields[3] != "") { block = block "rule:" fields[3] "\n" }
+function render_anchor_record(k, block) { #locals
+  block = "kind:" ANCHORS[k, "kind"] "\n" "name:" ANCHORS[k, "name"] "\n"
+  if (ANCHORS[k, "grouped"]) { block = block "grouped:1\n" }
+  if (ANCHORS[k, "rule"] != "") { block = block "rule:" ANCHORS[k, "rule"] "\n" }
   if (ANCHORS[k, "assignment"]) { block = block "assignment:1\n" }
 
   block = block "tag:" ANCHORS[k, "tag"] "\n"
@@ -2583,7 +2582,7 @@ function layout_default_separator(character, len_anchors) {
 #
 # Each record of ANCHORS follows, in order, as a block:
 #   kind       target or variable
-#   name       the name, without the fields of parser_form_target_name
+#   name       the name, as in ANCHORS
 #   grouped    1, only for grouped targets
 #   rule       N, only for the Nth rule of a double-colon target
 #   assignment 1, only for a target documented by a target-specific assignment
@@ -2684,8 +2683,6 @@ function records_read_header(block,
 }
 
 # Read a record of the ANCHOR_RECORDS input as the next record of ANCHORS.
-#
-# The name gets back the fields of parser_form_target_name from grouped and rule.
 function records_read_anchor(block,
                              values, kind, name, grouped, rule) { #locals
   records_split(block, values)
@@ -2735,10 +2732,7 @@ function records_read_anchor(block,
     records_error("assignment should be 0 or 1")
   }
 
-  if (grouped == "1" || rule != "") {
-    name = name SUBSEP (grouped == "1" ? "&" : "") SUBSEP rule
-  }
-  parser_add_anchor(kind, name,
+  parser_add_anchor(kind, name, grouped == "1", rule,
                     array_get(values, "doc"), values["tag"],
                     ("section" in values), array_get(values, "section"),
                     array_get(values, "fixed") == "1",

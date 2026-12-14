@@ -273,15 +273,15 @@ Leading blanks are not part of the syntax: a line that starts with a tab is read
 other. Whether it is a recipe line depends on the state, not on the observations
 (section~\ref{sec:derived}).
 
-\paragraph{Answering the questions.} Questions 1, 2 and 4 can be answered from the start of the
-line: it is blank, it starts with \code{\#}, or its first word is a keyword. Questions 3, 5 and 6
-need a lexical analysis of the whole line, following the rules of GNU Make (question 6 reuses the
-name of the target found for question 5).
-
 \subsection{Lexical layer \notelabel{sec:lexical}}
 
-Escapes, \code{\$\$} and references change where a line splits. Rather than matching around
-them, $\obs$ masks them first, then searches the masked line:
+Questions 1, 2 and 4 can be answered from the start of the line: it is blank, it starts with
+\code{\#}, or its first word is a keyword. Questions 3, 5 and 6 need a lexical analysis of the whole
+line, following the rules of GNU Make (question 6 reuses the name of the target found for question
+5).
+
+Escapes, \code{\$\$} and references change where a line splits. Rather than matching around them,
+$\obs$ masks them first, then searches the masked line:
 \[
   \text{logical line} \;\to\; \text{masked line} \;\to\; \text{searches}
   \;\to\; \text{questions 3 and 5, the anchor, the comment.}
@@ -489,5 +489,8 @@ When $e_i = 1$, the anchor of $L_i$ is recorded as the next anchor record $\math
 A pending doc wins over the inline doc, which never enters the memory. The output of the
 parser is the sequence of records $\mathcal{A}_1, \dots, \mathcal{A}_m$, in the order of the
 lines.
+
+The record of a target also has the fields \field{grouped} and \field{rule}, which are outside the
+model (see \code{parser\_record\_anchor}).
 
 \end{document}

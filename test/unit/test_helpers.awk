@@ -22,13 +22,19 @@ function test_repeated_string() {
 }
 
 function test_anchor_display_name() {
-  check("anchor_display_name: a variable or a plain target", anchor_display_name("a b"), "a b")
-  check("anchor_display_name: grouped targets",
-        anchor_display_name("a b" SUBSEP "&" SUBSEP ""), "a b&")
-  check("anchor_display_name: a double-colon rule",
-        anchor_display_name("t" SUBSEP "" SUBSEP "2"), "t~2")
-  check("anchor_display_name: grouped double-colon targets",
-        anchor_display_name("a b" SUBSEP "&" SUBSEP "1"), "a b&~1")
+  check("anchor_display_name: a variable or a plain target", anchor_display_name("a b", 0, ""),
+        "a b")
+  check("anchor_display_name: grouped targets", anchor_display_name("a b", 1, ""), "a b&")
+  check("anchor_display_name: a double-colon rule", anchor_display_name("t", 0, 2), "t~2")
+  check("anchor_display_name: grouped double-colon targets", anchor_display_name("a b", 1, 1),
+        "a b&~1")
+}
+
+function test_anchor_key() {
+  check("anchor_key: a target named t~1 is not the first rule of t::",
+        anchor_key("target", "t~1", 0, "") == anchor_key("target", "t", 0, 1), 0)
+  check("anchor_key: a target and a variable of the same name",
+        anchor_key("target", "a", 0, "") == anchor_key("variable", "a", 0, ""), 0)
 }
 
 function test_array_get(arr) { #locals
@@ -179,6 +185,7 @@ BEGIN {
   test_text_length()
   test_repeated_string()
   test_anchor_display_name()
+  test_anchor_key()
   test_array_get()
   test_join()
   test_string_replace()
