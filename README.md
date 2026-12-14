@@ -128,7 +128,8 @@ an anchor has both, the doc above is used.
 
 All the doc lines above an anchor form its doc, even across blank lines, comments, conditionals and
 special targets such as `.PHONY`, so write a heading as a plain comment (`#`) or a banner (`###`),
-not as a doc. Most other lines discard the doc, e.g., `include` or `$(info ...)`.
+not as a doc. Most other lines discard the doc, e.g., a section line (`##@`), `include` or
+`$(info ...)`.
 
 <details>
 <summary>Details</summary>

@@ -1,0 +1,9 @@
+#: desc: A section line drops the pending doc
+-v COLOR=0 test/fixtures/Makefile.section-drops-doc
+#: stdout
+----------
+Targets:
+----------
+Section
+t2   Doc of t2
+----------

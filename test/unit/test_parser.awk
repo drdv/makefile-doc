@@ -290,7 +290,7 @@ function step_table(table) { #fill
   table["recipe"] = "1 0 s"
   table["neutral"] = "r d s"
   table["doc"] = "r 1 s"
-  table["section"] = "r d 1"
+  table["section"] = "r 0 1"
   table["banner"] = "r 0 s"
   table["rule"] = "1 0 s!e"
   table["special rule"] = "1 d s"
@@ -795,9 +795,11 @@ function trace_memory(text,
 
 function test_parser_memory() {
   check("memory: doc and section lines are added without their tags",
-        trace_memory("##@ s1|## d1|##! d2|##@ s2"), "/s1 d1/s1 d1+d2/s1 d1+d2/s1+s2")
+        trace_memory("##@ s1|## d1|##! d2|##@ s2"), "/s1 d1/s1 d1+d2/s1 /s1+s2")
   check("memory: a directive drops the doc, an undocumented anchor keeps the section",
         trace_memory("##@ s|## d|include x|t:"), "/s d/s /s /s")
+  check("memory: a section drops the doc",
+        trace_memory("## d|##@ s|t:"), "d/ /s /s")
   check("memory: a special rule keeps the doc",
         trace_memory("## d|.PHONY: t"), "d/ d/")
   check("memory: a documented anchor takes the doc and the section",

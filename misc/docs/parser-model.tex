@@ -381,11 +381,10 @@ documented if a doc is pending or it has an inline doc:
   d_i &=
         \begin{cases}
           1 & \text{if } k_i = \kind{doc}\\
-          0 & \text{if } k_i \in \{\kind{recipe}, \kind{banner}, \kind{rule}, \kind{assignment},
-              \kind{other}\}\\
+          0 & \text{if } k_i \in \{\kind{recipe}, \kind{section}, \kind{banner}, \kind{rule},
+              \kind{assignment}, \kind{other}\}\\
           0 & \text{if } \Obs{blank} = 1 \text{ and the option \code{BLANK\_ENDS\_DOC} is 1}\\
-          \bar d_{i-1} & \text{otherwise: } k_i \in \{\kind{neutral}, \kind{section},
-                         \kind{special rule}\}
+          \bar d_{i-1} & \text{otherwise: } k_i \in \{\kind{neutral}, \kind{special rule}\}
         \end{cases}
         \eqlabel{eq:d}\\[6pt]
   s_i &=
@@ -431,7 +430,7 @@ documented one takes the section.
     & $s_{i-1}$ \\
     \kind{section}
     & $\bar r_{i-1}$
-    & $\bar d_{i-1}$
+    & $0$
     & $1$ \\
     \kind{banner}
     & $\bar r_{i-1}$

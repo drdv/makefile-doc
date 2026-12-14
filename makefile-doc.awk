@@ -1826,8 +1826,8 @@ function parser_step(obs, k, e,
   }
   if (k == "doc") { # [note: eq:d]
     state["d"] = 1
-  } else if (k == "recipe" || k == "banner" || k == "rule" || k == "assignment" ||
-             k == "other" || (BLANK_ENDS_DOC && obs["blank"])) {
+  } else if (k == "recipe" || k == "section" || k == "banner" || k == "rule" ||
+             k == "assignment" || k == "other" || (BLANK_ENDS_DOC && obs["blank"])) {
     state["d"] = 0
   }
   if (k == "section") { # [note: eq:s]

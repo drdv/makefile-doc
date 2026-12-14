@@ -1,0 +1,7 @@
+# A section between a doc and its anchor drops the doc
+## Dropped doc
+##@ Section
+t1:
+
+## Doc of t2
+t2:
